@@ -38,7 +38,11 @@ const V3 = (x, y, z) => new THREE.Vector3(x, y, z);
 // Le métal sombre et poli des pièces de précision. Le vernis de metal() (clearcoat) coûte cher à compiler sur un processeur
 // graphique logiciel : ici un MeshStandard poli, du même ton, suffit.
 function alloy(pal, o = {}) {
-  const m = new THREE.MeshStandardMaterial({ color: o.color ?? (pal.dark ? 0x2a3a6e : 0xc9d3ee), metalness: 0.9, roughness: o.rough ?? 0.3 });
+  // étape 43 : de l'acier neutre (les teintes bleutées d'avant sont désaturées)
+  const c = new THREE.Color(o.color ?? (pal.dark ? 0x6f7279 : 0xc9ccd1)), hsl = {};
+  c.getHSL(hsl);
+  c.setHSL(hsl.h, hsl.s * 0.12, Math.max(hsl.l, pal.dark ? 0.38 : 0.62));
+  const m = new THREE.MeshStandardMaterial({ color: c, metalness: 0.9, roughness: o.rough ?? 0.3 });
   m.userData.role = "glass";
   return m;
 }
@@ -51,7 +55,7 @@ const box = (w, h, d, r = 0.04) =>
 const glow = (pal, k = 0.12) => (pal.dark ? k : 0);
 const at = (m, x, y, z) => { m.position.set(x, y, z); return m; };
 // De la lumière pure (rien ne l'éclaire) : un trait, une bille, une bague. Le halo fait le reste.
-const lamp = (color, k = 1.7, o = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(k), ...o });
+const lamp = (color, k = 1.7, o = {}) => new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(Math.min(k, 1)), ...o });   // sans surbrillance
 const lit = (geo, color, k, o) => { const m = new THREE.Mesh(geo, lamp(color, k, o)); m.userData.noEdges = true; return m; };
 // Le survol : chaque pièce `it` (groupe `g`, hauteur `lift`) se soulève doucement ; vrai tant qu'elle bouge.
 function hoverStep(items, hover, dt, lift = 0.12) {
@@ -1198,11 +1202,12 @@ function books(data, pal, scene) {
   const root = new THREE.Group();
   root.add(plinth(pal, 5.6, 4.4));
   const kit = { pages: pageBlock(pal), bronze: alloy(pal, { rough: 0.22, color: pal.dark ? 0x4660b8 : 0xaebce6 }), light: mat(pal.brand) };
-  const tinted = (c, k) => { const m = mat(c); m.color.lerp(pal.brand, k); return m; };
-  const specs = [{ w: 3.5, h: 0.62, d: 2.5, c: tinted(pal.relief, 0.1), ry: 0.1, x: 0.05 },
-    { w: 2.9, h: 0.5, d: 2.1, c: tinted(pal.shade, 0.25), ry: -0.2, x: -0.3 },
-    { w: 3.3, h: 0.56, d: 2.35, c: tinted(pal.relief, 0.55), ry: 0.22, x: 0.25, blue: true },
-    { w: 2.6, h: 0.44, d: 1.9, c: tinted(pal.porcelain, 0.1), ry: -0.08, x: 0.1 }];
+  // des reliures toilées, comme de vrais livres : vert bouteille, bordeaux, bleu marine, lin
+  const cloth = (c) => { const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, metalness: 0 }); m.userData.role = "glass"; return m; };
+  const specs = [{ w: 3.5, h: 0.62, d: 2.5, c: cloth(0x2f4a3c), ry: 0.1, x: 0.05 },
+    { w: 2.9, h: 0.5, d: 2.1, c: cloth(0x6e2a2f), ry: -0.2, x: -0.3 },
+    { w: 3.3, h: 0.56, d: 2.35, c: cloth(0x24365e), ry: 0.22, x: 0.25, blue: true },
+    { w: 2.6, h: 0.44, d: 1.9, c: cloth(0xcfc4ab), ry: -0.08, x: 0.1 }];
   let y = 0.0;
   const stack = specs.map((s, i) => {
     const b = book(pal, kit, s.w, s.h, s.d, s.c, TITLES[i], s.blue);

@@ -381,3 +381,4 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 
 
 Archivo (static/fonts/archivo-latin-variable.woff2) : Copyright 2016 The Archivo Project Authors, sous licence SIL Open Font License 1.1.
+Inter (static/fonts/inter-latin-variable.woff2) : Copyright 2016 The Inter Project Authors, sous licence SIL Open Font License 1.1.
