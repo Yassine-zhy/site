@@ -8,7 +8,7 @@ import theme
 from core import market
 from core.market import CURRENCIES, PLACES, align_session, convert, mood, resolve_view, top_moves
 from theme import esc
-from ui import hero_quotes, load_euro_rates, load_place, load_quotes, search_companies
+from ui import hero_quotes, load_africa, load_euro_rates, load_place, load_quotes, search_companies
 
 THIN = "\u202f"  # espace fine insécable, avant « % »
 
@@ -259,12 +259,64 @@ def currency_view() -> None:
     st.html(theme.table(["Devise", "Code", "1 EUR =", "En euros"], rows))
 
 
+# Les bourses africaines (étape 44, core/africa.py) : la devise de cotation de chaque pays
+AFRICA_CURRENCY = {"Afrique du Sud": "rand (ZAR)", "Égypte": "livre égyptienne (EGP)", "Nigeria": "naira (NGN)",
+                   "Kenya": "points"}
+BRVM_COUNTRIES = ("Côte d'Ivoire", "Sénégal", "Burkina Faso", "Bénin", "Mali", "Niger", "Togo")
+
+
+def africa_table(quotes) -> str:
+    rows = "".join(
+        f'<tr><td><a class="mk-link" href="{theme.fiche_url(q.symbol)}" target="_self">{esc(q.name)}</a></td>'
+        f"<td>{theme.price(q.last)}</td><td>{theme.change(q.change, q.unit)}</td></tr>"
+        for q in quotes
+    )
+    return theme.table(["Valeur", "Cours", "Séance"], rows)
+
+
+def africa_view() -> None:
+    """Les grandes bourses africaines : Johannesburg, Le Caire, Lagos, la BRVM (Abidjan : Côte d'Ivoire, Sénégal et
+    cinq autres pays de l'UEMOA) et Nairobi. Leurs indices, les plus fortes variations, puis les valeurs pays par pays."""
+    from core import africa
+
+    indices, stocks = load_africa()
+    if not indices and not stocks:
+        st.warning("Les cours des bourses africaines ne sont pas disponibles pour le moment. Réessaie dans quelques "
+                   "minutes.", icon=":material/cloud_off:")
+        return
+    if indices:
+        theme.section("Les indices", f"{len(indices)} indices de 4 bourses")
+        st.html(f'<div class="fv-tiles">{"".join(map(theme.quote_tile, indices))}</div>')
+    if stocks:
+        left, right = st.columns(2, gap="large")
+        gains, losses = top_moves(stocks, 1)
+        for column, heading, items in [(left, "Plus fortes hausses", gains), (right, "Plus fortes baisses", losses)]:
+            with column:
+                theme.section(heading, "sur la séance")
+                st.html(ranking_html(items))
+    for country in africa.COUNTRIES:
+        members = [q for q in stocks if q.group == country]
+        if not members:
+            continue
+        currency = "franc CFA (XOF), BRVM" if country in BRVM_COUNTRIES else AFRICA_CURRENCY.get(country, "")
+        theme.section(country, f"{len(members)} valeur{'s' if len(members) > 1 else ''}, en {currency}")
+        st.html(africa_table(members[:8]))
+        if len(members) > 8:
+            with st.expander(f"Les {len(members) - 8} autres valeurs : {country}"):
+                st.html(africa_table(members[8:]))
+    st.caption("Sources : Yahoo Finance pour Johannesburg et Le Caire (cours différés), la bourse de Lagos (NGX), la "
+               "BRVM et la bourse de Nairobi pour leurs propres cours (dernière séance publiée). Les valeurs de Lagos, de "
+               "la BRVM et de Nairobi n'ont pas encore de fiche détaillée. La bourse de Casablanca viendra quand sa "
+               "source sera accessible.")
+
+
 # Les vues : (clé de l'adresse `markets?view=…`, titre du sélecteur, fonction qui dessine la vue)
 VIEWS = {
     "monde": ("Monde", world_view),
     "france": ("France", lambda: place_view("france")),
     "canada": ("Canada", lambda: place_view("canada")),
     "usa": ("États-Unis", lambda: place_view("usa")),
+    "afrique": ("Afrique", africa_view),
     "devises": ("Devises", currency_view),
 }
 
@@ -290,7 +342,8 @@ def search_box() -> None:
 st.html(STYLE)
 theme.page_header(
     "Les marchés mondiaux,",
-    "Paris, Toronto, New York et le reste du monde : indices, devises, taux, matières premières et crypto. "
+    "Paris, Toronto, New York, Johannesburg, Lagos, Abidjan et le reste du monde : indices, devises, taux, "
+    "matières premières et crypto. "
     "Dernier cours connu (Yahoo Finance, différé).",
     eyebrow="Marchés", accent="en un coup d'œil.", scene="markets",
     quotes=hero_quotes("^FCHI", "^GSPTSX", "XIU.TO", "^GSPC"),

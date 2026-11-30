@@ -116,60 +116,41 @@ function wires(gsap, ST) {
 // --- Le récit de la séance (accueil) ---------------------------------------------------------------------------------
 // La section est haute de plusieurs écrans ; sa scène reste collée en haut (position: sticky). Le défilement à
 // travers la section choisit le chapitre affiché.
-// --- Le film du jour (accueil, guide 41) ------------------------------------------------------------------------------
-// Les entreprises défilent seules (4 s chacune) : la caméra de la maquette vise l'entreprise (window.__fvFilm, lu par
-// vitrines.js), son bandeau apparaît, sa pastille se remplit. Un clic sur une pastille ou un immeuble la montre et
-// arrête le défilement 12 s ; pause au bouton, au survol du bandeau, hors de l'écran ou onglet caché. Mouvements
-// réduits : pas de défilement automatique.
+// --- Les entreprises du jour (accueil, guides 41 et 44) ------------------------------------------------------------
+// Plus de lecture automatique : la maquette montre l'entreprise qu'on choisit, d'un clic sur sa pastille ou sur son
+// immeuble (window.__fvFilm, lu par vitrines.js) ; rien ne tourne en continu.
 function installFilm() {
-  const SCENE = 4, HOLD = 12, state = (window.__fvFilm = { el: null, kinds: ["film"], chapter: 0 });
-  let cards = [], chips = [], held = false, hold = 0, paused = matchMedia("(prefers-reduced-motion: reduce)").matches;
-  let shown = 0, elapsed = 0, last = performance.now();
+  const state = (window.__fvFilm = { el: null, kinds: ["film"], chapter: 0 });
+  let cards = [], chips = [];
   const go = (i) => {
     if (!cards.length) return;
-    shown = (i + cards.length) % cards.length; elapsed = 0;
+    const shown = (i + cards.length) % cards.length;
     state.chapter = shown;
     cards.forEach((c, k) => { c.classList.toggle("is-active", k === shown); c.setAttribute("aria-hidden", k === shown ? "false" : "true"); });
-    chips.forEach((b, k) => { b.classList.toggle("is-active", k === shown); b.style.setProperty("--fill", "0"); });
+    chips.forEach((b, k) => { b.classList.toggle("is-active", k === shown); b.setAttribute("aria-pressed", k === shown ? "true" : "false"); });
+    window.__fvObjs?.live?.forEach?.((v) => { if (v.el.closest(".fv-film")) v.dirty = true; });   // un seul nouveau rendu
   };
-  const pick = (i) => { go(i); hold = HOLD; chips[shown]?.style.setProperty("--fill", "1"); };
   const setup = (el) => {
-    state.el = el; held = false; hold = 0;
+    state.el = el;
     cards = [...el.querySelectorAll(".fv-film-scene")];
     chips = [...el.querySelectorAll(".fv-film-strip button")];
     state.kinds = cards.map((c) => c.dataset.pose);
-    chips.forEach((b, i) => b.addEventListener("click", () => pick(i)));
+    chips.forEach((b, i) => b.addEventListener("click", () => go(i)));
     el.addEventListener("fv-film-pick", (e) => {
       const i = cards.findIndex((c) => c.dataset.pose === `n:${e.detail}`);
-      if (i >= 0) pick(i);
+      if (i >= 0) go(i);
     });
-    const play = el.querySelector(".fv-film-play");
-    const label = () => { play.textContent = paused ? "▶" : "❚❚"; play.setAttribute("aria-label", paused ? "Lire" : "Mettre en pause");
-      el.classList.toggle("is-paused", paused); };
-    play.addEventListener("click", () => { paused = !paused; hold = 0; label(); });
-    const box = el.querySelector(".fv-film-cards");
-    box.addEventListener("pointerenter", () => { held = true; });
-    box.addEventListener("pointerleave", () => { held = false; });
-    label(); go(0);
+    go(0);
   };
-  const tick = (now) => {
-    requestAnimationFrame(tick);
-    const dt = Math.min(1, (now - last) / 1000); last = now;
+  const check = () => {
     const el = document.querySelector(".fv-film");
     if (!el) { state.el = null; return; }
     if (el !== state.el) setup(el);
-    const box = el.getBoundingClientRect();
-    if (paused || held || document.hidden || box.bottom < 80 || box.top > innerHeight || cards.length < 2) return;
-    if (hold > 0) { hold -= dt; return; }
-    elapsed += dt;
-    chips[shown]?.style.setProperty("--fill", Math.min(1, elapsed / SCENE).toFixed(3));
-    if (elapsed >= SCENE) go(shown + 1);
   };
-  requestAnimationFrame(tick);
+  new MutationObserver(check).observe(document.body, { childList: true, subtree: true });
+  check();
 }
 
-// --- La lumière du pointeur (guide 41) : sur les cartes, une lueur suit la souris ; les tuiles de cours s'inclinent
-// un peu vers elle. Souris seulement (pas au doigt), rien avec les mouvements réduits.
 function installSpotlight() {
   if (!matchMedia("(pointer: fine)").matches || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
   const LIT = ".fv-tile, .fv-float, .fv-kpi, .fv-card, .fv-film, .fv-home-news, .fv-film-strip button, .fv-table-wrap, "

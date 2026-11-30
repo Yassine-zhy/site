@@ -109,6 +109,8 @@ def test_la_maquette_de_la_france_et_des_etats_unis_garde_toutes_les_valeurs():
 
 def test_chaque_valeur_a_son_poids():
     for place, (weights, _) in scene3d.CITY_WEIGHTS.items():
+        if place == "afrique":  # les poids des valeurs africaines : core/africa.py (tests/test_africa.py)
+            continue
         members = market.WORLD if place == "monde" else PLACES[place][3]
         assert {symbol for symbol, *_ in members} == set(weights), place
 

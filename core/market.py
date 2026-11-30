@@ -367,9 +367,9 @@ def top_moves(quotes: list[Quote], sessions: int = 1, count: int = 5) -> tuple[l
 
 
 # Les vues de la page Marchés, et les autres écritures acceptées dans l'adresse (`markets?view=…`)
-VIEW_KEYS = ("monde", "france", "canada", "usa", "devises")
+VIEW_KEYS = ("monde", "france", "canada", "usa", "afrique", "devises")
 VIEW_ALIASES = {"etats-unis": "usa", "états-unis": "usa", "us": "usa", "world": "monde", "cac40": "france",
-                "cac-40": "france", "devise": "devises", "change": "devises"}
+                "cac-40": "france", "devise": "devises", "change": "devises", "africa": "afrique"}
 
 
 def resolve_view(value, default: str = "monde") -> str:
