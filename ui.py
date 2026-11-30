@@ -752,6 +752,26 @@ def known_world() -> list:
     return LAST_GOOD.get("world|()") or []
 
 
+@st.cache_data(ttl=900, max_entries=2, show_spinner=False)
+@_network
+def _africa():
+    from core import africa
+
+    indices, stocks = africa.fetch_africa(fetch=fetch_quotes)
+    _not_empty(indices + stocks)
+    return indices, stocks
+
+
+def load_africa() -> tuple[list, list]:
+    """Les bourses africaines (core/africa.py) : (indices, actions), gardés 15 minutes."""
+    return _resilient("africa", _africa, empty=([], []))
+
+
+def known_africa() -> tuple[list, list]:
+    """Les bourses africaines déjà en mémoire (aucun appel réseau), ou deux listes vides."""
+    return LAST_GOOD.get("africa|()") or ([], [])
+
+
 def known_cac40() -> list:
     """Les cours du CAC 40 déjà en mémoire (aucun appel réseau), ou une liste vide si personne ne les a demandés."""
     return LAST_GOOD.get("cac40|()") or []

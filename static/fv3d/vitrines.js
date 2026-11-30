@@ -298,7 +298,7 @@ class Vitrine {
     if (Math.abs(this.spin) > 0.001 && !reduced()) { this.yawGoal += this.spin * dt; this.spin *= Math.exp(-dt * 3); busy = true; }
     // l'objet se tourne un peu vers le pointeur (souris seulement)
     let tx = 0, ty = 0;
-    if (pointer && !reduced()) {
+    if (pointer && !reduced() && !this.model.fixed) {   // une maquette « fixe » ne suit pas la souris
       const box = this.el.getBoundingClientRect();
       tx = Math.max(-1, Math.min(1, (pointer.x - (box.left + box.width / 2)) / window.innerWidth * 2)) * 0.16;
       ty = Math.max(-1, Math.min(1, (pointer.y - (box.top + box.height / 2)) / window.innerHeight * 2)) * 0.05;

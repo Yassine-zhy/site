@@ -14,7 +14,7 @@ from core.filters import filter_articles
 from core.market import PLACES, align_session, resolve_view
 from theme import esc
 from ui import (LAST_GOOD, NO_STATUS, api_keys, article_card, current_user, favicons, flush_toast, hero_quotes,
-                known_cac40, known_world, load_articles, load_place, load_world, load_trends, setting, warm_cac40)
+                known_africa, known_cac40, known_world, load_africa, load_articles, load_place, load_world, load_trends, setting, warm_cac40)
 
 user = current_user()  # None : visiteur non connecté (il voit le fil, sans favoris ni « lu »)
 PAGE_SIZE = setting(user, "page_size", 20)  # nombre d'articles affichés par « page » (réglable)
@@ -62,18 +62,20 @@ scene3d.page("feed")
 # plus forte baisse, l'histoire du jour. Rempli plus bas, une fois la une connue ; les horloges des places tournent dans
 # le navigateur (motion.js). La place suit l'adresse (`?place=canada`), comme la page Marchés avec `?view=`.
 story = st.empty()  # l'affiche, tout en haut ; le choix de la place juste dessous
+# Un seul bouton pour la zone et le tri du film (étape 44) : sur téléphone, deux rangées de choix prenaient l'écran
+film_zone = st.session_state.get("story_place") or place_from_url(st.query_params.get("place"))
+film_sort = st.session_state.get("film_sort") or "jour"
 with st.container(horizontal=True, vertical_alignment="center", gap="small", key="fvplace"):
-    st.html('<span class="fv-place-label">Zone :</span>', width="content")
-    choice = st.segmented_control(
-        "Zone du film", options=list(theme.FILM_ZONES), format_func=lambda key: theme.FILM_ZONES[key][0],
-        key="story_place", default=place_from_url(st.query_params.get("place")), label_visibility="collapsed",
-        on_change=keep_place,
-    )
-    st.html('<span class="fv-place-label">Trier :</span>', width="content")
-    sort = st.segmented_control(
-        "Tri du film", options=list(theme.FILM_SORTS), format_func=lambda key: theme.FILM_SORTS[key],
-        key="film_sort", default="jour", label_visibility="collapsed", on_change=keep_sort,
-    ) or "jour"
+    with st.popover(f"{theme.FILM_ZONES[film_zone][0]} : {theme.FILM_SORTS[film_sort].lower()}", icon=":material/public:",
+                    help="Choisir la zone et le classement des entreprises du jour"):
+        choice = st.segmented_control(
+            "Zone", options=list(theme.FILM_ZONES), format_func=lambda key: theme.FILM_ZONES[key][0],
+            key="story_place", default=place_from_url(st.query_params.get("place")), on_change=keep_place,
+        )
+        sort = st.segmented_control(
+            "Classement", options=list(theme.FILM_SORTS), format_func=lambda key: theme.FILM_SORTS[key],
+            key="film_sort", default="jour", on_change=keep_sort,
+        ) or "jour"
 place = choice or "monde"  # on ne peut pas désélectionner : le monde revient
 if st.query_params.get("place") != (None if place == "monde" else place):  # le monde est la zone par défaut
     if place == "monde":
@@ -88,7 +90,18 @@ with st.container(horizontal=True, vertical_alignment="center", gap="small", key
         placeholder='Rechercher : inflation, Nvidia, "banque centrale", -crypto, source:cnbc…',
         help='Mots-clés (tous doivent apparaître), "expression exacte", -mot pour exclure, source:nom pour une source',
     )
-    with st.popover("Filtres", icon=":material/tune:"):
+    # les filtres du fil, rassemblés : régions, rubriques, sources, affichage (le nombre de filtres actifs sur le bouton)
+    wanted = (st.session_state.get("feed_region") not in (None, "tout")) + len(st.session_state.get("feed_categories") or []) \
+        + bool(st.session_state.get("feed_sources"))
+    with st.popover(f"Filtres ({wanted})" if wanted else "Filtres", icon=":material/tune:"):
+        region = st.segmented_control(
+            "Région", options=["tout", *REGIONS], format_func=lambda key: "Tout" if key == "tout" else REGIONS[key],
+            default="tout", key="feed_region",
+        ) or "tout"  # on ne peut pas désélectionner : « Tout » revient
+        categories = st.pills(
+            "Rubriques", options=list(CATEGORIES), format_func=lambda key: CATEGORIES[key], selection_mode="multi",
+            default=setting(user, "default_categories", []), key="feed_categories",
+        )
         sources = st.multiselect("Sources", options=sorted({a.source for a in articles}),
                                  placeholder="Toutes les sources", key="feed_sources")
         hide_read = st.toggle("Cacher les articles lus", value=setting(user, "hide_read", False), disabled=not user)
@@ -106,16 +119,6 @@ with st.container(horizontal=True, vertical_alignment="center", gap="small", key
     if st.button("Actualiser", icon=":material/refresh:", help="Interroger les sources maintenant"):
         load_articles.clear()
         st.rerun()
-
-region = st.segmented_control(
-    "Région", options=["tout", *REGIONS], format_func=lambda key: "Tout" if key == "tout" else REGIONS[key],
-    default="tout", label_visibility="collapsed", key="feed_region",
-) or "tout"  # on ne peut pas désélectionner : « Tout » revient
-
-categories = st.pills(
-    "Rubriques", options=list(CATEGORIES), format_func=lambda key: CATEGORIES[key], selection_mode="multi",
-    default=setting(user, "default_categories", []), label_visibility="collapsed",
-)
 
 # --- Tendances : les sujets qui montent, cliquables ------------------------------------------------
 if trends := load_trends(fetched_at)[:6]:  # calculées une fois par collecte, pour tous les visiteurs
@@ -277,7 +280,7 @@ def tell(place: str, index, quotes) -> None:
     """L'affiche de la place (theme.poster_html), avec la une du moment (la même que dans le fil, calculée une fois pour tous les
     visiteurs). Au Canada, la une est cherchée parmi les dépêches canadiennes, aux États-Unis parmi celles du monde."""
     # L'indice et ses valeurs viennent de deux téléchargements : on les ramène à la même séance
-    if place != "monde":  # le monde : chaque entreprise garde sa dernière séance (Tokyo ferme avant New York)
+    if place not in ("monde", "afrique"):  # monde, Afrique : chaque valeur garde sa dernière séance (Tokyo ferme avant New York)
         index, quotes, _ = align_session(index, list(quotes or []))
     region = {"canada": "ca", "usa": "monde"}.get(place)
     pool = (filter_region(articles, region) if region else articles) or articles
@@ -291,8 +294,8 @@ def tell(place: str, index, quotes) -> None:
         film = theme.film_html(index, quotes, place=place, sort=sort, headlines=headlines, markets=markets)
         if film:
             st.html(film)
-        elif place == "monde":  # les cours arrivent (load_world, plus bas)
-            st.html('<div class="fv-story-wait" role="status"><p>Chargement des cours des géants mondiaux…</p></div>')
+        elif place in ("monde", "afrique"):  # les cours arrivent (load_world, load_africa, plus bas)
+            st.html('<div class="fv-story-wait" role="status"><p>Chargement des cours…</p></div>')
         else:  # sans les cours des valeurs : l'affiche, qui se contente de l'indice
             others = hero_quotes(*theme.POSTER_OTHERS.get(place, theme.POSTER_OTHERS["france"]))
             st.html(theme.poster_html(index, quotes, others, lead, echoes or 0, place=place))
@@ -300,6 +303,8 @@ def tell(place: str, index, quotes) -> None:
 
 if place == "monde":
     tell(place, None, known_world())
+elif place == "afrique":
+    tell(place, None, known_africa()[1])
 elif place == "france":
     tell(place, next(iter(hero_quotes("^FCHI")), None), known_cac40())
 elif (known := known_place(place)) is not None:
@@ -325,6 +330,13 @@ if place == "monde":
             world = load_world()
     if world and _sessions(world) != _sessions(known):
         tell(place, None, world)
+elif place == "afrique":
+    known = known_africa()[1]
+    with capacity.QUEUE.released():
+        with st.container(key="fvquiet"):
+            africa_stocks = load_africa()[1]
+    if africa_stocks and _sessions(africa_stocks) != _sessions(known):
+        tell(place, None, africa_stocks)
 elif place == "france":
     known = known_cac40()
     with capacity.QUEUE.released():  # attente réseau : on laisse sa place dans la file
