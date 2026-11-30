@@ -98,8 +98,8 @@ class Brief:
         lines += ["---", "Brief rédigé automatiquement par FinVeille à partir de sources publiques. "
                   "Ce n'est pas un conseil en investissement."]
         if site_url is not None:
-            where = f"{site_url}/settings (Réglages → Notifications par e-mail)" if site_url else (
-                "Réglages → Notifications par e-mail")
+            where = f"{site_url}/settings (Réglages, rubrique Notifications par e-mail)" if site_url else (
+                "Réglages, rubrique Notifications par e-mail")
             lines.append(f"Pour ne plus recevoir ce brief : {where}.")
         return "\n".join(lines)
 
@@ -144,8 +144,8 @@ class Brief:
                       f'<p style="{font};font-size:15px;line-height:1.5;margin:0"><b>{esc(self.word[0])}</b> : '
                       f"{esc(self.word[1])}</p>"]
         link = f' · <a href="{esc(site_url)}" style="color:#1f4ed8">Ouvrir FinVeille</a>' if site_url else ""
-        settings = (f'<a href="{esc(site_url)}/settings" style="color:#1f4ed8">Réglages → Notifications par e-mail</a>'
-                    if site_url else "Réglages → Notifications par e-mail")
+        settings = (f'<a href="{esc(site_url)}/settings" style="color:#1f4ed8">Réglages, rubrique Notifications par e-mail</a>'
+                    if site_url else "Réglages, rubrique Notifications par e-mail")
         parts += [f'<p style="{muted};margin-top:28px;border-top:1px solid #e4e8ee;padding-top:12px">Brief rédigé '
                   f"automatiquement à partir de sources publiques, sans conseil en investissement{link}. Pour ne plus "
                   f"le recevoir : {settings}.</p></div>"]

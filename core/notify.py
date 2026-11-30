@@ -87,13 +87,13 @@ def alerts_email(fired: list[tuple[dict, object]], site_url: str = "") -> tuple[
     text = "Alertes déclenchées :\n\n" + "\n".join(f"- {line}" for line in lines)
     text += f"\n\nGérer mes alertes : {site_url}/alerts" if site_url else ""
     text += ("\n\nPour ne plus recevoir ces e-mails : " +
-             (f"{site_url}/settings (Réglages → Notifications par e-mail)." if site_url
-              else "Réglages → Notifications par e-mail."))
+             (f"{site_url}/settings (Réglages, rubrique Notifications par e-mail)." if site_url
+              else "Réglages, rubrique Notifications par e-mail."))
     items = "".join(f'<li style="margin:0 0 8px">{html.escape(line)}</li>' for line in lines)
     link = (f'<p><a href="{html.escape(site_url)}/alerts" style="color:#1f4ed8">Gérer mes alertes</a></p>'
             if site_url else "")
-    settings = (f'<a href="{html.escape(site_url)}/settings" style="color:#1f4ed8">Réglages → Notifications par '
-                'e-mail</a>' if site_url else "Réglages → Notifications par e-mail")
+    settings = (f'<a href="{html.escape(site_url)}/settings" style="color:#1f4ed8">Réglages, rubrique Notifications par '
+                'e-mail</a>' if site_url else "Réglages, rubrique Notifications par e-mail")
     html_body = (
         '<div style="max-width:600px;margin:0 auto;padding:24px 20px;font-family:Arial,Helvetica,sans-serif;'
         'color:#0f1724"><p style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#a66300;margin:0">'

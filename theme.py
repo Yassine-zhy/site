@@ -1461,11 +1461,11 @@ html:not(.fv-story-on) .fv-story-obj { display: none; }
 @font-face { font-family: "Archivo"; src: url("app/static/fonts/archivo-latin-variable.woff2") format("woff2");
   font-weight: 500 900; font-stretch: 62% 125%; font-display: swap; }
 .fv-poster { --poster: #1534ff; position: relative; width: 100vw; margin: -45px calc(50% - 50vw) -2rem;   /* jusqu'en haut de l'écran, sous la barre flottante */
-  padding: 5.6rem 0 9rem; color: #fff; overflow: hidden; font-family: "Archivo", var(--fv-sans);
+  padding: 5.6rem 0 9rem; color: #fff; overflow: hidden; font-family: "Inter", var(--fv-sans);
   /* le bleu se fond dans la page sur ses derniers 9 rem : pas de bord net, en clair comme en sombre */
   background: linear-gradient(180deg, var(--poster) 0, var(--poster) calc(100% - 11rem), var(--fv-bg) 100%); }
 [data-testid="stMain"] { overflow-x: clip; }   /* l'affiche déborde exprès du conteneur : pas de défilement latéral */
-.fv-poster-mast { margin: 0; padding: 0 2vw; font-family: "Archivo", sans-serif !important; font-weight: 900 !important;
+.fv-poster-mast { margin: 0; padding: 0 2vw; font-family: "Inter", sans-serif !important; font-weight: 900 !important;
   font-stretch: 125%; font-size: 19.2vw !important; line-height: .8 !important; letter-spacing: -.06em; color: #fff !important;
   white-space: nowrap; overflow: hidden; }
 .fv-poster-mast span { display: inline-block; transform: translateY(105%); animation: fv-poster-up .9s cubic-bezier(.2, .9, .1, 1) .05s forwards; }
@@ -1510,13 +1510,13 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
   --fv-glow: transparent; --fv-glow-2: transparent; --fv-glare: transparent; --fv-hi: transparent;
   --btn-primary-bg: #1534ff; --btn-primary-glow: none;
   --accent-bar: var(--fv-brand);
-  --fv-display: "Archivo", "IBM Plex Sans", system-ui, sans-serif;
+  --fv-display: "Inter", "IBM Plex Sans", system-ui, sans-serif;
   --fv-elev: none; --fv-elev-hover: none; --card-shadow: none; --card-shadow-hover: none;
   --fv-line: light-dark(#dfe3ee, #1d2335); --fv-line-strong: light-dark(#c3cad9, #2c3550);
 }
 /* Titres : Archivo, gras et serré */
 .fv-hero-title, .fv-story-title, .fv-section h2, .fv-box-title, .fv-about-card h3,
-.stApp h1, .stApp h2, .stApp h3 { font-family: "Archivo", var(--fv-sans) !important; font-weight: 800 !important;
+.stApp h1, .stApp h2, .stApp h3 { font-family: "Inter", var(--fv-sans) !important; font-weight: 800 !important;
   font-stretch: 88%; letter-spacing: -.025em; }
 .fv-hero-title { font-size: clamp(2.6rem, 5.4vw, 4.6rem) !important; line-height: .95 !important; font-weight: 900 !important;
   font-stretch: 92%; letter-spacing: -.04em; max-width: 16ch; }
@@ -1524,10 +1524,10 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
 .fv-section h2 { font-size: 1.7rem !important; }
 .fv-section h2::before { width: 10px; height: 10px; border-radius: 2px; background: var(--fv-brand); }
 /* Les titres des dépêches, comme la une de l'affiche */
-.fv-headline, .fv-lead .fv-headline { font-family: "Archivo", var(--fv-sans) !important; font-weight: 700 !important;
+.fv-headline, .fv-lead .fv-headline { font-family: "Inter", var(--fv-sans) !important; font-weight: 700 !important;
   font-stretch: 92%; letter-spacing: -.012em; }
 /* Les chiffres : Archivo serré, comme les cours de l'affiche */
-.fv-kpi-value, .fv-tile-value, .fv-float-value, .fv-tick, .fv-table td { font-family: "Archivo", var(--fv-sans) !important;
+.fv-kpi-value, .fv-tile-value, .fv-float-value, .fv-tick, .fv-table td { font-family: "Inter", var(--fv-sans) !important;
   font-variant-numeric: tabular-nums; }
 .fv-kpi-value, .fv-tile-value, .fv-float-value { font-weight: 800 !important; font-stretch: 75%; letter-spacing: -.01em; }
 .fv-kpi-value { font-size: 2.3rem !important; }
@@ -1551,7 +1551,7 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
 .fv-pill-up::before, .fv-pill-down::before { color: #fff; }
 .fv-float.is-up .fv-float-delta, .fv-tile-delta .fv-up { background: light-dark(#14a05a, #1f9e57) !important; color: #fff !important; }
 .fv-float.is-down .fv-float-delta, .fv-tile-delta .fv-down { background: light-dark(#e0303f, #e5484d) !important; color: #fff !important; }
-.fv-float-delta, .fv-tile-delta .fv-up, .fv-tile-delta .fv-down { font-family: "Archivo", var(--fv-sans) !important; font-weight: 700 !important; border-radius: 4px !important; }
+.fv-float-delta, .fv-tile-delta .fv-up, .fv-tile-delta .fv-down { font-family: "Inter", var(--fv-sans) !important; font-weight: 700 !important; border-radius: 4px !important; }
 .fv-float { background: var(--fv-surface) !important; backdrop-filter: none !important; }
 .stApp .fv-float-value { font-size: 1.7rem !important; line-height: 1.05 !important; margin-top: .15rem; }
 @media (max-width: 640px) { .stApp .fv-float-value { font-size: 1.3rem !important; } }
@@ -1583,7 +1583,7 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
 /* ==== Le haut de l'accueil (guide 41) : le film du jour en carte, les titres du moment à côté ; les dépêches suivent
    sans long défilement. Pas d'aplat pleine largeur : deux cartes nettes, comme le reste du site. */
 .fv-home { display: grid; grid-template-columns: minmax(0, 1.65fr) minmax(0, 1fr); gap: 1rem; margin: .4rem 0 1.4rem;
-  font-family: "Archivo", var(--fv-sans); }
+  font-family: "Inter", var(--fv-sans); }
 .fv-home:not(.has-news) { grid-template-columns: 1fr; }
 .fv-film, .fv-home-news { position: relative; border: 1.5px solid var(--fv-line); border-radius: 18px; background: var(--fv-surface);
   overflow: hidden; }
@@ -1593,7 +1593,7 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
   letter-spacing: .07em; text-transform: uppercase; color: var(--fv-muted); }
 .fv-film-state { padding: .12rem .45rem; border-radius: 4px; font-size: .66rem; letter-spacing: .06em; color: #fff; background: #6b7488; }
 .fv-film-state.is-live { background: #e5484d; }
-.fv-film-title { margin: 0 !important; padding: 0 !important; font: 900 1.75rem/1 "Archivo", var(--fv-sans) !important;
+.fv-film-title { margin: 0 !important; padding: 0 !important; font: 900 1.75rem/1 "Inter", var(--fv-sans) !important;
   font-stretch: 92%; letter-spacing: -.035em; color: var(--fv-text); }
 .fv-film-sub { margin: .35rem 0 0; font: 500 .86rem/1.4 var(--fv-sans); color: var(--fv-muted); }
 .fv-film-tools { display: flex; align-items: center; gap: .6rem; flex: none; }
@@ -1606,7 +1606,7 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
 .fv-film-play:hover { border-color: var(--fv-brand); color: var(--fv-brand); }
 .fv-film-obj { position: relative; flex: 1 1 auto; min-height: 15.5rem; margin: .2rem 0 0; cursor: pointer; }
 .fv-film-obj .fv-obj { position: absolute; inset: 0; aspect-ratio: auto; height: auto; }
-.fv-film .fv-obj-label { font-family: "Archivo", var(--fv-sans); font-weight: 700; font-size: .8rem; padding: .22rem .5rem; }
+.fv-film .fv-obj-label { font-family: "Inter", var(--fv-sans); font-weight: 700; font-size: .8rem; padding: .22rem .5rem; }
 .fv-film .fv-obj-label[data-tone=""] { font-size: .7rem; font-weight: 600; padding: .14rem .4rem; }
 .fv-film-cards { position: relative; height: 5.4rem; margin: 0 .8rem; }
 .fv-film-scene { position: absolute; inset: 0; display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: center;
@@ -1632,7 +1632,7 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
 .fv-film-strip li { margin: 0; padding: 0; min-width: 0; }
 .fv-film-strip button { position: relative; display: grid; grid-template-columns: minmax(0, 1fr); gap: .15rem; width: 100%; padding: .45rem .5rem .55rem;
   border: 1.5px solid var(--fv-line); border-radius: 10px; background: var(--fv-surface); color: var(--fv-text); text-align: left;
-  cursor: pointer; overflow: hidden; font-family: "Archivo", var(--fv-sans); transition: border-color .2s, background .2s; }
+  cursor: pointer; overflow: hidden; font-family: "Inter", var(--fv-sans); transition: border-color .2s, background .2s; }
 .fv-film-strip button:hover { border-color: var(--fv-line-strong); }
 .fv-film-strip button.is-active { border-color: var(--fv-brand); background: color-mix(in srgb, var(--fv-brand) 7%, var(--fv-surface)); }
 .fv-film-strip button::after { content: ""; position: absolute; left: 0; bottom: 0; height: 3px; width: 100%; background: var(--fv-brand);
@@ -1702,6 +1702,149 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
   .fv-film-strip li:nth-child(3) { animation-delay: 1.02s; } .fv-film-strip li:nth-child(4) { animation-delay: 1.08s; }
   .fv-film-strip li:nth-child(5) { animation-delay: 1.14s; } .fv-film-strip li:nth-child(6) { animation-delay: 1.2s; }
 }
+/* ==== Étape 42 : un site sobre, sans les tics des sites générés =======================================================
+   Plus de flèches décoratives, de petits points, de surtitres en capitales, de mot coloré dans les titres, de halos
+   flous, de bordures à gauche, de pastilles, de numéros, d'apparitions au défilement ni de nuage de points. Les
+   couleurs de hausse et de baisse restent : c'est l'information. */
+:root, .stApp { --fv-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+/* flèches, points, ronds */
+.fv-trends-label::before, .fv-service.is-on::before, .fv-tape-label::before, .fv-cat::before, .fv-eyebrow::before,
+.fv-section h2::before, .fv-film-rec { content: none !important; display: none !important; }
+.fv-tape-label { background: none !important; padding-left: 0 !important; font-size: .74rem !important; color: var(--fv-muted) !important; }
+/* surtitres : en minuscules, à leur taille, ou retirés */
+.fv-eyebrow, .fv-ch-kicker { display: none !important; }
+.fv-film-role, .fv-home-label, .fv-film-kicker, .stApp th { text-transform: none !important; letter-spacing: 0 !important; }
+.fv-film-role { font-size: .8rem !important; font-weight: 600 !important; color: var(--fv-muted) !important; }
+.fv-film-kicker { margin: .3rem 0 0 !important; font-size: .9rem !important; font-weight: 500 !important; }
+.fv-home-label { margin: .1rem 0 .5rem !important; font: 800 1.15rem/1.2 "Inter", var(--fv-sans) !important; color: var(--fv-text) !important;
+  padding: 0 !important; }
+.fv-home-news ul { flex: 1; margin: 0 0 .9rem; padding: 0; list-style: none; }
+.fv-home-news li a { display: block !important; }
+.fv-home-news li a::before { content: none !important; }
+.fv-home-meta { display: block; }
+/* un titre, une couleur */
+.fv-hero-title em, .fv-hero-title .fv-hw-em { color: inherit !important; -webkit-text-fill-color: currentColor !important;
+  background: none !important; font-style: normal !important; }
+/* pas tout en cartes : la colonne des titres est une simple colonne */
+.fv-home-news { border: 0 !important; border-left: 1px solid var(--fv-line) !important; border-radius: 0 !important;
+  background: transparent !important; padding: .2rem 0 .2rem 1.4rem !important; }
+@media (max-width: 900px) { .fv-home-news { border-left: 0 !important; border-top: 1px solid var(--fv-line) !important; padding: 1.2rem 0 0 !important; } }
+/* halos et flous */
+.stApp *, .stApp *::before, .stApp *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important; }
+header[data-testid="stHeader"], .st-key-fvchat, .fv-credit, .fv-tape { background: var(--fv-surface) !important; }
+.fv-tape { background: transparent !important; }
+html.fv-3d .fv-card, html.fv-3d [class*="st-key-fvpanel_"], html.fv-3d [class*="st-key-fvlead_"], html.fv-3d [class*="st-key-fvtile_"],
+html.fv-3d [class*="st-key-fvbox_"], html.fv-3d [class*="st-key-fvchart_"], html.fv-3d [class*="st-key-fvset_"], html.fv-3d .fv-kpi,
+html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
+.fv-aurora, .fv-hero::before, .fv-media::after, .fv-film::after { display: none !important; }
+.fv-hero-spot img { filter: none !important; }
+.fv-lit { background-image: none !important; }
+.fv-tile:hover, .fv-float:hover, .fv-card:hover, [class*="st-key-fvtile_"]:hover, [class*="st-key-fvcard_"]:hover,
+.fv-film-strip button:hover { box-shadow: none !important; transform: none !important; }
+.fv-obj-tip, .fv-obj-label { border-radius: 4px !important; box-shadow: none !important; background: var(--fv-surface) !important; }
+/* bordures à gauche */
+[class*="st-key-fvanalysis_"], .st-key-fvdigest, .fv-item.layout-lead.no-media, .fv-note-block, .fv-word { border-left-width: 1px !important; border-left-color: var(--fv-line) !important; }
+[class*="st-key-fvcard_"]::before { display: none !important; }
+/* pastilles : les variations sont du texte coloré, les rubriques du texte discret */
+.fv-film-chg, .fv-pill-up, .fv-pill-down, .fv-float-delta, .fv-tile-delta .fv-up, .fv-tile-delta .fv-down,
+.fv-float.is-up .fv-float-delta, .fv-float.is-down .fv-float-delta { background: none !important; padding: 0 !important; border-radius: 0 !important;
+  font-weight: 700 !important; }
+.fv-film-chg.is-up, .fv-pill-up, .fv-float.is-up .fv-float-delta, .fv-tile-delta .fv-up { color: var(--fv-up) !important; }
+.fv-film-chg.is-down, .fv-pill-down, .fv-float.is-down .fv-float-delta, .fv-tile-delta .fv-down { color: var(--fv-down) !important; }
+.fv-film-figs b { font-size: 1.35rem !important; }
+.fv-cat { padding: 0 !important; background: none !important; border-radius: 0 !important; font-weight: 600; color: var(--fv-text) !important; }
+.fv-echo { padding: 0 !important; background: none !important; border-radius: 0 !important; color: var(--fv-muted) !important; font-weight: 500 !important; }
+.fv-film-index { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+.fv-film-strip button { border-radius: 6px !important; }
+.fv-film-go { background: none !important; color: var(--fv-brand) !important; padding: 0 !important; text-decoration: underline !important;
+  text-underline-offset: 3px; }
+/* rien n'apparaît au défilement ni à l'ouverture : la page s'affiche telle quelle */
+.fv-hero-copy > *, [class*="st-key-fvlead_"], [class*="st-key-fvtile_"], [class*="st-key-fvcard_"],
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > *, .fv-card, .fv-kpis, .fv-tiles, .fv-table-wrap,
+[class*="st-key-fvchart_"], [class*="st-key-fvbox_"], [class*="st-key-fvpanel_"], .fv-media > img, .fv-lead .fv-w,
+.fv-hero-title .fv-hw > span, .fv-hero-title em, .fv-hero-title .fv-hw-em, .fv-section h2, .fv-tile, .fv-kpi, .fv-home > *,
+.fv-home-news li, .fv-home-mkts a, .fv-film-strip li, .fv-hero-spot img, .fv-poster-mast span {
+  animation: none !important; opacity: 1 !important; transform: none !important; }
+.fv-tile.is-up::before, .fv-tile.is-down::before, .fv-tile::before { height: 3px !important; }
+/* ==== Étape 43 : un rendu réaliste =====================================================================================
+   Comme une application de bourse soignée : du blanc et du noir francs, des gris neutres, la police Inter (sa coupe
+   Display s'applique d'elle-même aux grandes tailles), des titres demi-gras plutôt que des titres d'affiche, des
+   chiffres alignés. La maquette du film est une maquette d'architecte (models.js::skyline), ses étiquettes des
+   repères de plan. */
+@font-face { font-family: "Inter"; src: url("app/static/fonts/inter-latin-variable.woff2") format("woff2");
+  font-weight: 100 900; font-style: normal; font-display: swap; }
+.stApp, [data-testid="stDialog"] {
+  --fv-bg: light-dark(#ffffff, #000000);
+  --fv-surface: light-dark(#ffffff, #161618);
+  --fv-sunken: light-dark(#f5f5f7, #0b0b0c);
+  --fv-hover: light-dark(#f2f2f4, #1f1f22);
+  --fv-line: light-dark(#e5e5ea, #2a2a2e);
+  --fv-line-strong: light-dark(#d2d2d7, #3a3a3f);
+  --fv-text: light-dark(#1d1d1f, #f5f5f7);
+  --fv-muted: light-dark(#6e6e73, #a1a1a6);
+  --fv-faint: light-dark(#8e8e93, #6e6e73);
+  --fv-brand: light-dark(#1f4ed8, #5b8cff);
+  --fv-brand-2: var(--fv-brand);
+  --fv-brand-soft: light-dark(#eef3ff, #121b33);
+  --fv-up: light-dark(#1a7f37, #34c759);
+  --fv-down: light-dark(#d1242f, #ff453a);
+  --fv-up-soft: light-dark(#e8f5ec, #0f2416);
+  --fv-down-soft: light-dark(#fdecec, #2b1214);
+  --fv-down-on-soft: var(--fv-down);
+  --fv-shadow: light-dark(rgba(0, 0, 0, .06), rgba(0, 0, 0, .6));
+  --fv-shadow-deep: light-dark(rgba(0, 0, 0, .12), rgba(0, 0, 0, .7));
+  --card-bg: var(--fv-surface); --card-border: var(--fv-line);
+  --fv-sans: "Inter", system-ui, -apple-system, "Segoe UI", sans-serif;
+  --fv-serif: var(--fv-sans);
+  --fv-display: var(--fv-sans);
+  --btn-primary-bg: var(--fv-brand);
+}
+.stApp { background: var(--fv-bg) !important; font-family: var(--fv-sans); font-optical-sizing: auto;
+  font-feature-settings: "cv11", "ss01"; -webkit-font-smoothing: antialiased; }
+/* les titres : demi-gras, serrés, comme une interface et non comme une affiche */
+.stApp h1, .stApp h2, .stApp h3, .fv-hero-title, .fv-section h2, .fv-film-title, .fv-home-label, .fv-box-title,
+.fv-card-title, .fv-about-card h3, .fv-story-title { font-family: var(--fv-sans) !important; font-weight: 600 !important;
+  font-stretch: 100% !important; }
+.fv-hero-title { font-size: clamp(2.3rem, 4.4vw, 3.6rem) !important; line-height: 1.04 !important; letter-spacing: -.032em !important; }
+.fv-section h2 { font-size: clamp(1.35rem, 2.2vw, 1.75rem) !important; letter-spacing: -.022em !important; }
+.fv-film-title { font-size: 1.6rem !important; letter-spacing: -.025em !important; }
+.fv-home-label { font-size: 1.05rem !important; letter-spacing: -.012em !important; }
+.fv-headline, .fv-lead .fv-headline, .fv-home-head, .fv-film-name { font-family: var(--fv-sans) !important; font-weight: 600 !important;
+  font-stretch: 100% !important; letter-spacing: -.014em !important; }
+.fv-film-name { font-size: 1.3rem !important; }
+/* les chiffres : Inter à chasse fixe, demi-gras */
+.fv-kpi-value, .fv-tile-value, .fv-float-value, .fv-film-figs b, .fv-home-mkts b, .fv-tick, .fv-table td, .fv-film-index b,
+.fv-quote-big b { font-family: var(--fv-sans) !important; font-weight: 600 !important; font-stretch: 100% !important;
+  font-variant-numeric: tabular-nums; letter-spacing: -.015em !important; }
+.fv-kpi-value { font-size: 2rem !important; } .fv-tile-value { font-size: 1.65rem !important; }
+.stApp .fv-float-value { font-size: 1.45rem !important; }
+/* les surfaces : des cartes nettes, une ombre à peine visible, pas de liseré coloré en haut */
+.fv-card, .fv-kpi, .fv-tile, .fv-float, .fv-table-wrap, .fv-film, [class*="st-key-fvpanel_"], [class*="st-key-fvlead_"],
+[class*="st-key-fvbox_"], [class*="st-key-fvchart_"], [class*="st-key-fvtile_"], [class*="st-key-fvcard_"] {
+  border: 1px solid var(--fv-line) !important; border-width: 1px !important; border-radius: 14px !important;
+  box-shadow: 0 1px 2px var(--fv-shadow) !important; background-color: var(--fv-surface) !important; }
+.fv-tile::before, .fv-kpi::before, .fv-float::before { display: none !important; }
+.fv-film-strip button { border-color: var(--fv-line) !important; border-radius: 10px !important; }
+.fv-film-strip button.is-active { border-color: var(--fv-text) !important; background: var(--fv-sunken) !important; }
+.fv-film-strip button::after { background: var(--fv-text) !important; height: 2px !important; }
+.fv-film-scene { border-color: var(--fv-line) !important; background: var(--fv-sunken) !important; }
+/* la courbe et les illustrations décoratives des en-têtes */
+.fv-hero-line { display: none !important; }
+/* le bandeau des cours : du texte, aligné, sans boîte */
+.fv-tape { border-block-color: var(--fv-line) !important; }
+/* les étiquettes de la maquette : des repères de plan, un trait fin jusqu'au toit */
+.fv-film .fv-obj-label { transform: translate(-50%, calc(-100% - 22px)) !important; border-radius: 3px !important;
+  border: 1px solid var(--fv-line-strong) !important; background: var(--fv-surface) !important; color: var(--fv-text) !important;
+  font: 500 .74rem/1.2 var(--fv-sans) !important; padding: .22rem .45rem !important; letter-spacing: 0 !important; }
+.fv-film .fv-obj-label::after { content: ""; position: absolute; left: 50%; top: 100%; width: 1px; height: 22px;
+  background: var(--fv-text); opacity: .45; }
+.fv-film .fv-obj-label[data-tone="up"], .fv-film .fv-obj-label[data-tone="down"] { font-weight: 600 !important;
+  border-color: var(--fv-text) !important; }
+.fv-film .fv-obj-label[data-tone="up"] { border-color: var(--fv-up) !important; color: var(--fv-up) !important; }
+.fv-film .fv-obj-label[data-tone="down"] { border-color: var(--fv-down) !important; color: var(--fv-down) !important; }
+.fv-film .fv-obj-label[data-tone=""] { font-size: .7rem !important; }
+/* les boutons : un bleu plein, sans dégradé */
+.stApp [data-testid="stBaseButton-primary"] { background: var(--fv-brand) !important; border-color: var(--fv-brand) !important; }
 </style>
 
 """
@@ -2065,7 +2208,7 @@ def film_stars(quotes, place: str = "monde", sort: str = "jour", count: int = 6)
     of = FILM_ZONES.get(place, FILM_ZONES["monde"])[2]
     heavy = sorted(known, key=lambda q: -weights.get(q.symbol, default))
     ranked = sorted(known, key=lambda q: q.change, reverse=True)
-    where = (lambda q: f" · {members[q.symbol][1]}") if place == "monde" else (lambda q: "")
+    where = (lambda q: f", {members[q.symbol][1]}") if place == "monde" else (lambda q: "")
     nth = ["La plus grosse", "La 2ᵉ plus grosse", "La 3ᵉ", "La 4ᵉ", "La 5ᵉ", "La 6ᵉ"]
     if sort == "taille":
         picks = [(q, f"{nth[i]} capitalisation {of}{where(q)}") for i, q in enumerate(heavy[:count])]
@@ -2106,7 +2249,6 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     if not stars:
         return ""
     weights, default = scene3d.CITY_WEIGHTS.get(place, scene3d.CITY_WEIGHTS["monde"])
-    in_dollars = place in ("monde", "usa")  # ces poids sont des capitalisations en milliards de dollars
 
     def month(quote) -> float:
         return quote.change_over(21) if len(quote.history) > 21 else 0.0
@@ -2114,16 +2256,14 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     cards, chips = [], []
     for i, (tower, quote, role) in enumerate(stars):
         tone = "up" if quote.change >= 0 else "down"
-        facts = [f'1 mois : {change(month(quote), quote.unit)}']
-        if in_dollars and quote.symbol in weights:
-            facts.append(f"capitalisation ≈ {fr_number(weights[quote.symbol], 0)} Md$")
+        facts = [f'sur un mois : {change(month(quote), quote.unit)}']
         cards.append(
             f'<a class="fv-film-scene{" is-active" if i == 0 else ""}" data-pose="n:{esc(tower)}" href="{fiche_url(quote.symbol)}" '
             f'target="_self" aria-hidden="{"false" if i == 0 else "true"}"><span class="fv-film-who">'
             f'<span class="fv-film-role">{esc(role)}</span><span class="fv-film-name">{esc(tower)}</span>'
-            f'<span class="fv-film-facts">{" · ".join(facts)}</span></span><span class="fv-film-figs"><b>{price(quote.last)}</b>'
+            f'<span class="fv-film-facts">{", ".join(facts)}</span></span><span class="fv-film-figs"><b>{price(quote.last)}</b>'
             f'<span class="fv-film-chg is-{tone}">{esc(signed(quote.change))}</span></span>'
-            f'<span class="fv-film-go">Fiche →</span></a>')
+            f'<span class="fv-film-go">Voir la fiche</span></a>')
         spark = sparkline_uri(quote.history.tail(22).tolist(), direction(month(quote)), 64, 22)
         chips.append(
             f'<li><button type="button" data-scene="{i}"{" class=is-active" if i == 0 else ""} '
@@ -2144,8 +2284,8 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
         index_pill = (f'<a class="fv-film-index" href="{fiche_url(index.symbol)}" target="_self">{esc(index.name)} '
                       f'<b>{price(index.last)}</b> {change(index.change, index.unit)}</a>')
     film = (f'<div class="fv-film" data-place="{esc(place)}" aria-label="Le film du jour : les entreprises de la séance">'
-            f'<div class="fv-film-head"><div><p class="fv-film-kicker"><span class="fv-film-state is-{state}">{badge}</span>'
-            f'Le film du jour · {esc(zone)} · {esc(day)}</p><h1 class="fv-film-title">Les entreprises du jour</h1>'
+            f'<div class="fv-film-head"><div><h1 class="fv-film-title">Les entreprises du jour</h1>'
+            f'<p class="fv-film-kicker">{esc(zone)}, {esc(day[:1].lower() + day[1:])} ({badge.lower()})</p>'
             f'<p class="fv-film-sub">{esc(FILM_SUBS.get(sort, FILM_SUBS["jour"]).format(n=len(stars), among=among))}</p></div>'
             f'<div class="fv-film-tools">{index_pill}<button type="button" class="fv-film-play" aria-label="Mettre en pause">❚❚</button></div></div>'
             f'{model}<div class="fv-film-cards" aria-live="polite">{"".join(cards)}</div>'
@@ -2154,16 +2294,16 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     if headlines or markets:
         items = "".join(
             f'<li><a href="{esc(a.url)}" target="_blank" rel="noopener"><span class="fv-home-meta">'
-            f'{a.published.astimezone(DISPLAY_TZ):%H:%M} · {esc(a.source)}</span><span class="fv-home-head">{esc(a.title)}</span></a></li>'
+            f'{esc(a.source)}, {a.published.astimezone(DISPLAY_TZ):%H:%M}</span><span class="fv-home-head">{esc(a.title)}</span></a></li>'
             for a in headlines)
         rows = "".join(
             f'<a href="{fiche_url(q.symbol)}" target="_self"><span>{esc(q.name)}</span><b>{price(q.last)}</b>'
             f'<span class="fv-film-chg is-{"up" if q.change >= 0 else "down"}">{esc(signed(q.change, q.unit))}</span></a>'
             for q in markets)
         side = (f'<aside class="fv-home-news" aria-label="Les titres du moment et les marchés">'
-                + (f'<p class="fv-home-label">Les titres du moment</p><ol>{items}</ol>' if items else "")
-                + (f'<p class="fv-home-label">Les marchés</p><div class="fv-home-mkts">{rows}</div>' if rows else "")
-                + '<a class="fv-home-all" href="#fv-fil">Toutes les dépêches ↓</a></aside>')
+                + (f'<h2 class="fv-home-label">À lire maintenant</h2><ul>{items}</ul>' if items else "")
+                + (f'<h2 class="fv-home-label">Marchés</h2><div class="fv-home-mkts">{rows}</div>' if rows else "")
+                + '<a class="fv-home-all" href="#fv-fil">Toutes les dépêches</a></aside>')
     return f'<section class="fv-home{" has-news" if side else ""}">{film}{side}</section><span id="fv-fil"></span>'
 
 
@@ -2275,7 +2415,10 @@ def page_header(title: str, dek: str, eyebrow: str = "", accent: str = "", quote
 
     name = scene or art
     obj = scene3d.page_object(name, obj_data, fallback=artwork.spot(art) if art else None)
-    st.html(hero_html(title, esc(dek), eyebrow, accent, quotes, art_name=art, obj=obj))
+    # Un titre qui nomme la page, sans surtitre ni fin de phrase colorée (étape 42 : pas de tics de site généré).
+    # Seul un complément entre parenthèses (le symbole d'une cryptomonnaie) est gardé.
+    title = title.rstrip(" ,") + (f" {accent}" if accent.startswith("(") else "")
+    st.html(hero_html(title, esc(dek), "", "", quotes, art_name=art, obj=obj))
     scene3d.page(name)
 
 
@@ -2352,7 +2495,7 @@ def sources_html(sources: list[dict], title: str = "Sources", icons: Mapping[str
             f'<span class="fv-cite-n">{int(source["n"])}</span>'
             f'<img src="{favicon_url(source["url"], icons)}" alt="" loading="lazy">'
             f'<span class="fv-cite-text"><b>{esc(source["title"])}</b>'
-            f'<small>{esc(source["source"])}{" · " + esc(when) if when else ""}</small></span></a>'
+            f'<small>{esc(source["source"])}{", " + esc(when) if when else ""}</small></span></a>'
         )
     return (f'<div class="fv-cites"><p class="fv-cites-title">{esc(title)}</p>'
             f'<div class="fv-cites-grid">{"".join(items)}</div></div>')
@@ -2360,7 +2503,7 @@ def sources_html(sources: list[dict], title: str = "Sources", icons: Mapping[str
 
 def assistant_hero_html(engine: str | None, articles: int) -> str:
     """L'accueil de l'assistant, avant la première question."""
-    status = (f'<span class="fv-ai-status is-on">IA active · {esc(engine)}</span>' if engine else
+    status = (f'<span class="fv-ai-status is-on">IA active, {esc(engine)}</span>' if engine else
               '<span class="fv-ai-status">Mode sans IA : recherche dans les dépêches et le glossaire</span>')
     points = [
         ("spark", f"Il lit les {articles} dépêches du moment et les cours des marchés avant de répondre."),
@@ -2663,7 +2806,7 @@ def alert_banner(fired) -> None:
     """Bandeau affiché en haut de toutes les pages quand des alertes sont déclenchées."""
     from core.alerts import describe  # import local : theme.py reste indépendant de core/ pour le reste
 
-    items = " · ".join(f"{esc(describe(alert))} (cours {price(quote.last)})" for alert, quote in fired)
+    items = ", ".join(f"{esc(describe(alert))} (cours {price(quote.last)})" for alert, quote in fired)
     plural = "s" if len(fired) > 1 else ""
     st.html(
         f'<div class="fv-alert-banner" role="alert"><b>Alerte{plural}</b><span>{items}</span>'

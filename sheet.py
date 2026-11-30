@@ -229,7 +229,7 @@ def price_block(symbol: str, currency: str, articles, stats: dict, unit: str = "
     st.html(
         f'<div class="fv-quote-big"><b>{theme.price(last)} {esc(currency)}</b>'
         f"{theme.change(day, unit)}"
-        f"<small>sur la séance · {theme.signed(span, unit)} sur {esc(period or '6 mois')}</small></div>"
+        f"<small>sur la séance, {theme.signed(span, unit)} sur {esc(period or '6 mois')}</small></div>"
     )
     markers = news_markers(closes, list(articles))
     with st.container(key=f"fvchart_{symbol}"):
@@ -247,7 +247,7 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
     currency = profile.get("currency", "")
     website = profile.get("website") or (f"https://{COMPANIES[symbol][1]}" if symbol in COMPANIES else "")
     logo = favicon(website) if website else ""
-    details = " · ".join(
+    details = ", ".join(
         esc(part) for part in [symbol, profile.get("fullExchangeName"), profile.get("sector"), profile.get("country")]
         if part
     )
@@ -288,7 +288,7 @@ def analysis(symbol: str, name: str, profile: dict, stats: dict, articles: list,
     theme.section("L'analyse", "rédigée par l'IA" if use_ai else "lecture automatique des indicateurs")
     flag = f"fv_analysis_{symbol}"
     if not st.session_state.get(flag):
-        st.button("Analyser cette entreprise", icon=":material/auto_awesome:", key=f"{flag}_button",
+        st.button("Analyser cette entreprise", icon=":material/analytics:", key=f"{flag}_button",
                   on_click=lambda: st.session_state.update({flag: True}))
         st.caption("Points forts, points de vigilance et ce qu'il faut surveiller, expliqués simplement.")
         return
@@ -335,7 +335,7 @@ def market_sheet(symbol: str, name: str, profile: dict, kind: str, articles=()) 
     52 semaines à droite. Renvoie l'unité de variation (« % » ou « pb ») pour les sections suivantes."""
     unit = "pb" if symbol in company.RATE_SYMBOLS else "%"
     currency = "%" if unit == "pb" else "points" if kind == "INDEX" else profile.get("currency", "")
-    details = " · ".join(esc(part) for part in [symbol, profile.get("fullExchangeName"), company.KIND_NAMES.get(kind)] if part)
+    details = ", ".join(esc(part) for part in [symbol, profile.get("fullExchangeName"), company.KIND_NAMES.get(kind)] if part)
     st.html(f'<div class="fv-firm"><div><h2>{esc(profile.get("longName") or name)}</h2><p>{details}</p></div></div>')
     left, right = st.columns([1.6, 1], gap="large")
     with left:
@@ -560,7 +560,7 @@ def peers_section(symbol: str) -> None:
         return
     key = place_of(symbol)
     sector = next(sec for s, _, sec in PLACES[key][3] if s == symbol)
-    theme.section("Les autres valeurs du secteur", f"{sector} · {PLACES[key][0]}")
+    theme.section("Les autres valeurs du secteur", f"{sector}, {PLACES[key][0]}")
     labels = dict(peers)
     quotes = load_symbol_quotes(tuple(labels), labels, "Fiche")
     tiles = [theme.quote_tile(quotes[s]) for s in labels if s in quotes]
@@ -644,7 +644,7 @@ def search_results(query: str) -> str:
     est toujours proposé : la recherche de Yahoo ne trouve que les actions et les fonds."""
     query = query.strip()
     symbol = company.normalize_symbol(query)
-    rows = [(found["symbol"], found["name"], f"{found['symbol']} · {found['exchange']}")
+    rows = [(found["symbol"], found["name"], f"{found['symbol']}, {found['exchange']}")
             for found in search_companies(query) if found["symbol"] != symbol]
     # Ce qui ressemble à un symbole (« ^FCHI », « GC=F », « AAPL »), à la fin de la liste
     if re.fullmatch(r"[A-Za-z0-9^.=\-]{1,20}", query) and (query != query.lower() or re.search(r"[\^.=\-\d]", query)):

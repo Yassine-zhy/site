@@ -67,9 +67,9 @@ def show_sources(turn: dict) -> None:
     caption = {"Sans IA": "Recherche dans les dépêches et le glossaire, sans IA"}.get(turn["engine"],
                                                                                     f"Rédigé par {turn['engine']}")
     if turn.get("cached"):
-        caption += " · réponse déjà préparée pour une question identique"
+        caption += ", réponse déjà préparée pour une question identique"
     if turn.get("note"):
-        caption += f" · {turn['note']}"
+        caption += f", {turn['note']}"
     st.caption(caption + ". Pas un conseil en investissement : vérifie dans les articles.")
 
 

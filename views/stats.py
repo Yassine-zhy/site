@@ -16,7 +16,7 @@ articles, _, collected = load_articles(api_keys())
 day_ago = datetime.now(timezone.utc) - timedelta(hours=24)
 recent = [a for a in articles if a.published >= day_ago]
 
-theme.page_header("Le fil", "Ce que raconte le flux d'actualité des dernières 24 heures.", eyebrow="Actualité",
+theme.page_header("Le fil en chiffres", "Ce que raconte le flux d'actualité des dernières 24 heures.", eyebrow="Actualité",
                   accent="en chiffres.", art="stats")
 
 # --- Chiffres clés ----------------------------------------------------------------------------
@@ -32,7 +32,7 @@ kpis = [
     ("Entreprise la plus citée", esc(COMPANIES[top_ticker][0]) if top_ticker else "—",
      f"{top_count} dépêche{'s' if top_count > 1 else ''}" if top_ticker else "aucune grande entreprise repérée"),
     ("Tonalité moyenne", f'<span class="{theme.direction(tone, 0.1)}">{theme.signed(tone, "", 2).strip()}</span>',
-     f"{tone_label} · {len(sentiments)} dépêches notées"),
+     f"{tone_label}, {len(sentiments)} dépêches notées"),
 ]
 st.html(
     '<div class="fv-kpis">'

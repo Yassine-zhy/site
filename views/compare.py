@@ -55,7 +55,7 @@ theme.page_header("Comparer", "Jusqu'à quatre entreprises côte à côte : perf
 # Par défaut, quatre secteurs différents (luxe, énergie, aéronautique, santé) : la diversification se voit mieux
 defaults = [s for s in ["MC.PA", "TTE.PA", "AIR.PA", "SAN.PA"] if s in choices]
 selected = st.multiselect("Entreprises", list(choices), default=defaults, max_selections=4,
-                          format_func=lambda s: f"{choices[s]} · {s}", placeholder="Choisis 2 à 4 entreprises")
+                          format_func=lambda s: f"{choices[s]}, {s}", placeholder="Choisis 2 à 4 entreprises")
 period = st.segmented_control("Période", list(PERIODS), default="1 an", label_visibility="collapsed") or "1 an"
 
 if len(selected) < 2:
@@ -75,7 +75,7 @@ if len(selected) < 2:
 names = {s: choices[s] for s in selected}
 colors = {names[s]: theme.SERIES_COLORS[i] for i, s in enumerate(selected)}  # la couleur suit l'entreprise
 
-theme.section("Performance", f"base 100 au début de la période · {period}")
+theme.section("Performance", f"base 100 au début de la période, {period}")
 with st.container(key="fvchart_compare"):
     chart = comparison_chart(metrics.rebase(closes[selected]), names, colors, period)
     st.altair_chart(theme.french(chart), width="stretch")

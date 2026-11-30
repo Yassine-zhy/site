@@ -77,7 +77,7 @@ pages = {
     "Actualité": [
         st.Page("views/feed.py", title="Le fil", icon=":material/newspaper:", default=True),
         st.Page("views/brief.py", title="Le brief", icon=":material/summarize:"),
-        st.Page("views/assistant.py", title="Assistant IA", icon=":material/auto_awesome:"),
+        st.Page("views/assistant.py", title="Assistant IA", icon=":material/forum:"),
         st.Page("views/stats.py", title="En chiffres", icon=":material/monitoring:"),
     ],
     "Marchés": [
@@ -122,7 +122,7 @@ theme.nav_active(next(i for i, entries in enumerate(pages.values())
 account_bar()  # après st.navigation : st.page_link a besoin que les pages soient déclarées
 if accounts_at_risk() and is_admin(current_user()):  # visible par l'administrateur seulement
     st.error("**Les comptes ne sont pas conservés.** Sans base de données en ligne (secret `DATABASE_URL`), ils sont "
-             "effacés à chaque mise à jour du site. Marche à suivre : menu Outils → Configuration.",
+             "effacés à chaque mise à jour du site. Marche à suivre : menu Outils, page Configuration.",
              icon=":material/database:")
 
 # La file d'attente (core/capacity.py) : quelques pages s'affichent à la fois, les autres attendent leur tour

@@ -104,7 +104,7 @@ if coins:
 
 # --- Peur et avidité --------------------------------------------------------------------------------
 if history:
-    theme.section("L'indice peur et avidité", "0 = peur extrême · 100 = avidité extrême")
+    theme.section("L'indice peur et avidité", "0 = peur extrême, 100 = avidité extrême")
     left, right = st.columns([1, 1.6], gap="large")
     moment, value, label = history[-1]
     with left:
@@ -150,7 +150,7 @@ news = [a for a in articles if a.category == "crypto"][:6]
 if news:
     theme.section("L'actualité crypto", "les dernières dépêches du fil")
     items = "".join(
-        f'<li><small>{esc(a.source)} · {theme.time_ago(a.published)}</small>'
+        f'<li><small>{esc(a.source)}, {theme.time_ago(a.published)}</small>'
         f'<a href="{safe_url(a.url)}" target="_blank" rel="noopener">{esc(a.title)}</a></li>'
         for a in news
     )

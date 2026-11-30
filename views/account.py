@@ -42,7 +42,7 @@ else:
               else f'<span class="fv-avatar">{esc(initials)}</span>')
     st.html(
         f'<div class="fv-firm fv-card">{avatar}<div><h2>{esc(name)}</h2>'
-        f"<p>{esc(email)} · connexion par {method} · membre depuis le {since}</p></div></div>"
+        f"<p>{esc(email)}, connexion par {method}, membre depuis le {since}</p></div></div>"
     )
     with st.container(horizontal=True, gap="small"):
         st.button("Se déconnecter", icon=":material/logout:", on_click=sign_out)
@@ -64,8 +64,8 @@ else:
 theme.section("Mes données")
 stats = storage.counts(user)
 st.markdown(
-    f"{stats['favorites']} favori(s) · {stats['notes']} note(s) · {stats['follows']} suivi(s) · "
-    f"{stats['positions']} position(s) · {stats['alerts']} alerte(s)"
+    f"{stats['favorites']} favori(s), {stats['notes']} note(s), {stats['follows']} suivi(s), "
+    f"{stats['positions']} position(s), {stats['alerts']} alerte(s)"
 )
 with st.container(horizontal=True, gap="small"):
     st.download_button(

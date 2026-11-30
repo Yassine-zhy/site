@@ -10,10 +10,10 @@ from core.glossary import GLOSSARY
 from theme import esc
 
 STEPS = len(list((Path(__file__).parent.parent / "guide").glob("[0-9][0-9]-*.md")))  # une étape = un guide
-STACK = ["Python", "Streamlit", "Three.js · WebGL", "Altair", "pandas", "yfinance", "PostgreSQL", "Gemini",
+STACK = ["Python", "Streamlit", "Three.js, WebGL", "Altair", "pandas", "yfinance", "PostgreSQL", "Gemini",
          "Playwright", "pytest"]
 
-theme.page_header("Le projet,", "FinVeille rassemble l'actualité financière, les marchés et l'économie en un seul "
+theme.page_header("À propos", "FinVeille rassemble l'actualité financière, les marchés et l'économie en un seul "
                   "endroit, et les explique simplement.", eyebrow="À propos", accent="en coulisses.", art="account",
                   scene="about")
 

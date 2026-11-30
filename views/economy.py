@@ -46,7 +46,7 @@ def cell(key: str) -> str:
         return '<span class="fv-move">—</span>'
     info, freq = macro.latest(series), macro.frequency(series)
     recent = series[series.index >= series.index[-1] - pd.DateOffset(years=3)]
-    change = theme.move(info["change_year"]) + " sur un an · " if info["change_year"] is not None else ""
+    change = theme.move(info["change_year"]) + " sur un an, " if info["change_year"] is not None else ""
     return (
         f'<span class="fv-mcell" title="{esc(macro.BY_KEY[key].help)}"><b>{theme.fr_number(info["value"], 2)} %</b>'
         f'<img src="{theme.sparkline_uri(recent.tolist(), "fv-flat", 64, 24)}" alt="">'
@@ -135,7 +135,7 @@ with right:
             rate, inflation = data[rate_key].iloc[-1], data[inflation_key].iloc[-1]
             real = macro.real_rate(rate, inflation)
             blocks.append(
-                f'<div class="fv-kpi"><div class="fv-kpi-label">Taux réel · {name}</div>'
+                f'<div class="fv-kpi"><div class="fv-kpi-label">Taux réel, {name}</div>'
                 f'<div class="fv-kpi-value">{theme.signed(real, "%")}</div>'
                 f'<div class="fv-kpi-sub">taux directeur {theme.fr_number(rate, 2)} % − inflation '
                 f'{theme.fr_number(inflation, 1)} %</div><span class="fv-verdict">Politique {verdict(real)}</span></div>'
@@ -179,7 +179,7 @@ if curves:
         )
         with column, st.container(key=f"fvchart_curve_{'us' if zone == US else 'ea'}"):
             st.html(f'<div class="fv-chart-title"><b>{esc(zone)}</b><small>{"États AAA" if zone == EA else "Trésor"}'
-                    f" · {theme.period_label(table.index[-1], 'jour')}</small></div>")
+                    f", {theme.period_label(table.index[-1], 'jour')}</small></div>")
             st.altair_chart(theme.french(chart), width="stretch")
             st.html(f'<p class="fv-note">Courbe <b>{shape}</b> : écart 10 ans − 2 ans de {theme.signed(spread, "pt")}. '
                     + ("Les taux courts dépassent les taux longs : historiquement, un signal avancé de récession."
@@ -202,7 +202,7 @@ with right:
 
 # --- Données et sources -------------------------------------------------------------------------
 with st.expander("Voir les données en tableau", icon=":material/table:"):
-    table = pd.concat({f"{macro.BY_KEY[k].label} · {macro.BY_KEY[k].zone}": s for k, s in data.items()}, axis=1)
+    table = pd.concat({f"{macro.BY_KEY[k].label}, {macro.BY_KEY[k].zone}": s for k, s in data.items()}, axis=1)
     st.dataframe(table.sort_index(ascending=False), column_config={"_index": st.column_config.DateColumn("Date")})
 if errors:
     st.caption("Indisponible pour le moment : " + " ; ".join(errors))

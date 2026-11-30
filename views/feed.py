@@ -86,7 +86,7 @@ with st.container(horizontal=True, vertical_alignment="center", gap="small", key
     query = st.text_input(
         "Rechercher", key="feed_query", label_visibility="collapsed", icon=":material/search:", width="stretch",
         placeholder='Rechercher : inflation, Nvidia, "banque centrale", -crypto, source:cnbc…',
-        help='Mots-clés (tous doivent apparaître) · "expression exacte" · -mot pour exclure · source:nom pour une source',
+        help='Mots-clés (tous doivent apparaître), "expression exacte", -mot pour exclure, source:nom pour une source',
     )
     with st.popover("Filtres", icon=":material/tune:"):
         sources = st.multiselect("Sources", options=sorted({a.source for a in articles}),
@@ -99,7 +99,7 @@ with st.container(horizontal=True, vertical_alignment="center", gap="small", key
         if not user:
             st.caption("Connecte-toi pour garder des articles, les marquer comme lus ou les masquer.")
         active = sum(1 for name in API_KEYS if keys[name])
-        st.caption(f"{active} API active(s) sur {len(API_KEYS)} · "
+        st.caption(f"{active} API active(s) sur {len(API_KEYS)}, "
                    + (f"{len(errors)} source(s) indisponible(s) : " + " ; ".join(errors) if errors else
                       "toutes les sources répondent"))
         st.page_link("views/settings.py", label="Clés API et réglages", icon=":material/settings:")

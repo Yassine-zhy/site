@@ -935,13 +935,13 @@ export function show(data) {
   }
   window.__fvVersion = VERSION;
   installMotion();
-  installTilt();
   installLinks();
   installChat();
   installShortcut();
   installDialogTheme();
   if (!webgl()) return () => {};   // pas de WebGL : les illustrations de l'étape 29 restent en place
   installVitrines();
+  if (data?.scene === "none") { world?.release(); return () => {}; }   // pas de décor derrière la page (étape 42)
   try {
     world ??= new World();
     window.__fv3d = world;   // pour les tests et la vidéo de démonstration (tools/ux_audit.py, guide 30)

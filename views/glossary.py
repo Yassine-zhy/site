@@ -9,13 +9,13 @@ from core.filters import normalize
 from core.glossary import GLOSSARY, SECTIONS, term_of_the_day
 from theme import esc
 
-theme.page_header("La finance,", f"{len(GLOSSARY)} termes de la finance et de l'économie, expliqués simplement.",
+theme.page_header("Glossaire", f"{len(GLOSSARY)} termes de la finance et de l'économie, expliqués simplement.",
                   eyebrow="Glossaire", accent="expliquée simplement.", art="glossary")
 
 word = term_of_the_day()
 section_name, definition = GLOSSARY[word]
 st.html(
-    f'<div class="fv-word"><small>Le mot du jour · {esc(section_name)}</small>'
+    f'<div class="fv-word"><small>Le mot du jour, {esc(section_name)}</small>'
     f"<h3>{esc(word)}</h3><p>{esc(definition)}</p></div>"
 )
 

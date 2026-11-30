@@ -51,7 +51,7 @@ with st.container(horizontal=True, gap="small"):
                 st.caption("Aucun résultat. Essaie le nom anglais ou le symbole boursier.")
             for result in results:
                 st.button(
-                    f"{result['name']} · {result['symbol']} · {result['exchange']}",
+                    f"{result['name']}, {result['symbol']}, {result['exchange']}",
                     key=f"add_{result['symbol']}", type="tertiary",
                     on_click=follow, args=(user, "company", result["symbol"], result["name"]),
                 )
@@ -96,7 +96,7 @@ else:
         st.page_link("views/quote.py", label="Ouvrir la fiche complète : résultats, analystes, dividendes",
                      icon=":material/query_stats:", query_params={"s": value})
         company_sheet(value, label, feeds.get((kind, value), []), user)
-    theme.section(f"Actualités · {label}", f"{len(feeds.get((kind, value), []))} dépêches")
+    theme.section(f"Actualités, {label}", f"{len(feeds.get((kind, value), []))} dépêches")
     news_list(user, feeds.get((kind, value), []), "Aucune dépêche trouvée pour le moment.", f"follow_{value}")
     st.button(f"Ne plus suivre {label}", icon=":material/remove_circle:", on_click=unfollow,
               args=(user, kind, value, label))
