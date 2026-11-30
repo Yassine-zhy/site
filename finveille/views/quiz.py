@@ -57,7 +57,7 @@ if "quiz" not in state:
             best = storage.get_setting(user, "quiz_best")
             played = storage.get_setting(user, "quiz_played", 0)
             if best:
-                st.caption(f"Ton meilleur score : {best['score']}/{best['total']} · {played} quiz joué(s).")
+                st.caption(f"Ton meilleur score : {best['score']}/{best['total']}, {played} quiz joué(s).")
         else:
             st.caption("Connecte-toi pour enregistrer ton meilleur score.")
     end_page()
@@ -88,7 +88,7 @@ if index >= len(quiz):
 # --- Une question ----------------------------------------------------------------------------------
 question = quiz[index]
 answered = len(answers) > index
-st.progress(index / len(quiz), text=f"Question {index + 1} sur {len(quiz)} · {question.section}")
+st.progress(index / len(quiz), text=f"Question {index + 1} sur {len(quiz)}, {question.section}")
 st.html(f'<section class="fv-card fv-quiz-question"><small>Quel terme correspond à cette définition ?</small>'
         f"<p>{esc(question.definition)}</p></section>")
 

@@ -279,7 +279,6 @@ export async function installMotion() {
   installClocks();
   installStory();
   installFilm();
-  installSpotlight();
   let gsap;
   try { gsap = await loadGsap(); } catch { return; }   // sans GSAP : pas de rouleaux ni d'impression, rien ne casse
   const ST = window.ScrollTrigger;
@@ -310,9 +309,8 @@ export async function installMotion() {
       current = sc;
       ST.defaults({ scroller: sc });
     }
-    odometers(gsap, ST, late && firstPass);
+    // étape 42 : les nombres ne roulent plus et rien n'apparaît au défilement ; la page s'affiche telle quelle
     firstPass = false;
-    wires(gsap, ST);
     measure();
   };
   // seulement quand un élément arrive : un cours qui change n'échange qu'un texte, et chaque refresh remet la page

@@ -60,7 +60,7 @@ def crumb(last: str) -> str:
 # --- Sans fiche à montrer : la recherche et les 20 premières --------------------------------------------
 if detail is None:
     st.html(crumb("Chercher"))
-    theme.page_header("Chercher une", "Tape le nom d'une cryptomonnaie pour voir son cours, son graphique et ses "
+    theme.page_header("Chercher une cryptomonnaie", "Tape le nom d'une cryptomonnaie pour voir son cours, son graphique et ses "
                       "chiffres clés, ou choisis-en une parmi les plus grosses.",
                       eyebrow="Crypto", accent="cryptomonnaie.", art="crypto")
     if state == coins.UNKNOWN:
@@ -139,7 +139,7 @@ with st.container(key="fvchart_coin"):
                         width="stretch")
         first, last = series[0][1], series[-1][1]
         change = theme.signed((last / first - 1) * 100) if first else "—"  # pas de variation depuis un cours nul
-        st.caption(f"{period} : {change} · de {coins.euros(low)} à {coins.euros(high)}.")
+        st.caption(f"{period} : {change}, de {coins.euros(low)} à {coins.euros(high)}.")
 
 # Les chiffres clés
 kpis = []
@@ -154,11 +154,11 @@ if detail.circulating:
     sub = f"offre totale : {theme.compact_money(detail.total_supply)}" if detail.total_supply else ""
     if detail.max_supply:
         part = min(detail.circulating / detail.max_supply * 100, 100)
-        sub = (f"sur {theme.compact_money(detail.max_supply)} au maximum · {theme.fr_number(part, 1)} %"
+        sub = (f"sur {theme.compact_money(detail.max_supply)} au maximum, {theme.fr_number(part, 1)} %"
                f'<div class="fvcoin-bar" role="progressbar" aria-valuenow="{part:.0f}" aria-valuemin="0" '
                f'aria-valuemax="100" aria-label="Part de l\'offre maximale déjà en circulation"><i style="width:{part:.1f}%"></i></div>')
     elif detail.total_supply:
-        sub += " · pas de plafond annoncé"
+        sub += ", pas de plafond annoncé"
     else:
         sub = "pas de plafond annoncé"
     kpis.append(("Offre en circulation", f"{theme.compact_money(detail.circulating)} {esc(detail.symbol)}", sub))
@@ -169,7 +169,7 @@ for label, value, moment, gap in [("Plus haut historique", detail.ath, detail.at
     if value:
         when = f"le {theme.period_label(moment, 'jour')}" if moment else ""
         since = f"{theme.change(gap, decimals=0 if abs(gap) >= 1000 else 2)} depuis" if gap is not None else ""
-        kpis.append((label, coins.euros(value), " · ".join(part for part in (when, since) if part)))
+        kpis.append((label, coins.euros(value), ", ".join(part for part in (when, since) if part)))
 if kpis:
     theme.section("Les chiffres clés", "en euros")
     st.html('<div class="fv-kpis fvcoin-kpis">' + "".join(

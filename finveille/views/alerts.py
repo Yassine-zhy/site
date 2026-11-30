@@ -29,7 +29,7 @@ if wanted and wanted not in choices and wanted not in ("^FCHI", "^GSPC"):
 with st.form("new_alert", clear_on_submit=True):
     left, middle, right = st.columns([1.4, 1.2, 0.8])
     symbol = left.selectbox("Entreprise ou indice", options,
-                            format_func=lambda s: {"^FCHI": "CAC 40", "^GSPC": "S&P 500"}.get(s) or f"{choices.get(s, s)} · {s}",
+                            format_func=lambda s: {"^FCHI": "CAC 40", "^GSPC": "S&P 500"}.get(s) or f"{choices.get(s, s)}, {s}",
                             index=chosen, placeholder="Choisis ou tape un symbole", accept_new_options=True)
     kind = middle.selectbox("Condition", list(KINDS), format_func=KINDS.get)
     threshold = right.number_input("Seuil", min_value=0.0, value=0.0, step=1.0)
@@ -64,11 +64,11 @@ for alert in alerts:
                 detail = f"variation du jour : {theme.signed(quote.change)}"
             else:
                 distance = (alert["threshold"] / quote.last - 1) * 100
-                detail = f"cours {theme.price(quote.last)} · seuil à {theme.signed(distance)} du cours"
+                detail = f"cours {theme.price(quote.last)}, seuil à {theme.signed(distance)} du cours"
         st.html(f'<div class="fv-alert-row">{status}<span>{esc(describe(alert))}</span><small>{detail}</small></div>',
                 width="stretch")
         st.button("Supprimer", key=f"del_alert_{alert['id']}", icon=":material/delete:", type="tertiary",
                   on_click=remove, args=(user, alert["id"]))
 
 st.caption("Les alertes sont vérifiées à chaque affichage de FinVeille (et toutes les 2 minutes tant qu'une page est "
-           "ouverte). Avec un compte, tu peux aussi les recevoir par e-mail : Réglages → Notifications par e-mail.")
+           "ouverte). Avec un compte, tu peux aussi les recevoir par e-mail : Réglages, rubrique Notifications par e-mail.")

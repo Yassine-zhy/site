@@ -879,10 +879,10 @@ def summary_html(summary: dict) -> str:
     points = "".join(f"<li>{esc(point)}</li>" for point in summary["points"])
     why = (f'<p class="fv-brief-why"><b>Pourquoi c\'est important.</b> {esc(summary["why"])}</p>'
            if summary.get("why") else "")
-    note = f" · {esc(summary['note'])}" if summary.get("note") else ""
+    note = f", {esc(summary['note'])}" if summary.get("note") else ""
     return (
         f'<aside class="fv-brief"><div class="fv-brief-head"><span>L\'essentiel</span>'
-        f'<small>{esc(summary["engine"])} · {esc(summary["based_on"])}{note}</small></div>'
+        f'<small>{esc(summary["engine"])}, {esc(summary["based_on"])}{note}</small></div>'
         f"<ul>{points}</ul>{why}"
         f'<p class="fv-brief-note">Résumé automatique : vérifie dans l\'article avant de citer un chiffre.</p></aside>'
     )
@@ -1066,7 +1066,7 @@ def article_card(
         short = layout == "tile"  # vignette étroite : des icônes seules (le texte est dans l'infobulle)
         with st.container(horizontal=True, gap="small", key=f"fvactions_{key}"):
             st.link_button(
-                "" if short else "Lire", article.url, icon=":material/north_east:", key=f"{key}_open",
+                "" if short else "Lire", article.url, icon=":material/article:", key=f"{key}_open",
                 type="tertiary", help="Lire l'article sur le site de la source",
                 on_click=_update if user else "ignore",
                 args=(user, article, "is_read", True, "Article marqué comme lu") if user else None,

@@ -243,12 +243,12 @@ def currency_view() -> None:
     theme.section("Convertisseur")
     amount_col, source_col, target_col = st.columns([1.2, 1, 1])
     amount = amount_col.number_input("Montant", min_value=0.0, value=100.0, step=10.0, format="%.2f")
-    source = source_col.selectbox("De", codes, index=codes.index("EUR"), format_func=lambda c: f"{c} · {CURRENCIES[c]}")
-    target = target_col.selectbox("Vers", codes, index=codes.index("USD"), format_func=lambda c: f"{c} · {CURRENCIES[c]}")
+    source = source_col.selectbox("De", codes, index=codes.index("EUR"), format_func=lambda c: f"{c}, {CURRENCIES[c]}")
+    target = target_col.selectbox("Vers", codes, index=codes.index("USD"), format_func=lambda c: f"{c}, {CURRENCIES[c]}")
     result = convert(amount, source, target, rates)
     st.html(theme.card(
         f'<div class="fv-convert">{theme.fr_number(amount)} {source} = {theme.fr_number(result)} {target}'
-        f"<small>1 {source} = {theme.fr_number(convert(1, source, target, rates), 4)} {target} · dernier cours connu</small></div>"
+        f"<small>1 {source} = {theme.fr_number(convert(1, source, target, rates), 4)} {target}, dernier cours connu</small></div>"
     ))
     theme.section("Ce que vaut un euro")
     rows = "".join(

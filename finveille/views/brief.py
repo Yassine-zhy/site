@@ -56,10 +56,10 @@ brief = Brief(
 )
 
 # --- Affichage -----------------------------------------------------------------------------------
-theme.page_header("Le brief", "L'essentiel de l'actualité financière, rédigé automatiquement à partir du fil.",
+theme.page_header("Le brief du jour", "L'essentiel de l'actualité financière, rédigé automatiquement à partir du fil.",
                   eyebrow="Actualité", accent="du jour.", art="brief")
 minutes = max(1, round(len(brief.to_markdown().split()) / 220))  # environ 220 mots lus par minute
-st.html(f'<p class="fv-edition-line">Édition du {esc(brief.date_label)} · {len(recent)} dépêches analysées · '
+st.html(f'<p class="fv-edition-line">Édition du {esc(brief.date_label)}, {len(recent)} dépêches analysées, '
         f"lecture {minutes} min</p>")
 
 theme.section("Les marchés")
@@ -99,8 +99,8 @@ with left:
         items = "".join(
             f'<li>{theme.category_tag(next(k for k, v in CATEGORIES.items() if v == label), label)}'
             f'<a href="{safe_url(a.url)}" target="_blank" rel="noopener">{esc(a.title)}</a>'
-            f"<small>{esc(a.source)} · {theme.time_ago(a.published)}"
-            f"{f' · reprise par {echoes} autre(s) source(s)' if echoes else ''}</small></li>"
+            f"<small>{esc(a.source)}, {theme.time_ago(a.published)}"
+            f"{f', reprise par {echoes} autre(s) source(s)' if echoes else ''}</small></li>"
             for label, a, echoes in headlines
         )
         st.html(theme.card(f'<ul class="fv-front">{items}</ul>'))
@@ -116,7 +116,7 @@ with right:
     if topics:
         items = "".join(
             f"<li><span>{esc(term)}</span>"
-            f"<small>{count} dépêches · {'nouveau' if before == 0 else f'{before} avant'}</small></li>"
+            f"<small>{count} dépêches, {'nouveau' if before == 0 else f'{before} avant'}</small></li>"
             for term, count, before in topics
         )
         st.html(theme.card(f'<ol class="fv-topics">{items}</ol>'))

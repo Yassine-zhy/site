@@ -205,5 +205,6 @@ def markers() -> list[dict]:
 
 
 def page(name: str | None) -> None:
-    """L'ambiance derrière la page : la même partout, calme ; les données sont dans la maquette de l'en-tête."""
-    show("terrain", shape="calm")
+    """L'ambiance derrière la page. Depuis l'étape 42, plus de nuage de points animé derrière le texte : la page reste
+    nette, les données sont dans la maquette de l'en-tête. L'appel reste : il charge le moteur des maquettes."""
+    show("none")

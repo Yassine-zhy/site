@@ -65,7 +65,7 @@ def load_panel() -> None:
     queue, memory = capacity.QUEUE.stats(), memory_mb()
     cards = [
         ("Pages en cours d'affichage", f"{queue['running']} / {queue['slots']}",
-         f"{queue['waiting']} en attente · record : {queue['max_waiting']} en attente"),
+         f"{queue['waiting']} en attente, record : {queue['max_waiting']} en attente"),
         ("Pages servies", f"{queue['served']:,}".replace(",", "\u202f"),
          f"attente la plus longue : {theme.fr_number(queue['longest_wait'], 1)} s"),
         ("Mémoire du serveur", f"{memory:.0f} Mo" if memory else "—", "à comparer à la limite de ton hébergeur"),
@@ -151,7 +151,7 @@ if settings is None:
 elif st.button("M'envoyer un e-mail de test", icon=":material/send:"):
     recipient = (storage.get_user(user) or {}).get("email") or settings.user
     try:
-        notify.send(notify.make_message(settings.sender, recipient, "FinVeille · e-mail de test",
+        notify.send(notify.make_message(settings.sender, recipient, "FinVeille, e-mail de test",
                                         "L'envoi d'e-mails fonctionne.", "<p>L'envoi d'e-mails fonctionne.</p>"),
                     settings)
     except Exception as error:  # on montre le type d'erreur, jamais le détail (il pourrait contenir un secret)
