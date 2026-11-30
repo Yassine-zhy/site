@@ -176,7 +176,8 @@ function floor(pal, size) {
   const dots = new THREE.Points(geo, new THREE.PointsMaterial({ size: 0.045, vertexColors: true, transparent: true,
     depthWrite: false, blending: pal.dark ? THREE.AdditiveBlending : THREE.NormalBlending, opacity: pal.dark ? 1 : 0.7 }));
   dots.raycast = () => {};
-  g.add(halo, catcher, dots);
+  // étape 42 : ni grille de points, ni poussière, ni halo sous les maquettes ; l'ombre seule les pose sur la page
+  g.add(catcher);
   return g;
 }
 let glow = null;

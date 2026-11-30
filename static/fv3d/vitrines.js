@@ -89,7 +89,7 @@ class Lens {
     this.dark = dark;
     if (!this.bloom) return;
     Object.assign(this.bloom, { strength: dark ? 0.5 : 0.22, threshold: dark ? 0.72 : 0.9 });
-    this.bloom.enabled = dark;   // sur une page claire, un halo additif blanchirait le fond
+    this.bloom.enabled = false;   // étape 42 : plus de halo autour des maquettes, en clair comme en sombre
   }
   draw() {
     if (this.composer) this.composer.render();

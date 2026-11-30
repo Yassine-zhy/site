@@ -90,7 +90,7 @@ if wanted and st.session_state.get("fv_position_for") != wanted:
 with st.container(horizontal=True, gap="small"):
     with st.popover("Ajouter une position", icon=":material/add_chart:", key="fv_position_popover", on_change="rerun"):
         with st.form("new_position", clear_on_submit=True, border=False):
-            symbol = st.selectbox("Entreprise", options, format_func=lambda s: f"{choices.get(s, s)} · {s}",
+            symbol = st.selectbox("Entreprise", options, format_func=lambda s: f"{choices.get(s, s)}, {s}",
                                   index=chosen, placeholder="Choisis ou tape un symbole (ex. MC.PA)",
                                   accept_new_options=True)
             quantity = st.number_input("Quantité", min_value=0.0, value=10.0, step=1.0)
@@ -112,7 +112,7 @@ with st.container(horizontal=True, gap="small"):
                         st.rerun()
     if positions:
         with st.popover("Retirer une position", icon=":material/remove_circle:"):
-            to_remove = st.selectbox("Position", positions, format_func=lambda p: f"{p['label']} · {p['quantity']:g} "
+            to_remove = st.selectbox("Position", positions, format_func=lambda p: f"{p['label']}, {p['quantity']:g} "
                                      f"titres achetés le {date.fromisoformat(p['bought_on']):%d/%m/%Y}")
             if st.button("Retirer", type="primary"):
                 storage.delete_position(user, to_remove["id"])

@@ -205,7 +205,7 @@ def test_l_accueil_s_ouvre_sur_le_film_du_monde(app):
     assert not app.exception
     assert app.segmented_control(key="story_place").value == "monde"
     story = story_of(app)
-    assert "Le film du jour · Monde" in story and 'data-obj="skyline"' in story and "place" not in app.query_params
+    assert 'class="fv-film-kicker">Monde,' in story and 'data-obj="skyline"' in story and "place" not in app.query_params
     assert "Nvidia" in story and app.asked == []  # le monde ne passe pas par load_place
 
 
@@ -244,7 +244,7 @@ def test_changer_de_place_met_a_jour_l_adresse_et_le_recit(app):
     assert not app.exception and re.search(r'class="fv-film-index"[^>]*>Dow Jones <b>', story_of(app))
     app.segmented_control(key="story_place").set_value("monde").run()
     assert not app.exception and "place" not in app.query_params  # le monde est la zone par défaut
-    assert "Le film du jour · Monde" in story_of(app)
+    assert 'class="fv-film-kicker">Monde,' in story_of(app)
 
 
 def test_une_place_inconnue_dans_l_adresse_donne_le_monde(app):
@@ -252,7 +252,7 @@ def test_une_place_inconnue_dans_l_adresse_donne_le_monde(app):
     app.run()
     assert not app.exception
     assert app.segmented_control(key="story_place").value == "monde"
-    assert "place" not in app.query_params and "Le film du jour · Monde" in story_of(app)
+    assert "place" not in app.query_params and 'class="fv-film-kicker">Monde,' in story_of(app)
 
 
 def test_une_place_sans_cours_ne_fait_pas_tomber_l_accueil(app, monkeypatch):
@@ -314,5 +314,5 @@ def test_des_cours_d_hier_en_memoire_sont_remplaces_par_ceux_du_jour(app):
     app.run()
     story = story_of(app)
     assert not app.exception
-    assert "Mardi 20 octobre" in story and "−3,00" not in story
-    assert "Lundi 19 octobre" not in story
+    assert "mardi 20 octobre" in story.lower() and "−3,00" not in story
+    assert "lundi 19 octobre" not in story.lower()

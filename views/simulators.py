@@ -93,7 +93,7 @@ def savings_view() -> None:
 def dca_view() -> None:
     choices = DCA_ASSETS | {s: n for s, n in company_choices(current_user()).items() if s not in DCA_ASSETS}
     a, b, c = st.columns([1.4, 1, 1])
-    symbol = a.selectbox("Actif", list(choices), format_func=lambda s: f"{choices[s]} · {s}")
+    symbol = a.selectbox("Actif", list(choices), format_func=lambda s: f"{choices[s]}, {s}")
     monthly = b.number_input("Chaque mois (€)", min_value=10, value=200, step=50)
     start_year = c.selectbox("Depuis", list(range(date.today().year - 1, 1999, -1)), index=9)
 
@@ -166,7 +166,7 @@ def loan_view() -> None:
         ("Mensualité", euros(payment + monthly_insurance),
          f"dont {theme.fr_number(monthly_insurance, 0)} € d'assurance"),
         ("Coût total du crédit", euros(total_interest + total_insurance),
-         f"intérêts {euros(total_interest)} · assurance {euros(total_insurance)}"),
+         f"intérêts {euros(total_interest)}, assurance {euros(total_insurance)}"),
         ("Total remboursé", euros(principal + total_interest + total_insurance),
          f"{(total_interest + total_insurance) / principal:.0%} du montant emprunté"),
     ]

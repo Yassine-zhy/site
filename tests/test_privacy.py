@@ -350,7 +350,7 @@ def test_sans_adresse_du_site_pas_d_en_tete_mais_la_consigne_reste(subscriber, f
     script.main(["brief"])
     message = fake_smtp.sent[0][1]
     assert message["List-Unsubscribe"] is None
-    assert "Réglages → Notifications par e-mail" in message.get_body(("plain",)).get_content()
+    assert "Réglages, rubrique Notifications par e-mail" in message.get_body(("plain",)).get_content()
 
 
 def test_les_codes_de_confirmation_n_ont_pas_d_en_tete_de_desinscription():

@@ -8,7 +8,7 @@ from core import storage
 from core.config import AI_KEYS, API_KEYS, CATEGORIES
 from ui import ai_keys, api_keys, require_user
 
-theme.page_header("Ton FinVeille,", "Tes préférences sont enregistrées dans ton compte et conservées.", eyebrow="Réglages", accent="à ta façon.", art="settings")
+theme.page_header("Réglages", "Tes préférences sont enregistrées dans ton compte et conservées.", eyebrow="Réglages", accent="à ta façon.", art="settings")
 user = require_user()
 
 
@@ -81,7 +81,7 @@ with right, st.container(key="fvset_keys"):
         if keys.get(name):
             st.markdown(f":green-badge[active] **{label}**")
         else:
-            st.markdown(f":gray-badge[inactive] **{label}** · [obtenir une clé gratuite]({signup_url})")
+            st.markdown(f":gray-badge[inactive] **{label}**, [obtenir une clé gratuite]({signup_url})")
 
 # --- Notifications par e-mail -------------------------------------------------------------------
 with right, st.container(key="fvset_notify"):
@@ -110,8 +110,8 @@ with right, st.container(key="fvset_data"):
              "un fichier SQLite sur le serveur (data/finveille.db)")
     st.caption(f"Tes données sont enregistrées dans {where}.")
     st.markdown(
-        f"{stats['favorites']} favori(s) · {stats['read']} article(s) lu(s) · {stats['hidden']} masqué(s) · "
-        f"{stats['follows']} suivi(s) · {stats['summaries']} résumé(s) enregistré(s)"
+        f"{stats['favorites']} favori(s), {stats['read']} article(s) lu(s), {stats['hidden']} masqué(s), "
+        f"{stats['follows']} suivi(s), {stats['summaries']} résumé(s) enregistré(s)"
     )
 
     favorites = storage.list_favorites(user)

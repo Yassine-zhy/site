@@ -1702,6 +1702,70 @@ a.fv-poster-cell:hover, a.fv-poster-cell:focus-visible { background: rgb(255 255
   .fv-film-strip li:nth-child(3) { animation-delay: 1.02s; } .fv-film-strip li:nth-child(4) { animation-delay: 1.08s; }
   .fv-film-strip li:nth-child(5) { animation-delay: 1.14s; } .fv-film-strip li:nth-child(6) { animation-delay: 1.2s; }
 }
+/* ==== Étape 42 : un site sobre, sans les tics des sites générés =======================================================
+   Plus de flèches décoratives, de petits points, de surtitres en capitales, de mot coloré dans les titres, de halos
+   flous, de bordures à gauche, de pastilles, de numéros, d'apparitions au défilement ni de nuage de points. Les
+   couleurs de hausse et de baisse restent : c'est l'information. */
+:root, .stApp { --fv-serif: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif; }
+/* flèches, points, ronds */
+.fv-trends-label::before, .fv-service.is-on::before, .fv-tape-label::before, .fv-cat::before, .fv-eyebrow::before,
+.fv-section h2::before, .fv-film-rec { content: none !important; display: none !important; }
+.fv-tape-label { background: none !important; padding-left: 0 !important; font-size: .74rem !important; color: var(--fv-muted) !important; }
+/* surtitres : en minuscules, à leur taille, ou retirés */
+.fv-eyebrow, .fv-ch-kicker { display: none !important; }
+.fv-film-role, .fv-home-label, .fv-film-kicker, .stApp th { text-transform: none !important; letter-spacing: 0 !important; }
+.fv-film-role { font-size: .8rem !important; font-weight: 600 !important; color: var(--fv-muted) !important; }
+.fv-film-kicker { margin: .3rem 0 0 !important; font-size: .9rem !important; font-weight: 500 !important; }
+.fv-home-label { margin: .1rem 0 .5rem !important; font: 800 1.15rem/1.2 "Archivo", var(--fv-sans) !important; color: var(--fv-text) !important;
+  padding: 0 !important; }
+.fv-home-news ul { flex: 1; margin: 0 0 .9rem; padding: 0; list-style: none; }
+.fv-home-news li a { display: block !important; }
+.fv-home-news li a::before { content: none !important; }
+.fv-home-meta { display: block; }
+/* un titre, une couleur */
+.fv-hero-title em, .fv-hero-title .fv-hw-em { color: inherit !important; -webkit-text-fill-color: currentColor !important;
+  background: none !important; font-style: normal !important; }
+/* pas tout en cartes : la colonne des titres est une simple colonne */
+.fv-home-news { border: 0 !important; border-left: 1px solid var(--fv-line) !important; border-radius: 0 !important;
+  background: transparent !important; padding: .2rem 0 .2rem 1.4rem !important; }
+@media (max-width: 900px) { .fv-home-news { border-left: 0 !important; border-top: 1px solid var(--fv-line) !important; padding: 1.2rem 0 0 !important; } }
+/* halos et flous */
+.stApp *, .stApp *::before, .stApp *::after { -webkit-backdrop-filter: none !important; backdrop-filter: none !important; text-shadow: none !important; }
+header[data-testid="stHeader"], .st-key-fvchat, .fv-credit, .fv-tape { background: var(--fv-surface) !important; }
+.fv-tape { background: transparent !important; }
+html.fv-3d .fv-card, html.fv-3d [class*="st-key-fvpanel_"], html.fv-3d [class*="st-key-fvlead_"], html.fv-3d [class*="st-key-fvtile_"],
+html.fv-3d [class*="st-key-fvbox_"], html.fv-3d [class*="st-key-fvchart_"], html.fv-3d [class*="st-key-fvset_"], html.fv-3d .fv-kpi,
+html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
+.fv-aurora, .fv-hero::before, .fv-media::after, .fv-film::after { display: none !important; }
+.fv-hero-spot img { filter: none !important; }
+.fv-lit { background-image: none !important; }
+.fv-tile:hover, .fv-float:hover, .fv-card:hover, [class*="st-key-fvtile_"]:hover, [class*="st-key-fvcard_"]:hover,
+.fv-film-strip button:hover { box-shadow: none !important; transform: none !important; }
+.fv-obj-tip, .fv-obj-label { border-radius: 4px !important; box-shadow: none !important; background: var(--fv-surface) !important; }
+/* bordures à gauche */
+[class*="st-key-fvanalysis_"], .st-key-fvdigest, .fv-item.layout-lead.no-media, .fv-note-block, .fv-word { border-left-width: 1px !important; border-left-color: var(--fv-line) !important; }
+[class*="st-key-fvcard_"]::before { display: none !important; }
+/* pastilles : les variations sont du texte coloré, les rubriques du texte discret */
+.fv-film-chg, .fv-pill-up, .fv-pill-down, .fv-float-delta, .fv-tile-delta .fv-up, .fv-tile-delta .fv-down,
+.fv-float.is-up .fv-float-delta, .fv-float.is-down .fv-float-delta { background: none !important; padding: 0 !important; border-radius: 0 !important;
+  font-weight: 700 !important; }
+.fv-film-chg.is-up, .fv-pill-up, .fv-float.is-up .fv-float-delta, .fv-tile-delta .fv-up { color: var(--fv-up) !important; }
+.fv-film-chg.is-down, .fv-pill-down, .fv-float.is-down .fv-float-delta, .fv-tile-delta .fv-down { color: var(--fv-down) !important; }
+.fv-film-figs b { font-size: 1.35rem !important; }
+.fv-cat { padding: 0 !important; background: none !important; border-radius: 0 !important; font-weight: 600; color: var(--fv-text) !important; }
+.fv-echo { padding: 0 !important; background: none !important; border-radius: 0 !important; color: var(--fv-muted) !important; font-weight: 500 !important; }
+.fv-film-index { border: 0 !important; border-radius: 0 !important; padding: 0 !important; }
+.fv-film-strip button { border-radius: 6px !important; }
+.fv-film-go { background: none !important; color: var(--fv-brand) !important; padding: 0 !important; text-decoration: underline !important;
+  text-underline-offset: 3px; }
+/* rien n'apparaît au défilement ni à l'ouverture : la page s'affiche telle quelle */
+.fv-hero-copy > *, [class*="st-key-fvlead_"], [class*="st-key-fvtile_"], [class*="st-key-fvcard_"],
+[data-testid="stMainBlockContainer"] > [data-testid="stVerticalBlock"] > *, .fv-card, .fv-kpis, .fv-tiles, .fv-table-wrap,
+[class*="st-key-fvchart_"], [class*="st-key-fvbox_"], [class*="st-key-fvpanel_"], .fv-media > img, .fv-lead .fv-w,
+.fv-hero-title .fv-hw > span, .fv-hero-title em, .fv-hero-title .fv-hw-em, .fv-section h2, .fv-tile, .fv-kpi, .fv-home > *,
+.fv-home-news li, .fv-home-mkts a, .fv-film-strip li, .fv-hero-spot img, .fv-poster-mast span {
+  animation: none !important; opacity: 1 !important; transform: none !important; }
+.fv-tile.is-up::before, .fv-tile.is-down::before, .fv-tile::before { height: 3px !important; }
 </style>
 
 """
@@ -2065,7 +2129,7 @@ def film_stars(quotes, place: str = "monde", sort: str = "jour", count: int = 6)
     of = FILM_ZONES.get(place, FILM_ZONES["monde"])[2]
     heavy = sorted(known, key=lambda q: -weights.get(q.symbol, default))
     ranked = sorted(known, key=lambda q: q.change, reverse=True)
-    where = (lambda q: f" · {members[q.symbol][1]}") if place == "monde" else (lambda q: "")
+    where = (lambda q: f", {members[q.symbol][1]}") if place == "monde" else (lambda q: "")
     nth = ["La plus grosse", "La 2ᵉ plus grosse", "La 3ᵉ", "La 4ᵉ", "La 5ᵉ", "La 6ᵉ"]
     if sort == "taille":
         picks = [(q, f"{nth[i]} capitalisation {of}{where(q)}") for i, q in enumerate(heavy[:count])]
@@ -2106,7 +2170,6 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     if not stars:
         return ""
     weights, default = scene3d.CITY_WEIGHTS.get(place, scene3d.CITY_WEIGHTS["monde"])
-    in_dollars = place in ("monde", "usa")  # ces poids sont des capitalisations en milliards de dollars
 
     def month(quote) -> float:
         return quote.change_over(21) if len(quote.history) > 21 else 0.0
@@ -2114,16 +2177,14 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     cards, chips = [], []
     for i, (tower, quote, role) in enumerate(stars):
         tone = "up" if quote.change >= 0 else "down"
-        facts = [f'1 mois : {change(month(quote), quote.unit)}']
-        if in_dollars and quote.symbol in weights:
-            facts.append(f"capitalisation ≈ {fr_number(weights[quote.symbol], 0)} Md$")
+        facts = [f'sur un mois : {change(month(quote), quote.unit)}']
         cards.append(
             f'<a class="fv-film-scene{" is-active" if i == 0 else ""}" data-pose="n:{esc(tower)}" href="{fiche_url(quote.symbol)}" '
             f'target="_self" aria-hidden="{"false" if i == 0 else "true"}"><span class="fv-film-who">'
             f'<span class="fv-film-role">{esc(role)}</span><span class="fv-film-name">{esc(tower)}</span>'
-            f'<span class="fv-film-facts">{" · ".join(facts)}</span></span><span class="fv-film-figs"><b>{price(quote.last)}</b>'
+            f'<span class="fv-film-facts">{", ".join(facts)}</span></span><span class="fv-film-figs"><b>{price(quote.last)}</b>'
             f'<span class="fv-film-chg is-{tone}">{esc(signed(quote.change))}</span></span>'
-            f'<span class="fv-film-go">Fiche →</span></a>')
+            f'<span class="fv-film-go">Voir la fiche</span></a>')
         spark = sparkline_uri(quote.history.tail(22).tolist(), direction(month(quote)), 64, 22)
         chips.append(
             f'<li><button type="button" data-scene="{i}"{" class=is-active" if i == 0 else ""} '
@@ -2144,8 +2205,8 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
         index_pill = (f'<a class="fv-film-index" href="{fiche_url(index.symbol)}" target="_self">{esc(index.name)} '
                       f'<b>{price(index.last)}</b> {change(index.change, index.unit)}</a>')
     film = (f'<div class="fv-film" data-place="{esc(place)}" aria-label="Le film du jour : les entreprises de la séance">'
-            f'<div class="fv-film-head"><div><p class="fv-film-kicker"><span class="fv-film-state is-{state}">{badge}</span>'
-            f'Le film du jour · {esc(zone)} · {esc(day)}</p><h1 class="fv-film-title">Les entreprises du jour</h1>'
+            f'<div class="fv-film-head"><div><h1 class="fv-film-title">Les entreprises du jour</h1>'
+            f'<p class="fv-film-kicker">{esc(zone)}, {esc(day[:1].lower() + day[1:])} ({badge.lower()})</p>'
             f'<p class="fv-film-sub">{esc(FILM_SUBS.get(sort, FILM_SUBS["jour"]).format(n=len(stars), among=among))}</p></div>'
             f'<div class="fv-film-tools">{index_pill}<button type="button" class="fv-film-play" aria-label="Mettre en pause">❚❚</button></div></div>'
             f'{model}<div class="fv-film-cards" aria-live="polite">{"".join(cards)}</div>'
@@ -2154,16 +2215,16 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     if headlines or markets:
         items = "".join(
             f'<li><a href="{esc(a.url)}" target="_blank" rel="noopener"><span class="fv-home-meta">'
-            f'{a.published.astimezone(DISPLAY_TZ):%H:%M} · {esc(a.source)}</span><span class="fv-home-head">{esc(a.title)}</span></a></li>'
+            f'{esc(a.source)}, {a.published.astimezone(DISPLAY_TZ):%H:%M}</span><span class="fv-home-head">{esc(a.title)}</span></a></li>'
             for a in headlines)
         rows = "".join(
             f'<a href="{fiche_url(q.symbol)}" target="_self"><span>{esc(q.name)}</span><b>{price(q.last)}</b>'
             f'<span class="fv-film-chg is-{"up" if q.change >= 0 else "down"}">{esc(signed(q.change, q.unit))}</span></a>'
             for q in markets)
         side = (f'<aside class="fv-home-news" aria-label="Les titres du moment et les marchés">'
-                + (f'<p class="fv-home-label">Les titres du moment</p><ol>{items}</ol>' if items else "")
-                + (f'<p class="fv-home-label">Les marchés</p><div class="fv-home-mkts">{rows}</div>' if rows else "")
-                + '<a class="fv-home-all" href="#fv-fil">Toutes les dépêches ↓</a></aside>')
+                + (f'<h2 class="fv-home-label">À lire maintenant</h2><ul>{items}</ul>' if items else "")
+                + (f'<h2 class="fv-home-label">Marchés</h2><div class="fv-home-mkts">{rows}</div>' if rows else "")
+                + '<a class="fv-home-all" href="#fv-fil">Toutes les dépêches</a></aside>')
     return f'<section class="fv-home{" has-news" if side else ""}">{film}{side}</section><span id="fv-fil"></span>'
 
 
@@ -2275,7 +2336,10 @@ def page_header(title: str, dek: str, eyebrow: str = "", accent: str = "", quote
 
     name = scene or art
     obj = scene3d.page_object(name, obj_data, fallback=artwork.spot(art) if art else None)
-    st.html(hero_html(title, esc(dek), eyebrow, accent, quotes, art_name=art, obj=obj))
+    # Un titre qui nomme la page, sans surtitre ni fin de phrase colorée (étape 42 : pas de tics de site généré).
+    # Seul un complément entre parenthèses (le symbole d'une cryptomonnaie) est gardé.
+    title = title.rstrip(" ,") + (f" {accent}" if accent.startswith("(") else "")
+    st.html(hero_html(title, esc(dek), "", "", quotes, art_name=art, obj=obj))
     scene3d.page(name)
 
 
@@ -2352,7 +2416,7 @@ def sources_html(sources: list[dict], title: str = "Sources", icons: Mapping[str
             f'<span class="fv-cite-n">{int(source["n"])}</span>'
             f'<img src="{favicon_url(source["url"], icons)}" alt="" loading="lazy">'
             f'<span class="fv-cite-text"><b>{esc(source["title"])}</b>'
-            f'<small>{esc(source["source"])}{" · " + esc(when) if when else ""}</small></span></a>'
+            f'<small>{esc(source["source"])}{", " + esc(when) if when else ""}</small></span></a>'
         )
     return (f'<div class="fv-cites"><p class="fv-cites-title">{esc(title)}</p>'
             f'<div class="fv-cites-grid">{"".join(items)}</div></div>')
@@ -2360,7 +2424,7 @@ def sources_html(sources: list[dict], title: str = "Sources", icons: Mapping[str
 
 def assistant_hero_html(engine: str | None, articles: int) -> str:
     """L'accueil de l'assistant, avant la première question."""
-    status = (f'<span class="fv-ai-status is-on">IA active · {esc(engine)}</span>' if engine else
+    status = (f'<span class="fv-ai-status is-on">IA active, {esc(engine)}</span>' if engine else
               '<span class="fv-ai-status">Mode sans IA : recherche dans les dépêches et le glossaire</span>')
     points = [
         ("spark", f"Il lit les {articles} dépêches du moment et les cours des marchés avant de répondre."),
@@ -2663,7 +2727,7 @@ def alert_banner(fired) -> None:
     """Bandeau affiché en haut de toutes les pages quand des alertes sont déclenchées."""
     from core.alerts import describe  # import local : theme.py reste indépendant de core/ pour le reste
 
-    items = " · ".join(f"{esc(describe(alert))} (cours {price(quote.last)})" for alert, quote in fired)
+    items = ", ".join(f"{esc(describe(alert))} (cours {price(quote.last)})" for alert, quote in fired)
     plural = "s" if len(fired) > 1 else ""
     st.html(
         f'<div class="fv-alert-banner" role="alert"><b>Alerte{plural}</b><span>{items}</span>'
