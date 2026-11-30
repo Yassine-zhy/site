@@ -18,29 +18,26 @@ export { THREE, RoundedBoxGeometry };
 let current = null;   // la palette de la maquette en cours de construction (une à la fois)
 
 export function palette(dark) {
+  // étape 43 : des matières réelles — en clair une céramique blanche et des gris, en sombre du graphite ; les données
+  // gardent leurs couleurs (hausse, baisse, marque), sans lueur
   current = dark ? {
     dark,
-    // le verre : la matière des volumes, du plus présent au plus effacé ; en thème sombre, un verre bleu nuit poli
-    porcelain: new THREE.Color(0x22346a),
-    relief: new THREE.Color(0x26386e),
-    shade: new THREE.Color(0x101830),
-    plinth: new THREE.Color(0x0c1326),
-    // la lumière : les données et la marque
-    ink: new THREE.Color(0x9db0ff),
-    up: new THREE.Color(0x2fbf71), down: new THREE.Color(0xef5361), brand: new THREE.Color(0x5b7cff),
-    violet: new THREE.Color(0x8b6cff),
+    porcelain: new THREE.Color(0x3b3c41),
+    relief: new THREE.Color(0x2f3035),
+    shade: new THREE.Color(0x202125),
+    plinth: new THREE.Color(0x1a1b1e),
+    ink: new THREE.Color(0xe9e9ec),
+    up: new THREE.Color(0x30b866), down: new THREE.Color(0xf0544c), brand: new THREE.Color(0x5b8cff),
+    violet: new THREE.Color(0x8e7ad9),
   } : {
     dark,
-    // en thème clair, un verre givré bleuté, presque blanc : l'objet appartient à la page claire au lieu d'y faire une
-    // tache sombre ; le socle, un ton plus soutenu, l'ancre au sol
-    porcelain: new THREE.Color(0xe3e9f6),
-    relief: new THREE.Color(0xd2dbee),
-    shade: new THREE.Color(0xaab7d1),
-    plinth: new THREE.Color(0xc4cfe4),
-    // la lumière : des tons plus soutenus, pour rester lisibles sur le blanc
-    ink: new THREE.Color(0x3b63f0),
-    up: new THREE.Color(0x14a05a), down: new THREE.Color(0xe0414f), brand: new THREE.Color(0x2f5bea),
-    violet: new THREE.Color(0x7048e8),
+    porcelain: new THREE.Color(0xf3f2ef),
+    relief: new THREE.Color(0xdcdcdf),
+    shade: new THREE.Color(0xa2a4a9),
+    plinth: new THREE.Color(0xcdcdd1),
+    ink: new THREE.Color(0x1d1d1f),
+    up: new THREE.Color(0x1f8a49), down: new THREE.Color(0xd23b33), brand: new THREE.Color(0x1f4ed8),
+    violet: new THREE.Color(0x6b55c9),
   };
   return current;
 }
@@ -72,34 +69,47 @@ function fresnel(material, color, strength) {
   return material;
 }
 
+function printed(map) {   // le dessin blanc sur noir d'une gravure, inversé : de l'encre noire sur la matière
+  if (map.userData.printed) return map.userData.printed;
+  const src = map.image, c = document.createElement("canvas");
+  c.width = src.width; c.height = src.height;
+  const x = c.getContext("2d");
+  x.filter = "invert(1)";
+  x.drawImage(src, 0, 0);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  map.userData.printed = t;
+  return t;
+}
+
 export function mat(color, o = {}) {
   const pal = current, name = role(color), c = new THREE.Color(color);
-  if (o.map) {   // une gravure : le verre, et le dessin en lumière
-    const m = fresnel(new THREE.MeshStandardMaterial({ color: pal.porcelain, roughness: 0.25, metalness: 0.2,
-      emissive: pal.ink, emissiveMap: o.map, emissiveIntensity: 1.5, bumpMap: o.bump ?? null,
-      bumpScale: o.bumpScale ?? 1 }), pal.brand, 0.9);
+  if (o.map) {   // une gravure : imprimée à l'encre sombre en clair, à l'encre claire en sombre
+    const m = pal.dark
+      ? new THREE.MeshStandardMaterial({ color: pal.porcelain, roughness: 0.55, metalness: 0.05, emissive: pal.ink,
+        emissiveMap: o.map, emissiveIntensity: 0.85 })
+      : new THREE.MeshStandardMaterial({ color: pal.porcelain, map: printed(o.map), roughness: 0.55, metalness: 0.02 });
     m.userData.role = "glass";
     return m;
   }
-  if (LIGHT.includes(name) || o.glow > 0.5) {   // une donnée, un trait de la marque : de la lumière
-    // la couleur éclaire sans aplatir : une part de lumière propre, le reste vient de l'éclairage (le volume se lit)
-    const m = fresnel(new THREE.MeshStandardMaterial({ color: c.clone().multiplyScalar(0.7), roughness: 0.28, metalness: 0.15,
-      emissive: c, emissiveIntensity: pal.dark ? 0.5 : 0.4, transparent: o.opacity != null, opacity: o.opacity ?? 1 }),
-    c, 0.9);
+  if (LIGHT.includes(name) || o.glow > 0.5) {   // une donnée, un trait de la marque : une couleur franche, mate
+    const m = new THREE.MeshStandardMaterial({ color: c, roughness: 0.5, metalness: 0.05, emissive: c,
+      emissiveIntensity: pal.dark ? 0.12 : 0.02 });   // une donnée est toujours opaque
     m.userData.role = "light";
     m.userData.tone = c;
     return m;
   }
-  // le verre : sombre et poli en thème sombre, givré en thème clair ; plus effacé pour « shade »
-  const m = fresnel(new THREE.MeshStandardMaterial({ color: c, roughness: 0.14, metalness: 0.5,
-    transparent: true, opacity: o.opacity ?? (name === "shade" ? 0.6 : pal.dark ? 0.86 : 0.94) }),
-  pal.brand, name === "shade" ? 0.35 : 1.35);
+  // la matière : céramique ou graphite, opaque (une transparence n'est gardée que si on la demande)
+  const m = new THREE.MeshStandardMaterial({ color: c, roughness: name === "plinth" ? 0.8 : 0.45, metalness: 0.04,
+    transparent: o.opacity != null, opacity: o.opacity ?? 1 });
   m.userData.role = "glass";
   return m;
 }
 
 // Les arêtes de lumière : un trait fin sur chaque arête vive, de la couleur du rôle (bleu pour le verre).
 export function outline(root, pal) {
+  if (!window.__fvEdges) return;   // étape 43 : plus d'arêtes de lumière (matières réelles)
   const meshes = [];
   root.traverse((o) => { if (o.isMesh && !o.isInstancedMesh && !o.userData.noEdges && o.material?.userData?.role) meshes.push(o); });
   for (const mesh of meshes) {
@@ -122,8 +132,8 @@ export function outline(root, pal) {
 export function lights(scene, pal, { reach = 7, map = 1024, sun = [-6, 11, 7], shadow = true } = {}) {
   const phone = isPhone();
   if (phone) map = Math.min(map, 512);
-  const sky = new THREE.HemisphereLight(0xc8d4ff, pal.dark ? 0x060912 : 0xdfe5f2, pal.dark ? 0.35 : 1.0);
-  const key = new THREE.DirectionalLight(0xffffff, pal.dark ? 1.3 : 1.7);
+  const sky = new THREE.HemisphereLight(pal.dark ? 0x9aa3b5 : 0xf2f4f8, pal.dark ? 0x0b0b0d : 0xbdb8ae, pal.dark ? 0.55 : 0.9);
+  const key = new THREE.DirectionalLight(0xfff4e6, pal.dark ? 1.6 : 2.4);
   key.position.set(...sun);
   key.castShadow = shadow;
   key.shadow.mapSize.set(map, map);
@@ -131,9 +141,9 @@ export function lights(scene, pal, { reach = 7, map = 1024, sun = [-6, 11, 7], s
   key.shadow.bias = -0.0004;
   key.shadow.normalBias = 0.025;
   key.shadow.radius = phone ? 2 : 6;   // une ombre douce (filtrage PCF élargi) ; plus serrée sur téléphone
-  const rim = new THREE.DirectionalLight(pal.brand, pal.dark ? 2.6 : 1.1);
+  const rim = new THREE.DirectionalLight(0xffffff, pal.dark ? 0.7 : 0.45);
   rim.position.set(8, 4, -9);
-  const rim2 = new THREE.DirectionalLight(pal.violet, pal.dark ? 1.6 : 0.6);
+  const rim2 = new THREE.DirectionalLight(0xdfe6f2, pal.dark ? 0.35 : 0.25);
   rim2.position.set(-9, 3, -6);
   scene.add(sky, key, rim, rim2);
 }
@@ -343,6 +353,8 @@ export function cardTexture(seed = 1) {
 
 // L'atmosphère : un halo qui s'éclaire sur le bord d'une sphère (vu de face, il disparaît).
 export function atmosphere(radius, color, strength = 1) {
+  return Object.assign(new THREE.Group(), { userData: { noEdges: true } });   // étape 43 : plus de halo
+  // eslint-disable-next-line no-unreachable
   return new THREE.Mesh(new THREE.SphereGeometry(radius, 64, 48), new THREE.ShaderMaterial({
     uniforms: { uColor: { value: new THREE.Color(color) }, uStrength: { value: strength } },
     vertexShader: `varying vec3 vN; varying vec3 vV;
@@ -358,7 +370,7 @@ export function atmosphere(radius, color, strength = 1) {
 // Un trait de lumière le long d'une courbe (arcs du globe, orbites) : un tube très fin, qui brille.
 export function lightTube(curve, color, radius = 0.01, segments = 96) {
   const m = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, 6, false),
-    new THREE.MeshBasicMaterial({ color: new THREE.Color(color).multiplyScalar(1.6), transparent: true, opacity: 0.9, depthWrite: false }));
+    new THREE.MeshStandardMaterial({ color: new THREE.Color(color), roughness: 0.5, transparent: true, opacity: 1 }));   // un trait coloré, sans lueur
   m.userData.noEdges = true;
   m.raycast = () => {};
   return m;
@@ -367,7 +379,7 @@ export function lightTube(curve, color, radius = 0.01, segments = 96) {
 // Le métal vernis des pièces et des pièces de précision (pieds, anneaux, axes) : bleu nuit en thème sombre, argent
 // bleuté en thème clair (un métal sombre ferait une tache sur la page claire).
 export function metal(pal, o = {}) {
-  const m = new THREE.MeshPhysicalMaterial({ color: o.color ?? (pal.dark ? 0x2a3a6e : 0xc3cee6), metalness: 0.9,
+  const m = new THREE.MeshPhysicalMaterial({ color: o.color ?? (pal.dark ? 0x7a7d84 : 0xc9ccd1), metalness: 0.9,
     roughness: o.rough ?? 0.28, clearcoat: 1, clearcoatRoughness: 0.12, emissive: o.emissive ?? 0x000000,
     emissiveMap: o.emissiveMap ?? null, emissiveIntensity: o.glow ?? 1, bumpMap: o.bump ?? null, bumpScale: o.bumpScale ?? 1 });
   m.userData.role = "glass";

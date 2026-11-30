@@ -152,7 +152,7 @@ class Vitrine {
     this.scene.environmentIntensity = dark ? 0.9 : 0.8;
     this.pal = palette(dark);
     this.model = (MODELS[this.kind] || MODELS.paper)(this.data, this.pal, this.scene);
-    outline(this.model.root, this.pal);   // les arêtes de lumière, sur tous les volumes
+    if (!this.model.noOutline) outline(this.model.root, this.pal);   // les arêtes de lumière (pas sur la maquette d'architecte)
     this.pivot = new THREE.Group();   // l'objet tourne dans la lumière, qui reste fixe
     this.pivot.add(this.model.root);
     this.scene.add(this.pivot);

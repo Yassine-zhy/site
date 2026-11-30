@@ -53,7 +53,7 @@ def test_la_config_ne_reference_plus_google_fonts():
     text = (ROOT / ".streamlit" / "config.toml").read_text(encoding="utf-8")
     assert not GOOGLE.search(text)
     config = tomllib.loads(text)["theme"]
-    assert config["font"] == "IBM Plex Sans" and config["codeFont"] == "IBM Plex Mono"
+    assert config["font"] == "Inter" and config["codeFont"] == "IBM Plex Mono"  # étape 43 : Inter, servie par le site
     assert "http" not in config["headingFont"]
 
 
@@ -65,7 +65,7 @@ def test_chaque_police_declaree_existe():
         path = ROOT / face["url"].removeprefix("app/")
         assert path.is_file() and path.read_bytes()[:4] == b"wOF2", face
     families = {face["family"] for face in faces}
-    assert {"IBM Plex Sans", "IBM Plex Mono", "Newsreader", "Schibsted Grotesk"} <= families
+    assert {"Inter", "IBM Plex Sans", "IBM Plex Mono", "Newsreader", "Schibsted Grotesk"} <= families
     assert (ROOT / "static" / "fonts" / "OFL.txt").is_file()  # la licence voyage avec les polices
 
 
