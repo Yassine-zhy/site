@@ -441,19 +441,20 @@ function skyline(data, pal, scene) {
   const still = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
   const current = () => chapter.startsWith("n:") ? towers.find((x) => x.n === chapter.slice(2)) || null : null;
   // Toute la rangée tient dans la carte ; la caméra se rapproche un peu de l'entreprise montrée et se balance doucement
+  let boxAt = 0, box = null;   // la taille de la carte, relue au plus deux fois par seconde (pas à chaque image)
   const shot = (focusX, close) => {
-    const box = document.querySelector(".fv-film-obj")?.getBoundingClientRect();
+    if (performance.now() - boxAt > 500) { box = document.querySelector(".fv-film-obj")?.getBoundingClientRect(); boxAt = performance.now(); }
     const asp = box && box.height > 0 ? Math.max(0.6, box.width / box.height) : 2;
     const fov = (view.fov * Math.PI) / 180, span = (W + 1.2) / 0.94;
-    const top = Math.max(...towers.map((t) => t.h), 2) + 1.9;   // la plus haute tour et son étiquette
+    const top = Math.max(...towers.map((t) => t.h), 2) + 2.7;   // la plus haute tour, son repère et son étiquette
     const fit = Math.max(span / (2 * Math.tan(fov / 2) * Math.min(asp, 3)), top / (2 * Math.tan(fov / 2)) * 1.12);
     const d = fit * (close ? 0.94 : 1);
-    const a = (still() ? 0 : Math.sin(performance.now() / 1000 * 0.18) * 0.06) + 0.2;
+    const a = 0.2;   // un plan fixe : la scène ne se redessine que quand on choisit une entreprise
     const lx = focusX * (close ? 0.12 : 0), y = top * 0.5;
     return { pos: [lx + Math.sin(a) * d, y + d * 0.24, Math.cos(a) * d + 0.3], look: [lx, y - 0.6, -0.6] };
   };
   return {
-    root, view, intro: 0.2 + n * 0.1 + 1.2, noOutline: true,
+    root, view, intro: 0.2 + n * 0.1 + 1.2, noOutline: true, fixed: true,
     pose(kind) {
       chapter = kind;
       const t = current();
@@ -462,7 +463,6 @@ function skyline(data, pal, scene) {
     update(t, dt) {
       let moving = false;
       const lit = current(), k = 1 - Math.exp(-dt * 4);
-      if (!still()) { moveCars(dt); moving = true; }
       for (const tw of everyone) {   // les tours montent une à une, sans rebond, comme un plan qui se construit
         const s = Math.max(0.001, phase(t, tw.delay, 0.9));
         if (tw.body.scale.y !== s) { tw.body.scale.y = s; moving = true; }

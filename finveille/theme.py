@@ -1845,6 +1845,28 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-film .fv-obj-label[data-tone=""] { font-size: .7rem !important; }
 /* les boutons : un bleu plein, sans dégradé */
 .stApp [data-testid="stBaseButton-primary"] { background: var(--fv-brand) !important; border-color: var(--fv-brand) !important; }
+/* ==== Étape 44 : l'accueil cliquable et léger ; des choix rassemblés ================================================= */
+.fv-film-strip button::after { display: none !important; }
+.fv-film-strip button { cursor: pointer; }
+.fv-chip-gap { display: block; height: 22px; }
+/* Téléphone : les choix tiennent sur une ligne qu'on fait glisser, les tuiles de cours vont par deux, sans courbe */
+@media (max-width: 640px) {
+  .stApp [role="radiogroup"]:has(> [data-variant="segmented_control"]) { flex-wrap: nowrap !important; overflow-x: auto;
+    scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 100%; }
+  .stApp [role="radiogroup"]:has(> [data-variant="segmented_control"])::-webkit-scrollbar { display: none; }
+  .stApp [data-variant="segmented_control"] { flex: none !important; }
+  .stApp .fv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem !important; }
+  .stApp .fv-tile { padding: .75rem .8rem !important; }
+  .stApp .fv-tile > img { display: none !important; }
+  .stApp .fv-tile-value { font-size: 1.25rem !important; }
+  .stApp .fv-tile-sub { font-size: .72rem !important; }
+}
+.fv-film-strip button.is-active { box-shadow: inset 0 0 0 1px var(--fv-text) !important; }
+.st-key-fvplace { margin: -.4rem 0 .6rem; }
+.st-key-fvplace [data-testid="stPopover"] button { border-radius: 999px; }
+/* les panneaux sont rendus hors de .stApp (sans ses jetons) : un fond plein, aux couleurs du thème recopié sur la page entière */
+[data-testid="stPopoverBody"] { background: light-dark(#ffffff, #1c1c1e) !important; border: 1px solid light-dark(#e5e5ea, #2c2c2e) !important;
+  box-shadow: 0 18px 40px -16px light-dark(rgba(0,0,0,.18), rgba(0,0,0,.7)) !important; color: light-dark(#1d1d1f, #f5f5f7); }
 </style>
 
 """
@@ -2179,7 +2201,8 @@ def poster_html(index, members=(), others=(), lead=None, echoes: int = 0, now: d
             f'<div class="fv-poster-row">{first}{cells}</div></section>')
 
 
-FILM_ZONES = {"monde": ("Monde", "des géants mondiaux", "du monde"), "france": ("France", "du CAC 40", "du CAC 40"),
+FILM_ZONES = {"monde": ("Monde", "des géants mondiaux", "du monde"), "afrique": ("Afrique", "des grandes valeurs africaines", "d'Afrique"),
+              "france": ("France", "du CAC 40", "du CAC 40"),
               "canada": ("Canada", "du S&P/TSX 60", "du S&P/TSX 60"), "usa": ("États-Unis", "du Dow Jones", "des États-Unis")}
 FILM_SUBS = {"jour": "{n} entreprises {among} à suivre : les plus grosses, les plus fortes hausses et les plus fortes baisses.",
              "taille": "Les {n} plus grosses entreprises {among}, et leur séance.",
@@ -2192,6 +2215,10 @@ def film_members(place: str) -> dict[str, tuple[str, str]]:
     """Les entreprises d'une zone du film : symbole -> (nom, pays ou secteur)."""
     from core import market
 
+    if place == "afrique":
+        from core import africa
+
+        return africa.members()
     rows = market.WORLD if place == "monde" else market.PLACES.get(place, market.PLACES["france"])[3]
     return {symbol: (name, extra) for symbol, name, extra in rows}
 
@@ -2208,7 +2235,7 @@ def film_stars(quotes, place: str = "monde", sort: str = "jour", count: int = 6)
     of = FILM_ZONES.get(place, FILM_ZONES["monde"])[2]
     heavy = sorted(known, key=lambda q: -weights.get(q.symbol, default))
     ranked = sorted(known, key=lambda q: q.change, reverse=True)
-    where = (lambda q: f", {members[q.symbol][1]}") if place == "monde" else (lambda q: "")
+    where = (lambda q: f", {members[q.symbol][1]}") if place in ("monde", "afrique") else (lambda q: "")
     nth = ["La plus grosse", "La 2ᵉ plus grosse", "La 3ᵉ", "La 4ᵉ", "La 5ᵉ", "La 6ᵉ"]
     if sort == "taille":
         picks = [(q, f"{nth[i]} capitalisation {of}{where(q)}") for i, q in enumerate(heavy[:count])]
@@ -2256,19 +2283,21 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     cards, chips = [], []
     for i, (tower, quote, role) in enumerate(stars):
         tone = "up" if quote.change >= 0 else "down"
-        facts = [f'sur un mois : {change(month(quote), quote.unit)}']
+        # une seule séance connue (Lagos, BRVM) : pas de variation sur un mois, plutôt qu'un faux 0 %
+        facts = [f'sur un mois : {change(month(quote), quote.unit)}'] if len(quote.history) > 21 else [esc(quote.group)]
         cards.append(
             f'<a class="fv-film-scene{" is-active" if i == 0 else ""}" data-pose="n:{esc(tower)}" href="{fiche_url(quote.symbol)}" '
             f'target="_self" aria-hidden="{"false" if i == 0 else "true"}"><span class="fv-film-who">'
             f'<span class="fv-film-role">{esc(role)}</span><span class="fv-film-name">{esc(tower)}</span>'
             f'<span class="fv-film-facts">{", ".join(facts)}</span></span><span class="fv-film-figs"><b>{price(quote.last)}</b>'
             f'<span class="fv-film-chg is-{tone}">{esc(signed(quote.change))}</span></span>'
-            f'<span class="fv-film-go">Voir la fiche</span></a>')
-        spark = sparkline_uri(quote.history.tail(22).tolist(), direction(month(quote)), 64, 22)
+            f'<span class="fv-film-go">{"Voir la fiche" if ":" not in quote.symbol else "Voir sa bourse"}</span></a>')
+        spark = sparkline_uri(quote.history.tail(22).tolist(), direction(month(quote)), 64, 22) if len(quote.history) > 21 else ""
         chips.append(
             f'<li><button type="button" data-scene="{i}"{" class=is-active" if i == 0 else ""} '
             f'aria-label="{esc(tower)}, {esc(signed(quote.change))}"><span class="fv-chip-name">{esc(tower)}</span>'
-            f'<img src="{spark}" alt=""><span class="fv-chip-chg is-{tone}">{esc(signed(quote.change))}</span></button></li>')
+            + (f'<img src="{spark}" alt="">' if spark else '<span class="fv-chip-gap"></span>')
+            + f'<span class="fv-chip-chg is-{tone}">{esc(signed(quote.change))}</span></button></li>')
     towers = [{"n": tower, "w": weights.get(quote.symbol, default), "c": round(quote.change, 2)} for tower, quote, _ in stars]
     members, chosen = film_members(place), {quote.symbol for _, quote, _ in stars}
     rest = sorted((q for q in quotes or () if q is not None and q.symbol in members and q.symbol not in chosen),
@@ -2283,11 +2312,11 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     if index is not None:
         index_pill = (f'<a class="fv-film-index" href="{fiche_url(index.symbol)}" target="_self">{esc(index.name)} '
                       f'<b>{price(index.last)}</b> {change(index.change, index.unit)}</a>')
-    film = (f'<div class="fv-film" data-place="{esc(place)}" aria-label="Le film du jour : les entreprises de la séance">'
+    film = (f'<div class="fv-film" data-place="{esc(place)}" aria-label="Les entreprises du jour : choisis-en une">'
             f'<div class="fv-film-head"><div><h1 class="fv-film-title">Les entreprises du jour</h1>'
             f'<p class="fv-film-kicker">{esc(zone)}, {esc(day[:1].lower() + day[1:])} ({badge.lower()})</p>'
             f'<p class="fv-film-sub">{esc(FILM_SUBS.get(sort, FILM_SUBS["jour"]).format(n=len(stars), among=among))}</p></div>'
-            f'<div class="fv-film-tools">{index_pill}<button type="button" class="fv-film-play" aria-label="Mettre en pause">❚❚</button></div></div>'
+            f'<div class="fv-film-tools">{index_pill}</div></div>'
             f'{model}<div class="fv-film-cards" aria-live="polite">{"".join(cards)}</div>'
             f'<ol class="fv-film-strip" aria-label="Choisir une entreprise">{"".join(chips)}</ol></div>')
     side = ""
@@ -2701,6 +2730,8 @@ def fiche_url(symbol: str) -> str:
     """Le lien vers la fiche d'une valeur, par son symbole Yahoo Finance (« MC.PA », « ^FCHI », « EURUSD=X »…)."""
     if symbol in CRYPTO_IDS:
         return coin_url(CRYPTO_IDS[symbol])
+    if ":" in symbol:  # une valeur de Lagos, de la BRVM ou de Nairobi (core/africa.py) : pas de fiche Yahoo, la vue Afrique
+        return "markets?view=afrique"
     return f"fiche?s={url_quote(symbol, safe='')}"
 
 
@@ -2718,6 +2749,12 @@ def quote_tile(quote) -> str:
         f"{signed(month_change, quote.unit)} sur un mois"
     )
     trend = direction(quote.change).removeprefix("fv-")  # « up », « down » ou « flat » : l'accent de la tuile
+    if len(quote.history) < 10:  # une seule séance connue (Lagos, BRVM, Nairobi) : ni courbe ni variation sur un mois
+        return (f'<a class="fv-tile is-{trend}" href="{fiche_url(quote.symbol)}" target="_self" '
+                f'title="{esc(quote.name)} : {price(quote.last)}, {signed(quote.change, quote.unit)} sur la séance">'
+                f'<div class="fv-tile-label">{esc(quote.name)}</div><div class="fv-tile-value">{price(quote.last)}</div>'
+                f'<div class="fv-tile-delta">{change(quote.change, quote.unit)}</div>'
+                f'<div class="fv-tile-sub">{esc(quote.group)}</div></a>')
     return (
         f'<a class="fv-tile is-{trend}" href="{fiche_url(quote.symbol)}" target="_self" title="{esc(summary)}">'
         f'<div class="fv-tile-label">{esc(quote.name)}</div>'

@@ -136,7 +136,13 @@ WORLD_WEIGHTS = {
     "NOVO-B.CO": 220, "NESN.SW": 250, "7203.T": 260, "RY.TO": 190, "SHOP.TO": 200,
 }
 # Par place : la table des poids et le poids d'une valeur qui n'y figure pas (une petite valeur)
-CITY_WEIGHTS = {"monde": (WORLD_WEIGHTS, 100), "france": (WEIGHTS, 0.5), "canada": (TSX_WEIGHTS, 8), "usa": (USA_WEIGHTS, 60)}
+def _africa_weights() -> dict:
+    from core import africa
+
+    return africa.WEIGHTS
+
+
+CITY_WEIGHTS = {"monde": (WORLD_WEIGHTS, 100), "afrique": (_africa_weights(), 0.5), "france": (WEIGHTS, 0.5), "canada": (TSX_WEIGHTS, 8), "usa": (USA_WEIGHTS, 60)}
 CITY_TOWERS = 40  # la maquette n'a que 8 × 5 cases (models.js::city)
 PLACES = ("^FCHI", "^GDAXI", "^FTSE", "^GSPC", "^N225", "^HSI", "000001.SS")  # les places du globe (models.js)
 

@@ -382,3 +382,14 @@ def test_les_deux_moteurs_sont_nommes_quand_les_deux_sont_configures(app, monkey
     app.run()
     app.switch_page("views/assistant.py").run()
     assert "(Google Gemini ou Groq)" in " ".join(c.value for c in app.caption)
+
+
+def test_la_feuille_de_style_ne_contient_aucune_balise():
+    """Streamlit (DOMPurify) retire une balise <style> dont le texte contient « <mot » : tout le site perdait ses styles
+    pour un commentaire qui citait la balise html."""
+    import re
+
+    import theme
+
+    inner = theme.CSS.replace("<style>", "", 1).replace("</style>", "", 1)
+    assert not re.search(r"<[/\w]", inner)
