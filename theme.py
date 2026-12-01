@@ -16,6 +16,7 @@ from __future__ import annotations
 
 import base64
 import html
+import re
 from collections.abc import Mapping
 import time as clock_module
 from datetime import date, datetime, time, timezone
@@ -1851,10 +1852,15 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-chip-gap { display: block; height: 22px; }
 /* Téléphone : les choix tiennent sur une ligne qu'on fait glisser, les tuiles de cours vont par deux, sans courbe */
 @media (max-width: 640px) {
-  .stApp [role="radiogroup"]:has(> [data-variant="segmented_control"]) { flex-wrap: nowrap !important; overflow-x: auto;
-    scrollbar-width: none; -webkit-overflow-scrolling: touch; max-width: 100%; }
-  .stApp [role="radiogroup"]:has(> [data-variant="segmented_control"])::-webkit-scrollbar { display: none; }
-  .stApp [data-variant="segmented_control"] { flex: none !important; }
+  /* étape 46 : les choix passent à la ligne, tous visibles d'un coup d'œil (plus de ligne qu'on fait glisser) */
+  .stApp [role="radiogroup"]:has(> [data-variant="segmented_control"]) { flex-wrap: wrap !important; overflow: visible; max-width: 100%; }
+  .stApp [data-variant="segmented_control"] { flex: 1 1 auto !important; }
+  /* les onglets aussi : sur plusieurs lignes, l'onglet ouvert en pastille */
+  .stApp [role="tablist"] { flex-wrap: wrap !important; overflow: visible !important; gap: .3rem !important; }
+  .stApp [data-baseweb="tab-highlight"], .stApp [data-baseweb="tab-border"] { display: none !important; }
+  .stApp [role="tab"] { min-height: 40px; padding: 0 .8rem !important; border-radius: 999px; border: 1px solid var(--fv-line) !important; }
+  .stApp [role="tab"][aria-selected="true"] { background: var(--fv-text) !important; border-color: var(--fv-text) !important; }
+  .stApp [role="tab"][aria-selected="true"] p { color: var(--fv-bg) !important; }
   .stApp .fv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .5rem !important; }
   .stApp .fv-tile { padding: .75rem .8rem !important; }
   .stApp .fv-tile > img { display: none !important; }
@@ -1904,6 +1910,31 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 /* partout : un focus visible au clavier, et pas de mouvement pour qui l'a demandé */
 .stApp :focus-visible { outline: 2px solid var(--fv-brand) !important; outline-offset: 2px; }
 @media (prefers-reduced-motion: reduce) { .stApp *, .stApp *::before, .stApp *::after { animation: none !important; transition: none !important; } }
+/* ==== Étape 46 : rien ne glisse de côté sur téléphone =============================================================
+   Un tableau devient une pile de fiches : le nom en titre, puis chaque valeur précédée du titre de sa colonne
+   (data-label, theme.label_cells). Les petites tables à trois colonnes au plus restent des tableaux, elles tiennent. */
+@media (max-width: 640px) {
+  .fv-table-wrap { overflow-x: visible !important; }
+  .fv-table td, .fv-table th { white-space: normal !important; }
+  .fv-table:has(thead th:nth-child(4)) thead { display: none; }
+  .fv-table:has(thead th:nth-child(4)) tbody tr { display: block; padding: .7rem .9rem; border-bottom: 1px solid var(--fv-line); }
+  .fv-table:has(thead th:nth-child(4)) tbody tr:last-child { border-bottom: 0; }
+  .fv-table:has(thead th:nth-child(4)) td { display: flex; align-items: baseline; justify-content: space-between; gap: .8rem;
+    padding: .28rem 0 !important; border: 0 !important; text-align: right; background: none !important; }
+  .fv-table:has(thead th:nth-child(4)) td::before { content: attr(data-label); flex: none; max-width: 48%; text-align: left;
+    font-size: .8rem; font-weight: 500; color: var(--fv-muted); }
+  .fv-table:has(thead th:nth-child(4)) td:first-child { display: block; padding: 0 0 .35rem !important; text-align: left;
+    font-size: .98rem; font-weight: 600; }
+  .fv-table:has(thead th:nth-child(4)) td:first-child::before { content: none; }
+  .fv-table:has(thead th:nth-child(4)) td:not([data-label])::before { content: none; }
+  /* le tableau de bord de l'économie : la valeur, sa courbe et son évolution sur une ligne, l'explication sous le nom */
+  .fv-macro td .fv-mcell { display: inline-grid; grid-template-columns: auto auto; align-items: center; gap: .1rem .5rem;
+    justify-items: end; }
+  .fv-macro td .fv-mcell small { grid-column: 1 / -1; }
+  .fv-macro td:first-child small { font-size: .8rem !important; }
+  /* les tableaux de données de Streamlit (grille) : une hauteur raisonnable, la page ne s'élargit pas */
+  [data-testid="stDataFrame"] { max-width: 100%; }
+}
 </style>
 
 """
@@ -2536,7 +2567,26 @@ def card(body: str, title: str = "", note: str = "") -> str:
 def table(head: list[str], rows: str) -> str:
     """HTML d'un tableau dans sa carte ; défile horizontalement sur un petit écran."""
     header = "".join(f"<th>{cell}</th>" for cell in head)
-    return f'<div class="fv-table-wrap"><table class="fv-table"><thead><tr>{header}</tr></thead><tbody>{rows}</tbody></table></div>'
+    return (f'<div class="fv-table-wrap"><table class="fv-table"><thead><tr>{header}</tr></thead>'
+            f'<tbody>{label_cells(rows, head)}</tbody></table></div>')
+
+
+_TD = re.compile(r"<td(?=[\s>])")
+_TR = re.compile(r"<tr\b[^>]*>.*?</tr>", re.S)
+_TAGS = re.compile(r"<[^>]+>")
+
+
+def label_cells(rows: str, head: list[str]) -> str:
+    """Chaque case reçoit le titre de sa colonne (data-label) : sur téléphone, un tableau devient une pile de fiches,
+    « titre : valeur », au lieu de glisser de côté (étape 46)."""
+    labels = [esc(html.unescape(_TAGS.sub("", str(cell))).strip()) for cell in head]
+
+    def one_row(match) -> str:
+        count = iter(range(10_000))
+        return _TD.sub(lambda m: (f'<td data-label="{labels[i]}"' if (i := next(count)) < len(labels) and labels[i]
+                                  else "<td"), match.group(0))
+
+    return _TR.sub(one_row, rows)
 
 
 _ICONS = {  # pictogrammes au trait (24 × 24), dessinés en SVG : aucune image à télécharger
@@ -2698,13 +2748,13 @@ def chart_ink(strong: bool = False) -> str:
     """Couleur du texte dans un graphique : un jeton de texte, jamais la couleur d'une série."""
     dark = chart_mode() == "dark"
     if strong:
-        return "#e8edf6" if dark else "#0b1220"
-    return "#96a2b9" if dark else "#566176"
+        return "#f5f5f7" if dark else "#1d1d1f"
+    return "#a1a1a6" if dark else "#6e6e73"
 
 
 def chart_surface() -> str:
     """Le fond des cartes qui contiennent les graphiques : pour les anneaux et les espaces de 2 px entre les formes."""
-    return "#0c111d" if chart_mode() == "dark" else "#ffffff"
+    return "#161618" if chart_mode() == "dark" else "#ffffff"
 
 
 def _rgba(color: str, alpha: float) -> str:
@@ -2734,9 +2784,18 @@ def end_labels(ends, x, value: str, series: str, color, fmt, span: float):
     ends = ends.assign(label_y=positions, label=[f"{name}  {fmt(v)}" for name, v in zip(ends[series], ends[value])])
     dots = alt.Chart(ends).mark_circle(size=70, opacity=1, stroke=chart_surface(), strokeWidth=2).encode(
         x=x, y=f"{value}:Q", color=color)
-    text = alt.Chart(ends).mark_text(align="left", dx=10, fontSize=12, fontWeight=600, color=chart_ink(strong=True)
-                                     ).encode(x=x, y="label_y:Q", text="label:N")
-    return dots + text
+    # Étape 47 : l'étiquette est DANS le graphique, alignée à droite au-dessus du bout de la courbe (avant, 150 px
+    # réservés à droite écrasaient la courbe sur téléphone) ; un détourage de la couleur du fond la garde lisible
+    # quand elle passe sur une courbe
+    def label(halo: bool):
+        style = dict(align="right", baseline="bottom", dx=-2, dy=-9, fontSize=12, fontWeight=600)
+        if halo:
+            style.update(color=chart_surface(), stroke=chart_surface(), strokeWidth=4, strokeJoin="round")
+        else:
+            style.update(color=chart_ink(strong=True))
+        return alt.Chart(ends).mark_text(**style).encode(x=x, y="label_y:Q", text="label:N")
+
+    return dots + label(True) + label(False)
 
 
 def hover_points(data, x, y, color, hover):
@@ -2755,7 +2814,7 @@ def french(chart):
     en pointillés discrets, des légendes en pastilles rondes.
     """
     return (
-        chart.configure(locale=ALTAIR_LOCALE, font="IBM Plex Sans")
+        chart.configure(locale=ALTAIR_LOCALE, font="Inter")
         .configure_axis(domain=False, ticks=False, labelPadding=8, gridDash=[2, 4], labelFontSize=12,
                         titleFontSize=12, titleFontWeight=500, titlePadding=10)
         .configure_view(stroke=None)
