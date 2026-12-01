@@ -32,6 +32,7 @@ st.html(SEARCH_CSS + """<style>
 .fvcoin-rows .fv-table tbody tr:hover .fv-coin { color: var(--fv-brand); }
 .fvcoin-rows a.fv-coin { color: inherit !important; text-decoration: none !important; font-weight: 600; }
 .fvcoin-rows a.fv-coin::after { content: ""; position: absolute; inset: 0; }  /* toute la ligne est le lien */
+@media (max-width: 640px) { .fvcoin-rows .fv-table td:last-child { display: none !important; } }  /* la courbe : pas sur téléphone */
 </style>""")
 search_column, _ = st.columns([1, 1.6])
 with search_column:
@@ -90,7 +91,7 @@ if coins:
         for coin in coins
     )
     st.html('<div class="fvcoin-rows">' + theme.table(
-        ["Cryptomonnaie", "Cours", "24 h", "7 jours", "30 jours", "Capitalisation", "7 jours"], rows) + "</div>")
+        ["Cryptomonnaie", "Cours", "24 h", "7 jours", "30 jours", "Capitalisation", "Courbe sur 7 jours"], rows) + "</div>")
     with st.expander("Trier et explorer les données", icon=":material/table:"):
         st.dataframe(
             pd.DataFrame({"Rang": c.rank, "Nom": c.name, "Symbole": c.symbol, "Cours (€)": c.price,

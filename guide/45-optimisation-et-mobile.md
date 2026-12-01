@@ -31,3 +31,11 @@ Chaque changement est mesuré (navigateur de test, iPhone 13, accueil) ou contr�
 - Le bouton principal garde un contraste de 5,2:1 en thème sombre (3,2:1 avant).
 - Un contour visible autour de l'élément choisi au clavier ; aucun mouvement pour qui a demandé moins d'animations.
 - Les entreprises du jour n'affichent que l'étiquette de l'entreprise choisie (les voisines se chevauchaient).
+
+## Étape 46 — Rien ne glisse de côté sur téléphone
+
+- Un tableau de quatre colonnes ou plus devient une pile de fiches : le nom en titre, puis chaque valeur précédée du
+  titre de sa colonne (`theme.label_cells` pose `data-label` sur chaque case). Le tableau de bord de l'économie, les
+  devises, l'Afrique, les cryptomonnaies, la comparaison et le portefeuille se lisent sans faire glisser.
+- Les choix (vues de Marchés…) et les onglets (simulateurs…) passent à la ligne, l'onglet ouvert en pastille.
+- Mesuré sur sept pages : aucune zone ne déborde de côté.
