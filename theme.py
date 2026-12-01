@@ -1867,6 +1867,43 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 /* les panneaux sont rendus hors de .stApp (sans ses jetons) : un fond plein, aux couleurs du thème recopié sur la page entière */
 [data-testid="stPopoverBody"] { background: light-dark(#ffffff, #1c1c1e) !important; border: 1px solid light-dark(#e5e5ea, #2c2c2e) !important;
   box-shadow: 0 18px 40px -16px light-dark(rgba(0,0,0,.18), rgba(0,0,0,.7)) !important; color: light-dark(#1d1d1f, #f5f5f7); }
+/* ==== Étape 45 : téléphone d'abord ===================================================================================
+   Sur téléphone, l'en-tête d'une page se résume au titre et à sa phrase : la maquette décorative prenait le premier
+   écran (470 à 670 px sur 812) et faisait travailler la carte graphique pour rien. Celle de l'accueil reste : on la
+   touche pour choisir une entreprise. */
+@media (max-width: 640px) {
+  .fv-hero .fv-hero-obj, .fv-hero .fv-hero-spot, .fv-hero-obj + figcaption, .fv-hero .fv-obj-wrap figcaption { display: none !important; }
+  .fv-hero, .fv-hero.has-obj { padding: .2rem 0 .6rem !important; grid-template-areas: "copy" "tiles" !important; gap: .8rem !important; }
+  .fv-hero-title { font-size: 1.85rem !important; line-height: 1.1 !important; margin-bottom: .3rem !important; }
+  .fv-hero-dek, .fv-hero-copy p { font-size: .95rem !important; line-height: 1.5 !important; }
+  [data-testid="stMainBlockContainer"] { padding-left: 1rem !important; padding-right: 1rem !important; padding-bottom: 5rem !important; }
+  .fv-section { margin-top: 1.4rem !important; }
+  .fv-section h2 { font-size: 1.25rem !important; }
+  /* des cibles de doigt d'au moins 44 px */
+  .stApp button, .stApp [data-testid="stPopoverButton"], .stApp [data-variant="segmented_control"], .stApp [data-variant="pills"],
+  .stApp a.mk-hit, .stApp .fv-film-strip button { min-height: 44px; }
+  .stApp input, .stApp textarea, .stApp [data-baseweb="select"] > div { min-height: 44px; font-size: 16px !important; }   /* 16 px : pas de zoom à la saisie sur iPhone */
+  /* les tableaux larges glissent dans leur carte au lieu d'élargir la page */
+  .fv-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+  .fv-table td, .fv-table th { white-space: nowrap; }
+  /* le panneau ouvert tient dans l'écran et défile */
+  [data-testid="stPopoverBody"] { max-height: 75vh; overflow-y: auto; max-width: calc(100vw - 1.5rem) !important; }
+}
+@media (max-width: 640px) {
+  .fv-home-mkts a { min-height: 44px; }
+  .fv-home-all { display: flex !important; align-items: center; min-height: 44px; }
+}
+/* le bouton principal : un bleu assez foncé pour son texte blanc, en sombre aussi (5,2:1 ; le bleu clair n'en donnait
+   que 3,2:1, mesuré par tools/ux_audit.py) */
+.stApp [data-testid^="stBaseButton-primary"], [data-testid="stDialog"] [data-testid^="stBaseButton-primary"] {
+  background: light-dark(#1f4ed8, #2f62e8) !important; border-color: light-dark(#1f4ed8, #2f62e8) !important; color: #fff !important; }
+.stApp [data-testid^="stBaseButton-primary"]:hover { background: light-dark(#1a43bd, #2856d0) !important; }
+.stApp [data-testid^="stBaseButton-primary"] p { color: #fff !important; }   /* le bouton d'envoi d'un formulaire aussi */
+/* les cartes de chiffres : plus de liseré de couleur en haut (un reste de l'ancien style) */
+.fv-kpi::after, .fv-tile::after, .fv-float::after { display: none !important; }
+/* partout : un focus visible au clavier, et pas de mouvement pour qui l'a demandé */
+.stApp :focus-visible { outline: 2px solid var(--fv-brand) !important; outline-offset: 2px; }
+@media (prefers-reduced-motion: reduce) { .stApp *, .stApp *::before, .stApp *::after { animation: none !important; transition: none !important; } }
 </style>
 
 """
@@ -1903,10 +1940,49 @@ CHART_TIP_JS = """<script>(() => {
 })();</script>"""
 
 
+# La feuille de style est servie comme un fichier (static/fv-theme.css), que le navigateur garde : avant l'étape 45,
+# ses 150 Ko repartaient du serveur à CHAQUE clic (177 Ko par clic mesurés sur téléphone). Le fichier est réécrit au
+# démarrage s'il a changé ; « ?v= » change avec son contenu (jamais une copie périmée). Si le dossier n'est pas
+# inscriptible, la feuille reste dans la page, comme avant. La page attend la feuille (au plus 2,5 s) avant de
+# s'afficher : jamais de page sans style.
+_CSS_BODY = CSS.strip().removeprefix("<style>").removesuffix("</style>")
+# dans un fichier servi sous app/static/, les adresses des polices sont relatives à ce dossier
+_CSS_FILE = (_CSS_BODY.replace('url("app/static/', 'url("').replace("url('app/static/", "url('")
+             .replace("url(app/static/", "url("))
+CSS_VERSION = __import__("hashlib").sha256(_CSS_FILE.encode()).hexdigest()[:12]
+
+
+def _publish_css() -> bool:
+    path = Path(__file__).resolve().parent / "static" / "fv-theme.css"
+    try:
+        if not path.is_file() or path.read_text(encoding="utf-8") != _CSS_FILE:
+            path.write_text(_CSS_FILE, encoding="utf-8")
+        return True
+    except OSError:
+        return False
+
+
+CSS_LINKED = _publish_css()
+# Streamlit retire les balises link de st.html : c'est le script qui pose la feuille dans l'en-tête de la page, une
+# seule fois (une nouvelle version remplace l'ancienne une fois chargée). La page reste cachée jusqu'au chargement de
+# la feuille (au plus 2,5 s) : jamais de page sans style.
+CSS_LINK = (
+    '<style>html:not(.fv-css-ok) [data-testid="stMain"] { visibility: hidden; }</style>'
+    "<script>(() => {"
+    "const root = document.documentElement, done = () => root.classList.add('fv-css-ok');"
+    f"const href = 'app/static/fv-theme.css?v={CSS_VERSION}', old = document.getElementById('fv-theme-css');"
+    "if (old && old.getAttribute('href') === href) { done(); return; }"
+    "const link = Object.assign(document.createElement('link'), { id: 'fv-theme-css', rel: 'stylesheet', href });"
+    "link.onload = () => { done(); if (old) old.remove(); }; link.onerror = done;"
+    "if (old) old.id = ''; document.head.appendChild(link); setTimeout(done, 2500);"
+    "})()</script>"
+)
+
+
 def inject_css() -> None:
     """Ajoute la feuille de style à la page (à appeler une fois par exécution, dans app.py), avec la barre de lecture et
     l'intro de la visite (guide 31). Cet élément reste en place d'une page à l'autre : l'intro ne se rejoue pas."""
-    st.html(CSS + THEME_SYNC_JS + CHART_TIP_JS + '<span id="fv-top"></span><div class="fv-progress" aria-hidden="true"></div>'
+    st.html((CSS_LINK if CSS_LINKED else CSS) + THEME_SYNC_JS + CHART_TIP_JS + '<span id="fv-top"></span><div class="fv-progress" aria-hidden="true"></div>'
             f'<div class="fv-intro" aria-hidden="true"><div class="fv-intro-inner"><img src="{LOGO_URI}" alt="">'
             '<span class="fv-intro-word">Fin<em>Veille</em></span><i class="fv-intro-line"></i>'
             f'<span class="fv-intro-by">Un projet étudiant de {esc(AUTHOR)}</span></div></div>',

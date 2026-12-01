@@ -24,6 +24,7 @@ def no_favicon_network(monkeypatch):
         raise OSError("pas de réseau pendant les tests")
 
     monkeypatch.setattr("ui._download_favicon", refuse)
+    monkeypatch.setattr("ui.FAVICON_DIR", None)  # les logos restent en `data:` : aucun fichier écrit pendant les tests
 
 
 @pytest.fixture(autouse=True)

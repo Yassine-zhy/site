@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import base64
+from pathlib import Path
 import functools
 import math
 import os
@@ -954,13 +955,40 @@ def _favicon(domain: str) -> str:
     return _download_favicon(domain)
 
 
+# Étape 45 : chaque logo est aussi écrit dans static/favicons/, et la page pointe vers ce fichier, que le navigateur
+# garde : en `data:`, les logos repartaient du serveur à chaque clic, une fois par dépêche. None (ou un dossier non
+# inscriptible) : le logo reste en `data:`, comme avant.
+FAVICON_DIR: Path | None = Path(__file__).resolve().parent / "static" / "favicons"
+_FAVICON_EXT = {"image/png": "png", "image/x-icon": "ico", "image/vnd.microsoft.icon": "ico", "image/jpeg": "jpg",
+                "image/gif": "gif", "image/webp": "webp"}
+
+
+def _as_file(domain: str, uri: str) -> str:
+    """L'adresse d'un logo servi comme fichier (écrit une fois), ou le `data:` tel quel si c'est impossible."""
+    if FAVICON_DIR is None or not uri.startswith("data:") or not _DOMAIN_RE.fullmatch(domain):
+        return uri
+    kind, _, payload = uri[5:].partition(";base64,")
+    ext = _FAVICON_EXT.get(kind)
+    if not ext:
+        return uri
+    path = FAVICON_DIR / f"{domain}.{ext}"
+    try:
+        if not path.is_file():
+            FAVICON_DIR.mkdir(parents=True, exist_ok=True)
+            path.write_bytes(base64.b64decode(payload))
+    except (OSError, ValueError):
+        return uri
+    return f"app/static/favicons/{domain}.{ext}"
+
+
 def favicon(url: str) -> str:
-    """Le logo du site d'une adresse, en `data:` ; l'icône neutre si le serveur n'a pas pu le récupérer."""
+    """Le logo du site d'une adresse (un fichier du site, sinon en `data:`) ; l'icône neutre si le serveur n'a pas pu
+    le récupérer."""
     domain = theme.domain_of(url)
     if not domain or _NO_FAVICON.get(domain):
         return theme.fallback_icon(domain)
     try:
-        return _favicon(domain)
+        return _as_file(domain, _favicon(domain))
     except Exception:  # service en panne, domaine inconnu, image refusée : rien n'est mis en cache, on réessaiera
         _NO_FAVICON.put(domain, True)
         return theme.fallback_icon(domain)
