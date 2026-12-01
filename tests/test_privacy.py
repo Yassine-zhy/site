@@ -393,3 +393,14 @@ def test_la_feuille_de_style_ne_contient_aucune_balise():
 
     inner = theme.CSS.replace("<style>", "", 1).replace("</style>", "", 1)
     assert not re.search(r"<[/\w]", inner)
+
+
+def test_un_logo_est_servi_comme_fichier(tmp_path, monkeypatch):
+    """Étape 45 : le logo est écrit une fois dans static/favicons et la page pointe vers ce fichier (gardé en cache)."""
+    import ui
+
+    monkeypatch.setattr(ui, "FAVICON_DIR", tmp_path)
+    assert ui._as_file("lemonde.fr", "data:image/png;base64,iVBORw0KGgo=") == "app/static/favicons/lemonde.fr.png"
+    assert (tmp_path / "lemonde.fr.png").read_bytes() == b"\x89PNG\r\n\x1a\n"
+    assert ui._as_file("../x", "data:image/png;base64,AA") == "data:image/png;base64,AA"  # jamais hors du dossier
+    assert ui._as_file("a.fr", "data:image/svg+xml;base64,AA").startswith("data:")  # type inconnu : tel quel
