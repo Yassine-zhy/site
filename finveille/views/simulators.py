@@ -121,7 +121,7 @@ def dca_view() -> None:
     year_step = 1 if date.today().year - start_year <= 12 else 2 if date.today().year - start_year <= 25 else 5
     long = monthly_table.reset_index(names="date").melt("date", value_vars=["investi", "valeur"],
                                                         var_name="série", value_name="montant")
-    x = alt.X("date:T", title=None, axis=alt.Axis(format="%Y", grid=False, labelAngle=0, domainOpacity=0.4,
+    x = alt.X("date:T", title=None, axis=alt.Axis(format="%Y", grid=False, labelAngle=0, domainOpacity=0.4, labelOverlap="greedy", labelSeparation=10,
                                                   tickCount={"interval": "year", "step": year_step}))
     color = alt.Color("série:N", scale=alt.Scale(domain=["investi", "valeur"], range=[theme.REFERENCE, BLUE]),
                       legend=alt.Legend(title=None, orient="top", labelExpr="datum.label == 'investi' ? "
@@ -136,7 +136,7 @@ def dca_view() -> None:
         nom=lambda frame: frame["série"].map({"investi": "Investi", "valeur": "Valeur"}))
     span = float(long["montant"].max() - long["montant"].min()) or 1.0
     labels = theme.end_labels(ends, x, "montant", "nom", color, lambda v: f"{theme.fr_number(v, 0)} €", span)
-    layer = (lines + labels).properties(height=300, padding={"left": 5, "top": 5, "bottom": 5, "right": 150})
+    layer = (lines + labels).properties(height=300, padding={"left": 5, "top": 22, "bottom": 5, "right": 12})
     chart(layer, "dca")
     st.caption("Investissement programmé (« DCA ») : on investit la même somme chaque mois, quel que soit le cours. "
                "On achète plus de parts quand c'est bas, moins quand c'est haut, et on évite de devoir choisir le bon "

@@ -2748,13 +2748,13 @@ def chart_ink(strong: bool = False) -> str:
     """Couleur du texte dans un graphique : un jeton de texte, jamais la couleur d'une série."""
     dark = chart_mode() == "dark"
     if strong:
-        return "#e8edf6" if dark else "#0b1220"
-    return "#96a2b9" if dark else "#566176"
+        return "#f5f5f7" if dark else "#1d1d1f"
+    return "#a1a1a6" if dark else "#6e6e73"
 
 
 def chart_surface() -> str:
     """Le fond des cartes qui contiennent les graphiques : pour les anneaux et les espaces de 2 px entre les formes."""
-    return "#0c111d" if chart_mode() == "dark" else "#ffffff"
+    return "#161618" if chart_mode() == "dark" else "#ffffff"
 
 
 def _rgba(color: str, alpha: float) -> str:
@@ -2784,9 +2784,18 @@ def end_labels(ends, x, value: str, series: str, color, fmt, span: float):
     ends = ends.assign(label_y=positions, label=[f"{name}  {fmt(v)}" for name, v in zip(ends[series], ends[value])])
     dots = alt.Chart(ends).mark_circle(size=70, opacity=1, stroke=chart_surface(), strokeWidth=2).encode(
         x=x, y=f"{value}:Q", color=color)
-    text = alt.Chart(ends).mark_text(align="left", dx=10, fontSize=12, fontWeight=600, color=chart_ink(strong=True)
-                                     ).encode(x=x, y="label_y:Q", text="label:N")
-    return dots + text
+    # Étape 47 : l'étiquette est DANS le graphique, alignée à droite au-dessus du bout de la courbe (avant, 150 px
+    # réservés à droite écrasaient la courbe sur téléphone) ; un détourage de la couleur du fond la garde lisible
+    # quand elle passe sur une courbe
+    def label(halo: bool):
+        style = dict(align="right", baseline="bottom", dx=-2, dy=-9, fontSize=12, fontWeight=600)
+        if halo:
+            style.update(color=chart_surface(), stroke=chart_surface(), strokeWidth=4, strokeJoin="round")
+        else:
+            style.update(color=chart_ink(strong=True))
+        return alt.Chart(ends).mark_text(**style).encode(x=x, y="label_y:Q", text="label:N")
+
+    return dots + label(True) + label(False)
 
 
 def hover_points(data, x, y, color, hover):
@@ -2805,7 +2814,7 @@ def french(chart):
     en pointillés discrets, des légendes en pastilles rondes.
     """
     return (
-        chart.configure(locale=ALTAIR_LOCALE, font="IBM Plex Sans")
+        chart.configure(locale=ALTAIR_LOCALE, font="Inter")
         .configure_axis(domain=False, ticks=False, labelPadding=8, gridDash=[2, 4], labelFontSize=12,
                         titleFontSize=12, titleFontWeight=500, titlePadding=10)
         .configure_view(stroke=None)
