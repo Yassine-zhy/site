@@ -12,3 +12,7 @@ data/
 
 # Tes clés API : ne JAMAIS les publier
 .streamlit/secrets.toml
+
+# La feuille de style, écrite au démarrage depuis theme.py (étape 45)
+static/fv-theme.css
+static/favicons/

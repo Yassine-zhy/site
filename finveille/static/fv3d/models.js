@@ -480,7 +480,9 @@ function skyline(data, pal, scene) {
     setHover(id) { hover = id == null ? null : everyone[id]; },
     labels() {
       const lit = current(), narrow = innerWidth <= 760;
-      return towers.filter((t) => !narrow || !lit || t === lit).map((t) => ({
+      // la seule entreprise choisie : les étiquettes voisines se chevauchaient ; les autres noms sont dans les pastilles
+      void narrow;
+      return towers.filter((t) => !lit || t === lit).map((t) => ({
         id: t.n, text: t === lit && t.c != null ? `${t.n}  ${signed(t.c)}` : t.n, tone: t === lit ? ((t.c ?? 0) >= 0 ? "up" : "down") : "",
         pos: new THREE.Vector3(t.x, t.h + 0.12, 0), opacity: !lit || t === lit ? 1 : 0.55 }));
     },

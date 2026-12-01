@@ -456,6 +456,8 @@ export function installVitrines() {
     }
     for (const el of document.querySelectorAll(".fv-obj[data-obj]")) {
       if (Number(el.dataset.fvLost || 0) > 3) continue;   // perdue trop souvent : elle reste cachée
+      // une maquette cachée par la page (en-tête sur téléphone, étape 45) : aucun contexte WebGL, aucun rendu
+      if (!el.getClientRects().length) { const gone = live.get(el); if (gone) { gone.dispose(); live.delete(el); } continue; }
       const sig = `${el.dataset.obj}|${el.dataset.objData || ""}`;
       const old = live.get(el);
       if (old && old.sig === sig) continue;
