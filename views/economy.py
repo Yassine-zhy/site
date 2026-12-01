@@ -71,7 +71,7 @@ def line_chart(series: dict[str, pd.Series], height: int = 260, step: bool = Fal
     long = frame.rename_axis("date").reset_index().melt("date", var_name="zone", value_name="valeur").dropna()
     color = alt.Color("zone:N", scale=alt.Scale(domain=list(series), range=[ZONE_COLORS[z] for z in series]),
                       legend=alt.Legend(title=None, orient="top"))
-    x = alt.X("date:T", title=None, axis=alt.Axis(format="%Y", grid=False, labelAngle=0, domainOpacity=0.4,
+    x = alt.X("date:T", title=None, axis=alt.Axis(format="%Y", grid=False, labelAngle=0, domainOpacity=0.4, labelOverlap="greedy", labelSeparation=10,
                                                   tickCount={"interval": "year", "step": 2}))
     y = alt.Y("valeur:Q", title=None, axis=alt.Axis(format=".1f", gridOpacity=0.18, domain=False, ticks=False))
     lines = alt.Chart(long).mark_line(strokeWidth=2, interpolate="step-after" if step else "linear").encode(
@@ -93,7 +93,7 @@ def line_chart(series: dict[str, pd.Series], height: int = 260, step: bool = Fal
         layers.insert(1, alt.Chart(goal).mark_text(align="left", dx=4, dy=-7, color=theme.chart_ink(), fontSize=11)
                       .encode(y="y:Q", text="label:N", x=alt.value(0)))
     return alt.layer(*layers).properties(height=height, background="transparent",
-                                         padding={"left": 5, "top": 5, "bottom": 5, "right": 150})
+                                         padding={"left": 5, "top": 22, "bottom": 5, "right": 12})
 
 
 def pick(*keys: str) -> dict[str, pd.Series]:

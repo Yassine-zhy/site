@@ -46,7 +46,7 @@ def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[
     ).add_params(hover)
     points = theme.hover_points(long, x, "base100:Q", color, hover)
     return (baseline + lines + labels + rule + points).properties(height=340, background="transparent",
-                                                                   padding={"left": 5, "top": 5, "bottom": 5, "right": 150})
+                                                                   padding={"left": 5, "top": 22, "bottom": 5, "right": 12})
 
 
 theme.page_header("Comparer", "Jusqu'à quatre entreprises côte à côte : performance, risque et valorisation.",

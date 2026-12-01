@@ -66,7 +66,7 @@ def performance_chart(data: pd.DataFrame, period: str) -> alt.LayerChart:
     baseline = alt.Chart(pd.DataFrame({"y": [100]})).mark_rule(color=theme.NEUTRAL, strokeWidth=1).encode(y="y:Q")
     points = theme.hover_points(long, x, "base100:Q", color, hover)
     return (baseline + lines + labels + rule + points).properties(
-        height=300, background="transparent", padding={"left": 5, "top": 5, "bottom": 5, "right": 190})
+        height=300, background="transparent", padding={"left": 5, "top": 22, "bottom": 5, "right": 12})
 
 
 flush_toast()

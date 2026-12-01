@@ -39,3 +39,12 @@ Chaque changement est mesuré (navigateur de test, iPhone 13, accueil) ou contr�
   devises, l'Afrique, les cryptomonnaies, la comparaison et le portefeuille se lisent sans faire glisser.
 - Les choix (vues de Marchés…) et les onglets (simulateurs…) passent à la ligne, l'onglet ouvert en pastille.
 - Mesuré sur sept pages : aucune zone ne déborde de côté.
+
+## Étape 47 — Des graphiques lisibles sur téléphone
+
+- Chaque graphique à plusieurs courbes réservait 150 px fixes à droite pour les étiquettes de fin de courbe : sur un
+  écran de 340 px, la courbe tenait dans une bande étroite. Les étiquettes sont maintenant dans le graphique,
+  alignées à droite au-dessus du bout de chaque courbe, détourées de la couleur du fond (`theme.end_labels`) ; la
+  marge à droite passe à 12 px (économie, comparer, portefeuille, simulateurs).
+- Les années de l'axe ne se chevauchent plus (`labelOverlap="greedy"`).
+- Les couleurs du texte et du fond des graphiques suivent la palette de l'étape 43, la police est Inter.
