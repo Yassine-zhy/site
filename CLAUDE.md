@@ -23,3 +23,12 @@ avec `down-skilling`) :
 - Les clés d'API vont seulement dans `finveille/.streamlit/secrets.toml` (ignoré par Git) ; ne jamais en committer.
 - La branche en ligne `finveille-app` se met à jour par `git subtree split --prefix finveille` puis une fusion
   (jamais de `push --force` : elle contient un commit de l'auteur).
+
+## Se repérer avec peu de jetons : la carte du code (graphify)
+
+- Avant de fouiller le code, lire `graphify-out/GRAPH_REPORT.md` : les familles de fichiers, les fonctions centrales,
+  les liens entre modules. Pour une question précise, `graphify query "…"` sur `graphify-out/graph.json`.
+- La carte ne couvre que le code (pas les guides, images, vidéos ni les bibliothèques minifiées). Elle se reconstruit
+  sans modèle ni jetons, en une minute : `pip install graphifyy`, puis depuis la racine
+  `mkdir -p graphify-out && pwd > graphify-out/.graphify_root && python tools/graph_build.py`.
+- Après de gros changements de code, la reconstruire et committer le nouveau `GRAPH_REPORT.md`.

@@ -10,4 +10,5 @@ public/assets/terrain-h.bin
 public/assets/terrain-c.bin
 
 # Résultats de la compétence graphify
-graphify-out/
+graphify-out/*
+!graphify-out/GRAPH_REPORT.md
