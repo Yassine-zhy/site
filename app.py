@@ -14,7 +14,7 @@ import streamlit as st
 import search
 import theme
 from core import alerts, capacity, storage
-from ui import (PageEnd, accounts_at_risk, current_user, get_secret, is_admin, load_quotes, load_symbol_quotes,
+from ui import (PageEnd, accounts_at_risk, count_visit, current_user, get_secret, is_admin, load_quotes, load_symbol_quotes,
                 local_mode, sync_cookie)
 from views import legal
 
@@ -116,6 +116,7 @@ pages = {
 if is_admin(current_user()):  # l'assistant de configuration n'est visible que par l'administrateur
     pages["Outils"].append(st.Page("views/setup.py", title="Configuration", icon=":material/admin_panel_settings:"))
 page = st.navigation(pages, position="top")
+count_visit(page.url_path)  # fréquentation anonyme (étape 48) : jour, appareil, page
 # La rubrique de la page ouverte, soulignée dans le menu du haut (theme.nav_active)
 theme.nav_active(next(i for i, entries in enumerate(pages.values())
                       if any(entry.url_path == page.url_path for entry in entries)))

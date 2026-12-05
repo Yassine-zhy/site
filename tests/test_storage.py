@@ -172,3 +172,13 @@ def test_une_connexion_coupee_par_le_serveur_est_remplacee(monkeypatch):
     for _ in range(3):
         with storage.connect() as conn:
             assert conn.execute("SELECT 1 AS ok").fetchone()["ok"] == 1
+
+
+def test_les_visites_sont_comptees_par_jour(db):
+    """Étape 48 : des compteurs anonymes (jour, sorte, libellé), sans rien qui identifie un visiteur."""
+    db.count_traffic("2026-12-05", "visit", "all")
+    db.count_traffic("2026-12-05", "visit", "all")
+    db.count_traffic("2026-12-05", "page", "markets")
+    db.count_traffic("2026-12-04", "visit", "all")
+    rows = {(r["day"], r["kind"], r["label"]): r["count"] for r in db.traffic_since("2026-12-05")}
+    assert rows == {("2026-12-05", "visit", "all"): 2, ("2026-12-05", "page", "markets"): 1}

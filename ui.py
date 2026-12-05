@@ -1161,3 +1161,30 @@ def article_card(
                                  placeholder="Pourquoi cet article t'intéresse, à quoi il te servira…")
                     st.button("Enregistrer", key=f"{key}_note_save", type="primary",
                               on_click=_save_note, args=(user, article.id, f"{key}_note"))
+
+
+# --- Fréquentation (étape 48) ------------------------------------------------------------------------------------
+BOTS = ("bot", "spider", "crawl", "slurp", "preview", "headless", "monitor", "curl", "python-requests")
+
+
+def count_visit(page_path: str) -> None:
+    """Compte la visite (une fois par session) et la page affichée, de façon anonyme : on ne garde que le jour, la
+    sorte d'appareil et le nom de la page. Les robots ne comptent pas. Une panne de la base n'empêche jamais la page
+    de s'afficher. Une ligne « visite » part aussi dans les journaux du serveur (Railway)."""
+    try:
+        agent = (st.context.headers.get("User-Agent") or "").lower()
+        if not agent or any(word in agent for word in BOTS):
+            return
+        day = datetime.now(timezone.utc).date().isoformat()
+        page = page_path or "accueil"
+        if not st.session_state.get("fv_counted"):
+            st.session_state.fv_counted = True
+            device = "mobile" if any(w in agent for w in ("mobi", "android", "iphone")) else "desktop"
+            storage.count_traffic(day, "visit", "all")
+            storage.count_traffic(day, "device", device)
+            print(f"visite : page={page} appareil={device}", flush=True)
+        if st.session_state.get("fv_last_page") != page:
+            st.session_state.fv_last_page = page
+            storage.count_traffic(day, "page", page)
+    except Exception:  # la mesure d'audience ne doit jamais casser le site
+        pass
