@@ -132,11 +132,21 @@ CREATE TABLE IF NOT EXISTS email_codes (
     expires_at TEXT NOT NULL,
     PRIMARY KEY (email, purpose)
 );
+
+-- Fréquentation (étape 48) : des compteurs anonymes par jour, sans cookie ni adresse IP ni identifiant.
+-- kind : « visit » (une session ouverte), « device » (mobile / desktop) ou « page » (une page affichée).
+CREATE TABLE IF NOT EXISTS traffic (
+    day   TEXT NOT NULL,
+    kind  TEXT NOT NULL,
+    label TEXT NOT NULL,
+    count INTEGER NOT NULL DEFAULT 0,
+    PRIMARY KEY (day, kind, label)
+);
 """
 
 FLAGS = ("is_favorite", "is_read", "is_hidden")
 PERSONAL_TABLES = ("article_status", "follows", "settings", "notes", "positions", "alerts")
-ALL_TABLES = (*PERSONAL_TABLES, "users", "summaries", "credentials", "sessions", "email_codes")
+ALL_TABLES = (*PERSONAL_TABLES, "users", "summaries", "credentials", "sessions", "email_codes", "traffic")
 
 
 AUTO_ID = {
@@ -681,3 +691,18 @@ def save_summary(article_id: str, summary: dict) -> None:
 def clear_summaries() -> None:
     with connect() as conn:
         conn.execute("DELETE FROM summaries")
+
+
+# --- Fréquentation (étape 48) : des compteurs anonymes, rien qui identifie un visiteur ------------------------------
+def count_traffic(day: str, kind: str, label: str) -> None:
+    """Ajoute 1 au compteur (jour, sorte, libellé)."""
+    with connect() as conn:
+        conn.execute("INSERT INTO traffic (day, kind, label, count) VALUES (?, ?, ?, 1) "
+                     "ON CONFLICT (day, kind, label) DO UPDATE SET count = traffic.count + 1", (day, kind, label[:80]))
+
+
+def traffic_since(day: str) -> list[dict]:
+    """Les compteurs depuis le jour donné (inclus) : [{day, kind, label, count}]."""
+    with connect() as conn:
+        rows = conn.execute("SELECT day, kind, label, count FROM traffic WHERE day >= ? ORDER BY day", (day,)).fetchall()
+    return [dict(row) for row in rows]

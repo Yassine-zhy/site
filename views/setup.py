@@ -39,6 +39,49 @@ if local_mode():
     st.warning("Le **mode local** est activé (`LOCAL_MODE = true`) : pas de comptes, une seule personne. Retire ce "
                "réglage pour un site en ligne.", icon=":material/person:")
 
+# --- Fréquentation (étape 48) : les compteurs anonymes de ui.count_visit ---------------------------------------------
+def traffic_section() -> None:
+    from datetime import date, timedelta
+
+    import pandas as pd
+
+    today = date.today()
+    rows = storage.traffic_since((today - timedelta(days=29)).isoformat())
+    visits = {r["day"]: r["count"] for r in rows if r["kind"] == "visit"}
+    week = sum(c for d, c in visits.items() if d >= (today - timedelta(days=6)).isoformat())
+    theme.section("Fréquentation", "visites des 30 derniers jours, sans cookie ni adresse IP")
+    if not visits:
+        st.info("Aucune visite comptée pour l'instant : le compteur démarre avec cette version du site.",
+                icon=":material/monitoring:")
+        return
+    devices = {}
+    for r in rows:
+        if r["kind"] == "device":
+            devices[r["label"]] = devices.get(r["label"], 0) + r["count"]
+    total = sum(visits.values())
+    mobile = round(100 * devices.get("mobile", 0) / max(1, sum(devices.values())))
+    cards = [("Aujourd'hui", visits.get(today.isoformat(), 0), "visites"), ("7 derniers jours", week, "visites"),
+             ("30 derniers jours", total, f"soit {total / 30:.0f} par jour en moyenne"),
+             ("Sur téléphone", f"{mobile} %", "des visites")]
+    st.html('<div class="fv-kpis">' + "".join(
+        f'<div class="fv-kpi"><div class="fv-kpi-label">{esc(a)}</div><div class="fv-kpi-value">{b}</div>'
+        f'<div class="fv-kpi-sub">{esc(c)}</div></div>' for a, b, c in cards) + "</div>")
+    days = pd.date_range(today - timedelta(days=29), today).strftime("%Y-%m-%d")
+    st.bar_chart(pd.DataFrame({"Visites": [visits.get(d, 0) for d in days]}, index=pd.to_datetime(days)), height=200)
+    pages = {}
+    for r in rows:
+        if r["kind"] == "page":
+            pages[r["label"]] = pages.get(r["label"], 0) + r["count"]
+    top = sorted(pages.items(), key=lambda kv: -kv[1])[:8]
+    st.html(theme.table(["Page", "Affichages"], "".join(f"<tr><td>{esc(p)}</td><td>{c}</td></tr>" for p, c in top)))
+    st.caption("Une visite = une ouverture du site dans un navigateur (les robots ne comptent pas). Une même personne "
+               "qui revient plus tard compte deux fois : sans cookie, on ne peut pas reconnaître un visiteur."
+               + ("" if storage.backend() == "postgres" else " Sans base de données en ligne, les chiffres repartent "
+                  "de zéro à chaque mise à jour du site."))
+
+
+traffic_section()
+
 theme.section("Les services", f"{sum(active for _, active, *_ in SERVICES)} sur {len(SERVICES)} actifs")
 cards = "".join(
     f'<div class="fv-kpi"><div class="fv-kpi-label">{esc(name)}</div>'
