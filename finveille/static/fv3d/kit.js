@@ -31,10 +31,11 @@ export function palette(dark) {
     violet: new THREE.Color(0x8e7ad9),
   } : {
     dark,
-    porcelain: new THREE.Color(0xf3f2ef),
-    relief: new THREE.Color(0xdcdcdf),
-    shade: new THREE.Color(0xa2a4a9),
-    plinth: new THREE.Color(0xcdcdd1),
+    // étape 49 : sur la page blanche, des matières gris bleuté plutôt que blanches (elles se fondaient dans le fond)
+    porcelain: new THREE.Color(0xc3cad6),
+    relief: new THREE.Color(0xa7b0bf),
+    shade: new THREE.Color(0x7a8494),
+    plinth: new THREE.Color(0xb3bac6),
     ink: new THREE.Color(0x1d1d1f),
     up: new THREE.Color(0x1f8a49), down: new THREE.Color(0xd23b33), brand: new THREE.Color(0x1f4ed8),
     violet: new THREE.Color(0x6b55c9),
@@ -132,8 +133,8 @@ export function outline(root, pal) {
 export function lights(scene, pal, { reach = 7, map = 1024, sun = [-6, 11, 7], shadow = true } = {}) {
   const phone = isPhone();
   if (phone) map = Math.min(map, 512);
-  const sky = new THREE.HemisphereLight(pal.dark ? 0x9aa3b5 : 0xf2f4f8, pal.dark ? 0x0b0b0d : 0xbdb8ae, pal.dark ? 0.55 : 0.9);
-  const key = new THREE.DirectionalLight(0xfff4e6, pal.dark ? 1.6 : 2.4);
+  const sky = new THREE.HemisphereLight(pal.dark ? 0x9aa3b5 : 0xf2f4f8, pal.dark ? 0x0b0b0d : 0xbdb8ae, pal.dark ? 0.55 : 0.55);
+  const key = new THREE.DirectionalLight(0xfff4e6, pal.dark ? 1.6 : 1.7);
   key.position.set(...sun);
   key.castShadow = shadow;
   key.shadow.mapSize.set(map, map);
@@ -379,7 +380,7 @@ export function lightTube(curve, color, radius = 0.01, segments = 96) {
 // Le métal vernis des pièces et des pièces de précision (pieds, anneaux, axes) : bleu nuit en thème sombre, argent
 // bleuté en thème clair (un métal sombre ferait une tache sur la page claire).
 export function metal(pal, o = {}) {
-  const m = new THREE.MeshPhysicalMaterial({ color: o.color ?? (pal.dark ? 0x7a7d84 : 0xc9ccd1), metalness: 0.9,
+  const m = new THREE.MeshPhysicalMaterial({ color: o.color ?? (pal.dark ? 0x7a7d84 : 0x8f96a2), metalness: pal.dark ? 0.9 : 0.65,
     roughness: o.rough ?? 0.28, clearcoat: 1, clearcoatRoughness: 0.12, emissive: o.emissive ?? 0x000000,
     emissiveMap: o.emissiveMap ?? null, emissiveIntensity: o.glow ?? 1, bumpMap: o.bump ?? null, bumpScale: o.bumpScale ?? 1 });
   m.userData.role = "glass";
