@@ -23,7 +23,7 @@ SITE = os.environ.get("SITE_URL", "https://finveille.com").rstrip("/")
 TITLE = "FinVeille"
 SHARE_TITLE = "FinVeille · Toute la finance qui compte, en un seul site"
 DESCRIPTION = ("L'actualité de plus de 40 sources internationales, les marchés mondiaux, l'économie, la crypto et un "
-               "assistant IA qui cite ses sources. Gratuit, sans publicité.")
+               "assistant IA qui cite ses sources. Gratuit, sans publicité. Créé par Yassine Zouhair.")
 MARK = 'property="og:title"'  # présent : la page est déjà réécrite
 AUTHOR = "Yassine Zouhair"
 CONTACT = "contact.finveille@gmail.com"
@@ -78,13 +78,17 @@ def structured_data(site: str = SITE) -> str:
     import json
 
     person = {"@type": "Person", "name": AUTHOR, "url": f"{site}/about", "email": f"mailto:{CONTACT}",
-              "jobTitle": "Étudiant, créateur de FinVeille"}
+              "jobTitle": "Créateur de FinVeille"}
     if AUTHOR_LINKS:
         person["sameAs"] = AUTHOR_LINKS
     data = {"@context": "https://schema.org", "@graph": [
         {"@type": "WebSite", "@id": f"{site}/#site", "name": TITLE, "url": f"{site}/", "inLanguage": "fr",
-         "description": DESCRIPTION, "author": {"@id": f"{site}/#auteur"}, "creator": {"@id": f"{site}/#auteur"}},
-        {**person, "@id": f"{site}/#auteur"},
+         "description": DESCRIPTION, **{role: {"@id": f"{site}/#auteur"} for role in ("author", "creator", "publisher", "copyrightHolder")},
+         "copyrightYear": 2026},
+        # FinVeille comme projet : fondé par son auteur
+        {"@type": "Organization", "@id": f"{site}/#finveille", "name": TITLE, "url": f"{site}/",
+         "logo": f"{site}/app/static/favicon.png", "email": CONTACT, "founder": {"@id": f"{site}/#auteur"}},
+        {**person, "@id": f"{site}/#auteur", "description": f"Créateur et fondateur de FinVeille ({site})."},
     ]}
     # « </ » fermerait la balise script : on l'écrit autrement
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
