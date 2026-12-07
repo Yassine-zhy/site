@@ -28,6 +28,12 @@ def no_favicon_network(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_public_pages_dir(monkeypatch):
+    """Les pages publiques s'écrivent dans le dossier static/ du paquet streamlit : jamais pendant les tests."""
+    monkeypatch.setattr("public_pages.OUT_DIR", None)
+
+
+@pytest.fixture(autouse=True)
 def fresh_articles(monkeypatch):
     """Les dépêches gardées en mémoire (ui.ARTICLES) repartent de zéro à chaque test, sans fil d'arrière-plan."""
     import ui

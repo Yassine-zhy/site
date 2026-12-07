@@ -150,11 +150,20 @@ CREATE TABLE IF NOT EXISTS closes (
     close  REAL NOT NULL,
     PRIMARY KEY (symbol, day)
 );
+
+-- Pages publiques statiques (résumés du jour) : le disque du conteneur est effacé à chaque déploiement,
+-- on les garde donc ici
+CREATE TABLE IF NOT EXISTS public_pages (
+    path TEXT PRIMARY KEY,
+    day  TEXT NOT NULL,
+    html TEXT NOT NULL
+);
 """
 
 FLAGS = ("is_favorite", "is_read", "is_hidden")
 PERSONAL_TABLES = ("article_status", "follows", "settings", "notes", "positions", "alerts")
-ALL_TABLES = (*PERSONAL_TABLES, "users", "summaries", "credentials", "sessions", "email_codes", "traffic", "closes")
+ALL_TABLES = (*PERSONAL_TABLES, "users", "summaries", "credentials", "sessions", "email_codes", "traffic", "closes",
+              "public_pages")
 
 
 AUTO_ID = {
@@ -737,3 +746,21 @@ def closes(symbol: str) -> list[tuple[str, float]]:
     with connect() as conn:
         rows = conn.execute("SELECT day, close FROM closes WHERE symbol = ? ORDER BY day", (symbol,)).fetchall()
     return [(row["day"], row["close"]) for row in rows]
+
+
+# --- Pages publiques statiques ---------------------------------------------------------------------------------------
+def save_public_page(path: str, day: str, html: str) -> None:
+    """Enregistre (ou remplace) le html d'une page publique, pour la réécrire après un déploiement."""
+    with connect() as conn:
+        conn.execute("INSERT INTO public_pages (path, day, html) VALUES (?, ?, ?) "
+                     "ON CONFLICT (path) DO UPDATE SET day = excluded.day, html = excluded.html", (path, day, html))
+
+
+def public_pages(prefix: str) -> list[tuple[str, str, str]]:
+    """Les pages publiques dont le chemin commence par `prefix` : [(chemin, jour, html)], du jour le plus ancien au plus
+    récent."""
+    pattern = prefix.replace("!", "!!").replace("%", "!%").replace("_", "!_") + "%"
+    with connect() as conn:
+        rows = conn.execute("SELECT path, day, html FROM public_pages WHERE path LIKE ? ESCAPE '!' ORDER BY day, path",
+                            (pattern,)).fetchall()
+    return [(row["path"], row["day"], row["html"]) for row in rows]
