@@ -143,7 +143,7 @@ CREATE TABLE IF NOT EXISTS traffic (
     PRIMARY KEY (day, kind, label)
 );
 
--- Clôtures quotidiennes des bourses qui ne publient que la dernière séance (Lagos, BRVM, Nairobi ; étape 50)
+-- Clôtures quotidiennes des bourses qui ne publient que la dernière séance (Lagos, BRVM, Nairobi, étape 50)
 CREATE TABLE IF NOT EXISTS closes (
     symbol TEXT NOT NULL,
     day    TEXT NOT NULL,
@@ -198,9 +198,16 @@ class _PostgresConnection:
         return self._conn.execute(sql.replace("?", "%s"), params)
 
     def executescript(self, script: str) -> None:
-        for statement in script.split(";"):
-            if statement.strip():
-                self._conn.execute(statement)
+        for statement in split_statements(script):
+            self._conn.execute(statement)
+
+
+def split_statements(script: str) -> list[str]:
+    """Les instructions d'un script SQL, une par « ; ». Les commentaires (« -- … ») sont retirés d'abord : un « ; »
+    écrit dans un commentaire coupait une instruction en deux, et toute la base PostgreSQL refusait de démarrer
+    (étape 50)."""
+    code = "\n".join(line.split("--", 1)[0] for line in script.splitlines())
+    return [statement.strip() for statement in code.split(";") if statement.strip()]
 
 
 def _postgres_pool():
