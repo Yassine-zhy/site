@@ -25,6 +25,29 @@ SHARE_TITLE = "FinVeille · Toute la finance qui compte, en un seul site"
 DESCRIPTION = ("L'actualité de plus de 40 sources internationales, les marchés mondiaux, l'économie, la crypto et un "
                "assistant IA qui cite ses sources. Gratuit, sans publicité.")
 MARK = 'property="og:title"'  # présent : la page est déjà réécrite
+AUTHOR = "Yassine Zouhair"
+CONTACT = "contact.finveille@gmail.com"
+# Les profils de l'auteur (LinkedIn, GitHub…), séparés par des virgules : relient le site à lui dans les moteurs
+AUTHOR_LINKS = [u.strip() for u in os.environ.get("AUTHOR_LINKS", "").split(",") if u.strip().startswith("https://")]
+# Les pages publiques (étape 51) : (adresse, nom, ce qu'on y trouve) ; elles forment le plan du site et le texte lu par
+# les moteurs de recherche avant que l'application ne démarre
+PAGES = [
+    ("", "Le fil", "l'actualité financière de plus de 40 sources, triée et dédoublonnée, avec les entreprises du jour"),
+    ("brief", "Le brief du jour", "l'essentiel de la journée, rédigé à partir du fil"),
+    ("markets", "Marchés", "indices, places de Paris, Toronto, New York, devises, matières premières"),
+    ("markets?view=afrique", "Bourses africaines", "Johannesburg, Le Caire, Lagos, la BRVM (Abidjan, Dakar) et Nairobi"),
+    ("economy", "Économie", "inflation, taux directeurs, chômage et croissance (BCE, Réserve fédérale)"),
+    ("crypto", "Crypto", "les 20 premières cryptomonnaies en euros"),
+    ("compare", "Comparer", "jusqu'à quatre entreprises côte à côte"),
+    ("assistant", "Assistant IA", "des questions en français, des réponses qui citent leurs sources"),
+    ("stats", "Le fil en chiffres", "ce que raconte l'actualité des dernières 24 heures"),
+    ("simulators", "Simulateurs", "épargne, investissement programmé, crédit immobilier, inflation"),
+    ("glossary", "Glossaire", "les termes de la finance et de l'économie, expliqués"),
+    ("quiz", "Quiz", "tester son vocabulaire de la finance"),
+    ("about", "À propos", f"le projet et son auteur, {AUTHOR}"),
+    ("mentions-legales", "Mentions légales", ""), ("confidentialite", "Confidentialité", ""),
+    ("cookies", "Cookies", ""), ("conditions", "Conditions d'utilisation", ""),
+]
 
 
 def head_tags(site: str = SITE) -> str:
@@ -42,9 +65,63 @@ def head_tags(site: str = SITE) -> str:
         ("property", "og:image:alt", "FinVeille : la veille financière mondiale, triée et expliquée"),
         ("name", "twitter:card", "summary_large_image"),
     ]
+    tags += [("name", "author", AUTHOR), ("name", "robots", "index, follow"), ("property", "og:url", f"{site}/")]
     lines = [f'<meta {kind}="{key}" content="{escape(value)}" />' for kind, key, value in tags]
     lines.append('<link rel="apple-touch-icon" href="./app/static/favicon.png" />')
+    lines.append(f'<link rel="canonical" href="{escape(site)}/" />')
+    lines.append(f'<script type="application/ld+json">{structured_data(site)}</script>')
     return "\n    ".join(lines)
+
+
+def structured_data(site: str = SITE) -> str:
+    """La fiche d'identité lue par les moteurs (schema.org) : le site, son auteur et comment le joindre (étape 51)."""
+    import json
+
+    person = {"@type": "Person", "name": AUTHOR, "url": f"{site}/about", "email": f"mailto:{CONTACT}",
+              "jobTitle": "Étudiant, créateur de FinVeille"}
+    if AUTHOR_LINKS:
+        person["sameAs"] = AUTHOR_LINKS
+    data = {"@context": "https://schema.org", "@graph": [
+        {"@type": "WebSite", "@id": f"{site}/#site", "name": TITLE, "url": f"{site}/", "inLanguage": "fr",
+         "description": DESCRIPTION, "author": {"@id": f"{site}/#auteur"}, "creator": {"@id": f"{site}/#auteur"}},
+        {**person, "@id": f"{site}/#auteur"},
+    ]}
+    # « </ » fermerait la balise script : on l'écrit autrement
+    return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
+
+
+def crawler_text(site: str = SITE) -> str:
+    """Le contenu de la page tant que l'application n'a pas démarré : ce que voit un moteur de recherche ou un aperçu
+    de lien, qui ne lancent pas l'application. Il s'efface dès que les premiers éléments de l'application s'affichent."""
+    items = "".join(f'<li><a href="{escape(site)}/{escape(path)}">{escape(name)}</a>{f" : {escape(what)}" if what else ""}</li>'
+                    for path, name, what in PAGES if what)
+    legal = " · ".join(f'<a href="{escape(site)}/{escape(path)}">{escape(name)}</a>' for path, name, what in PAGES if not what)
+    return (
+        '<style>#fv-seo{max-width:760px;margin:0 auto;padding:48px 20px;font:16px/1.6 system-ui,sans-serif;color:#1d1d1f}'
+        '#fv-seo h1{font-size:34px;margin:0 0 8px}#fv-seo a{color:#1f4ed8}'
+        'body:has([data-testid="stMainBlockContainer"] [data-testid="stElementContainer"]) #fv-seo{display:none}'
+        '@media (prefers-color-scheme:dark){#fv-seo{color:#f5f5f7}#fv-seo a{color:#6f95ff}}</style>'
+        '<main id="fv-seo"><h1>FinVeille</h1>'
+        f'<p>{escape(DESCRIPTION)}</p>'
+        '<p>La veille économique, financière et des marchés mondiaux, en français : actualité, marchés, bourses '
+        'africaines, économie, cryptomonnaies, simulateurs et un assistant qui cite ses sources.</p>'
+        f'<h2>Les rubriques</h2><ul>{items}</ul>'
+        f'<h2>Qui fait FinVeille ?</h2><p>FinVeille est un projet étudiant créé par <a href="{escape(site)}/about">'
+        f'{escape(AUTHOR)}</a>. Contact : <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>'
+        f'<p>{legal}</p></main>'
+    )
+
+
+def sitemap(site: str = SITE) -> str:
+    """Le plan du site pour les moteurs de recherche (sitemap.xml)."""
+    urls = "".join(f"<url><loc>{escape(site)}/{escape(path)}</loc></url>" for path, _, _ in PAGES)
+    return f'<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">{urls}</urlset>\n'
+
+
+def robots(site: str = SITE) -> str:
+    """robots.txt : tout le site est ouvert aux moteurs, sauf les pages personnelles et techniques."""
+    return ("User-agent: *\nAllow: /\nDisallow: /setup\nDisallow: /account\nDisallow: /settings\n"
+            f"Disallow: /_stcore/\n\nSitemap: {site}/sitemap.xml\n")
 
 
 def brand(page: str, site: str = SITE) -> str:
@@ -57,6 +134,11 @@ def brand(page: str, site: str = SITE) -> str:
                           flags=re.S)
     if not found:
         raise SystemExit("deploy/brand_index.py : pas de <title> dans la page de départ de Streamlit")
+    # étape 51 : un vrai contenu en français pour les moteurs, avant l'application (et à la place du message de
+    # Streamlit pour les navigateurs sans JavaScript)
+    page = re.sub(r"<noscript>.*?</noscript>", "<noscript><p>FinVeille a besoin de JavaScript pour afficher ses pages "
+                  "interactives.</p></noscript>", page, count=1, flags=re.S)
+    page = re.sub(r"(<body[^>]*>)", lambda m: m.group(1) + crawler_text(site), page, count=1)
     return page
 
 
@@ -67,6 +149,9 @@ def main() -> None:
     index = static / "index.html"
     index.write_text(brand(index.read_text(encoding="utf-8")), encoding="utf-8")
     shutil.copyfile(ROOT / "static" / "favicon.png", static / "favicon.png")  # l'icône avant le démarrage de l'appli
+    # robots.txt et sitemap.xml à la racine du site : Streamlit sert son dossier static/ à l'adresse /
+    (static / "robots.txt").write_text(robots(), encoding="utf-8")
+    (static / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
     print(f"Page de départ réécrite : {index}")
 
 
