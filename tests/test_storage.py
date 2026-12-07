@@ -182,3 +182,15 @@ def test_les_visites_sont_comptees_par_jour(db):
     db.count_traffic("2026-12-04", "visit", "all")
     rows = {(r["day"], r["kind"], r["label"]): r["count"] for r in db.traffic_since("2026-12-05")}
     assert rows == {("2026-12-05", "visit", "all"): 2, ("2026-12-05", "page", "markets"): 1}
+
+
+def test_le_schema_se_decoupe_proprement_pour_postgresql():
+    """PostgreSQL reçoit le schéma instruction par instruction : chacune doit être un CREATE complet (un « ; » dans un
+    commentaire avait fait planter le site en ligne, étape 50)."""
+    from core import storage
+
+    statements = storage.split_statements(storage.SCHEMA.format(auto_id=storage.AUTO_ID["postgres"]))
+    assert statements and all(s.upper().startswith("CREATE") for s in statements), statements
+    tables = [s for s in statements if s.upper().startswith("CREATE TABLE")]
+    assert all(s.count("(") == s.count(")") for s in tables)
+    assert any("traffic" in s for s in tables) and any("closes" in s for s in tables)
