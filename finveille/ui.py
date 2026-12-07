@@ -760,6 +760,10 @@ def _africa():
 
     indices, stocks = africa.fetch_africa(fetch=fetch_quotes)
     _not_empty(indices + stocks)
+    try:  # étape 50 : la clôture du jour des bourses sans historique, pour construire leur courbe jour après jour
+        storage.save_closes([(q.symbol, str(q.history.index[-1].date()), q.last) for q in indices + stocks if ":" in q.symbol])
+    except Exception:  # la base indisponible ne doit pas priver la page de ses cours
+        pass
     return indices, stocks
 
 

@@ -14,6 +14,12 @@ from core.config import COMPANIES
 from ui import api_keys, current_user, end_page, load_articles, load_history
 
 st.html(sheet.STYLE)
+_raw = st.query_params.get("s") or ""
+if ":" in str(_raw):  # une valeur de Lagos, de la BRVM ou de Nairobi : sa fiche africaine (étape 50)
+    import africa_sheet
+
+    africa_sheet.show(str(_raw))
+    end_page()
 symbol = company.normalize_symbol(st.query_params.get("s"))
 user = current_user()
 

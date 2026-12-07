@@ -24,3 +24,11 @@ Sur la page blanche, les maquettes se fondaient dans le fond (surtout l'économi
   sature plus en blanc ;
 - les courbes des taux de l'économie sont des rubans bleus, du plus récent (bleu franc) au plus ancien (pâle).
 Le thème sombre ne change pas.
+
+## Étape 50 — Une fiche pour les valeurs de Lagos, de la BRVM et de Nairobi
+
+Avant, leurs tuiles et leurs lignes renvoyaient vers la vue Afrique elle-même : la page se rechargeait et remontait en
+haut. Elles ont maintenant leur fiche, `fiche?s=BRVM:SNTS` (`africa_sheet.py`) : dernier cours, variation, date de la
+séance, les valeurs de la bourse (pour un indice) ou les autres valeurs du pays, le lien vers la bourse. Ces bourses ne
+publient que la dernière séance : à chaque téléchargement, le site enregistre la clôture du jour (table `closes`), et la
+courbe apparaît sur la fiche dès trois séances.

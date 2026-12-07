@@ -2398,7 +2398,7 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
             f'<span class="fv-film-role">{esc(role)}</span><span class="fv-film-name">{esc(tower)}</span>'
             f'<span class="fv-film-facts">{", ".join(facts)}</span></span><span class="fv-film-figs"><b>{price(quote.last)}</b>'
             f'<span class="fv-film-chg is-{tone}">{esc(signed(quote.change))}</span></span>'
-            f'<span class="fv-film-go">{"Voir la fiche" if ":" not in quote.symbol else "Voir sa bourse"}</span></a>')
+            f'<span class="fv-film-go">Voir la fiche</span></a>')
         spark = sparkline_uri(quote.history.tail(22).tolist(), direction(month(quote)), 64, 22) if len(quote.history) > 21 else ""
         chips.append(
             f'<li><button type="button" data-scene="{i}"{" class=is-active" if i == 0 else ""} '
@@ -2865,8 +2865,8 @@ def fiche_url(symbol: str) -> str:
     """Le lien vers la fiche d'une valeur, par son symbole Yahoo Finance (« MC.PA », « ^FCHI », « EURUSD=X »…)."""
     if symbol in CRYPTO_IDS:
         return coin_url(CRYPTO_IDS[symbol])
-    if ":" in symbol:  # une valeur de Lagos, de la BRVM ou de Nairobi (core/africa.py) : pas de fiche Yahoo, la vue Afrique
-        return "markets?view=afrique"
+    if ":" in symbol:  # une valeur de Lagos, de la BRVM ou de Nairobi (core/africa.py) : sa fiche africaine (étape 50)
+        return f"fiche?s={url_quote(symbol, safe=':')}"
     return f"fiche?s={url_quote(symbol, safe='')}"
 
 
