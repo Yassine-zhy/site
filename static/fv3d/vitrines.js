@@ -149,7 +149,7 @@ class Vitrine {
   build(dark) {   // la scène, aux couleurs du thème
     this.scene = new THREE.Scene();
     this.scene.environment = this.lens.env;
-    this.scene.environmentIntensity = dark ? 0.9 : 0.8;
+    this.scene.environmentIntensity = dark ? 0.9 : 0.42;   // étape 49 : en clair, moins de reflets (le gris sortait blanc)
     this.pal = palette(dark);
     this.model = (MODELS[this.kind] || MODELS.paper)(this.data, this.pal, this.scene);
     if (!this.model.noOutline) outline(this.model.root, this.pal);   // les arêtes de lumière (pas sur la maquette d'architecte)
