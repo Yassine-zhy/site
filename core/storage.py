@@ -142,11 +142,19 @@ CREATE TABLE IF NOT EXISTS traffic (
     count INTEGER NOT NULL DEFAULT 0,
     PRIMARY KEY (day, kind, label)
 );
+
+-- Clôtures quotidiennes des bourses qui ne publient que la dernière séance (Lagos, BRVM, Nairobi ; étape 50)
+CREATE TABLE IF NOT EXISTS closes (
+    symbol TEXT NOT NULL,
+    day    TEXT NOT NULL,
+    close  REAL NOT NULL,
+    PRIMARY KEY (symbol, day)
+);
 """
 
 FLAGS = ("is_favorite", "is_read", "is_hidden")
 PERSONAL_TABLES = ("article_status", "follows", "settings", "notes", "positions", "alerts")
-ALL_TABLES = (*PERSONAL_TABLES, "users", "summaries", "credentials", "sessions", "email_codes", "traffic")
+ALL_TABLES = (*PERSONAL_TABLES, "users", "summaries", "credentials", "sessions", "email_codes", "traffic", "closes")
 
 
 AUTO_ID = {
@@ -706,3 +714,19 @@ def traffic_since(day: str) -> list[dict]:
     with connect() as conn:
         rows = conn.execute("SELECT day, kind, label, count FROM traffic WHERE day >= ? ORDER BY day", (day,)).fetchall()
     return [dict(row) for row in rows]
+
+
+# --- Clôtures quotidiennes (étape 50) ------------------------------------------------------------------------------
+def save_closes(rows: list[tuple[str, str, float]]) -> None:
+    """Enregistre (symbole, jour, clôture) ; un jour déjà connu est mis à jour."""
+    with connect() as conn:
+        for symbol, day, close in rows:
+            conn.execute("INSERT INTO closes (symbol, day, close) VALUES (?, ?, ?) "
+                         "ON CONFLICT (symbol, day) DO UPDATE SET close = excluded.close", (symbol[:40], day, float(close)))
+
+
+def closes(symbol: str) -> list[tuple[str, float]]:
+    """Les clôtures enregistrées d'un symbole, de la plus ancienne à la plus récente : [(jour, clôture)]."""
+    with connect() as conn:
+        rows = conn.execute("SELECT day, close FROM closes WHERE symbol = ? ORDER BY day", (symbol,)).fetchall()
+    return [(row["day"], row["close"]) for row in rows]
