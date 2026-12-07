@@ -1,0 +1,147 @@
+<title>Architecture de FinVeille</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work : un plan technique montré à l'auteur du site
+   IDEA un plan de réseau de transport : chaque couche est une ligne, chaque fichier une station, les dépendances des correspondances
+   PICTURE le schéma en couches lui-même, cliquable : une station allume ce qu'elle utilise et ce qui l'utilise
+   COLOUR fond vert profond pour l'en-tête, blanc dessous, lime pâle pour l'actif, corail pour les sources externes
+   TYPE Inter Tight 700 + Inter
+   LAYOUT titre et chiffres en haut, schéma pleine largeur dessous ; téléphone : couches empilées, fiche de la station sous le schéma */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0f1513);--ink:light-dark(#10201c,#e8efe9);--mute:light-dark(#55665f,#9aaba3);--line:light-dark(#d9e2dd,#26332e);--green:#00463c;--lime:#e6f5c8;--coral:#ff6f59;--chip:light-dark(#f3f7f4,#17211d)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+.band{padding-block:clamp(24px,4vw,48px);padding-left:max(5vw,16px,env(safe-area-inset-left,0px));padding-right:max(5vw,16px,env(safe-area-inset-right,0px))}
+.wrap{max-width:1240px;margin:0 auto}
+header{background:var(--green);color:#fff;margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 2.2rem)}
+h1{font:700 clamp(30px,4.4vw,48px)/1.05 "Inter Tight",Inter,sans-serif;letter-spacing:-.02em;margin:0 0 .5rem}
+header p{margin:0;max-width:62ch;color:var(--lime)}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(8.5em,1fr));gap:12px 24px;margin-top:1.6rem;border-top:1px solid rgba(255,255,255,.25);padding-top:1rem}
+.figs b{display:block;font:700 30px/1 "Inter Tight",sans-serif;white-space:nowrap}
+.figs span{font-size:13px;color:#cfe6d9}
+.map{display:grid;gap:10px}
+.layer{display:grid;grid-template-columns:13rem minmax(0,1fr);gap:16px;align-items:start;padding:14px 0;border-bottom:1px solid var(--line)}
+.layer:last-child{border-bottom:0}
+.lname{font:600 15px/1.3 "Inter Tight",sans-serif}
+.lname small{display:block;font:400 13px/1.4 Inter,sans-serif;color:var(--mute);margin-top:4px}
+.groups{display:grid;gap:10px}
+.group{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.group i{font-style:normal;font-size:13px;color:var(--mute);width:100%}
+.chip{font:500 14px/1 Inter,sans-serif;padding:9px 11px;border-radius:999px;border:1px solid var(--line);background:var(--chip);color:var(--ink);cursor:pointer;white-space:nowrap}
+.chip:hover{border-color:var(--green)}
+.chip:focus-visible{outline:2px solid var(--green);outline-offset:2px}
+.chip.ext{border-color:color-mix(in srgb,var(--coral) 55%,transparent)}
+.chip.sel{background:var(--green);border-color:var(--green);color:#fff}
+.chip.uses{background:var(--lime);border-color:#9cc56a;color:#10201c}
+.chip.used{background:light-dark(#fff0ec,#3a1d17);border-color:var(--coral);color:var(--ink)}
+.map.focus .chip:not(.sel):not(.uses):not(.used){opacity:.35}
+.flow{display:flex;justify-content:center;color:var(--mute);font-size:13px;gap:8px;align-items:center}
+.flow:before,.flow:after{content:"";height:1px;flex:1;background:var(--line)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;font-size:13px;color:var(--mute);margin:0 0 14px}
+.legend span:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;margin-right:6px;vertical-align:-1px;background:var(--k)}
+.panel{border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin-top:18px;background:var(--chip)}
+.panel h2{font:700 22px/1.2 "Inter Tight",sans-serif;margin:0 0 4px}
+.panel code{font-size:13px;color:var(--mute);overflow-wrap:anywhere}
+.panel .cols{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:10px}
+.panel h3{font:600 13px/1 Inter,sans-serif;color:var(--mute);margin:0 0 6px}
+.panel ul{margin:0;padding-left:18px;font-size:14px}
+.notes{display:grid;grid-template-columns:repeat(auto-fit,minmax(16rem,1fr));gap:20px}
+.notes h2{font:700 20px/1.2 "Inter Tight",sans-serif;margin:0 0 6px}
+.notes p{margin:0;font-size:15px;color:var(--mute)}
+@media(max-width:700px){.layer{grid-template-columns:1fr;gap:8px}.panel .cols{grid-template-columns:1fr}}
+</style>
+
+<header class="band"><div class="wrap">
+  <h1>Comment FinVeille est construit</h1>
+  <p>Le chemin d'une visite : le navigateur demande une page, la page s'appuie sur une couche commune, qui va chercher les données dans le cœur, qui interroge les sources du monde entier.</p>
+  <div class="figs" id="figs"></div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="legend">
+    <span style="--k:#00463c">la station choisie</span>
+    <span style="--k:#c9e79a">ce qu'elle utilise</span>
+    <span style="--k:#ff6f59">ce qui l'utilise</span>
+  </div>
+  <div class="map" id="map"></div>
+  <div class="panel" id="panel" aria-live="polite"></div>
+</div></main>
+
+<section class="band" style="border-top:1px solid var(--line)"><div class="wrap notes">
+  <div><h2>Une seule porte d'entrée</h2><p><b>app.py</b> ouvre chaque visite : il prépare la base, compte la visite, choisit la page et pose le menu.</p></div>
+  <div><h2>Deux fichiers au centre</h2><p><b>ui.py</b> fournit les données (avec un cache pour ne pas réinterroger les sources à chaque clic) et <b>theme.py</b> le style et les petits blocs d'affichage. Presque toutes les pages passent par eux.</p></div>
+  <div><h2>Le cœur ne dépend de rien</h2><p>Les fichiers de <b>core/</b> ne savent rien de l'affichage : ils se testent seuls (plus de 570 tests) et se réutilisent partout.</p></div>
+  <div><h2>La 3D tourne chez le visiteur</h2><p>Les maquettes sont dessinées par le navigateur (<b>static/fv3d/</b>, Three.js) ; le serveur n'envoie que les données à montrer.</p></div>
+</div></section>
+
+<script>
+{
+const L=[
+ {id:"web",name:"Le visiteur",sub:"navigateur, téléphone ou ordinateur",groups:[["",["navigateur"]]]},
+ {id:"entry",name:"La porte d'entrée",sub:"une seule pour tout le site",groups:[["",["app.py"]]]},
+ {id:"pages",name:"Les pages",sub:"views/, une par écran",groups:[
+  ["Actualité",["feed","brief","stats","assistant"]],
+  ["Marchés",["markets","quote","economy","crypto","coin","compare"]],
+  ["Mon espace",["following","favorites","portfolio","alerts","account","settings"]],
+  ["Outils",["simulators","quiz","glossary","about","legal","setup"]]]},
+ {id:"shared",name:"La couche commune",sub:"données, style, blocs partagés",groups:[
+  ["Au centre",["ui.py","theme.py"]],["Blocs partagés",["sheet.py","search.py","coins.py","scene3d.py","art.py"]]]},
+ {id:"core",name:"Le cœur",sub:"core/, la logique sans affichage",groups:[
+  ["Actualité",["sources","aggregator","classifier","filters","analytics","summarizer","brief*","images","assistant*"]],
+  ["Marchés",["market","africa","company","metrics","portfolio*","crypto","macro","simulators*"]],
+  ["Comptes et site",["storage","accounts","alerts*","notify","capacity","config","models","glossary*","quiz*","legal*"]]]},
+ {id:"browser",name:"Dans le navigateur",sub:"static/, ce qui s'exécute chez le visiteur",groups:[["3D et mouvement",["engine.js","vitrines.js","models.js","kit.js","atelier.js","motion.js","fv-theme.css"]]]},
+ {id:"ext",name:"Les sources",sub:"services extérieurs interrogés par le serveur",groups:[
+  ["Cours",["Yahoo Finance","Bourse de Lagos","BRVM","Bourse de Nairobi","CoinGecko"]],
+  ["Actualité et IA",["Flux RSS","Gemini / Groq"]],["Économie",["BCE / FRED"]],["Stockage et envoi",["PostgreSQL","E-mail (SMTP)"]]]}
+];
+const ROLE={"navigateur":"Le visiteur ouvre une adresse du site.","app.py":"Ouvre chaque visite : base, compteur, menu, page.",
+ "feed":"L'accueil : les entreprises du jour, les titres, le fil des dépêches.","brief":"Le brief du jour, rédigé à partir du fil.","stats":"Le fil en chiffres.","assistant":"Les questions en français à l'assistant.",
+ "markets":"Les marchés du monde, chaque place, l'Afrique, les devises.","quote":"La fiche complète d'une valeur.","economy":"Inflation, taux, chômage, PIB.","crypto":"Les 20 premières cryptomonnaies.","coin":"La fiche d'une cryptomonnaie.","compare":"Comparer jusqu'à quatre entreprises.",
+ "following":"Les entreprises et thèmes suivis.","favorites":"Les articles gardés.","portfolio":"Le portefeuille virtuel.","alerts":"Les alertes de cours.","account":"Le compte et ses données.","settings":"Les réglages.",
+ "simulators":"Épargne, crédit, inflation.","quiz":"Le quiz de vocabulaire.","glossary":"Le glossaire.","about":"Le projet.","legal":"Mentions, confidentialité, cookies.","setup":"Configuration et fréquentation (administrateur).",
+ "ui.py":"Les données de toutes les pages, avec leur cache, les comptes et l'affichage d'un article.","theme.py":"La feuille de style et les petits blocs (tuiles, tableaux, film du jour).",
+ "sheet.py":"La fiche d'une entreprise, partagée par plusieurs pages.","search.py":"La recherche globale.","coins.py":"Les blocs des cryptomonnaies.","scene3d.py":"Prépare les données des maquettes 3D.","art.py":"Les illustrations de secours sans 3D.",
+ "sources":"La liste des flux d'actualité.","aggregator":"Télécharge et rassemble les dépêches.","classifier":"Range chaque dépêche par rubrique.","filters":"La recherche dans le fil.","analytics":"Tendances, sentiment, la une.","summarizer":"Les résumés par l'IA.","brief*":"Écrit le brief du jour.","images":"Trouve la photo d'un article.","assistant*":"Répond aux questions à partir des dépêches.",
+ "market":"Les cours des marchés et des places.","africa":"Les bourses africaines.","company":"Les chiffres d'une entreprise.","metrics":"Rendement, volatilité, risque.","portfolio*":"Les calculs du portefeuille.","crypto":"Les cours des cryptomonnaies.","macro":"Les statistiques de la BCE et de la Fed.","simulators*":"Les formules des simulateurs.",
+ "storage":"La base de données : comptes, favoris, alertes, fréquentation.","accounts":"Inscription et connexion.","alerts*":"La vérification des seuils.","notify":"L'envoi des e-mails.","capacity":"Tenir la charge quand beaucoup de monde arrive.","config":"Les réglages communs.","models":"La forme d'une dépêche.","glossary*":"Les termes de la finance.","quiz*":"Les questions du quiz.","legal*":"Les textes légaux.",
+ "engine.js":"Charge la 3D dans la page.","vitrines.js":"Dessine chaque maquette.","models.js":"Le quartier du film, le globe…","kit.js":"Matières et lumières communes.","atelier.js":"Les autres maquettes (livres, journal…).","motion.js":"Le film du jour et les petits mouvements.","fv-theme.css":"La feuille de style, gardée en cache.",
+ "Yahoo Finance":"Cours, indices, Johannesburg, Le Caire.","Bourse de Lagos":"Nigeria.","BRVM":"Abidjan, Dakar et l'UEMOA.","Bourse de Nairobi":"Kenya.","CoinGecko":"Cryptomonnaies.","Flux RSS":"Les dépêches des médias.","Gemini / Groq":"Résumés et assistant.","BCE / FRED":"Statistiques officielles.","PostgreSQL":"La base en ligne.","E-mail (SMTP)":"Codes, brief, alertes."};
+const D={"app.py":["storage","alerts*","capacity","search.py","theme.py","ui.py"],
+ "feed":["aggregator","analytics","capacity","config","filters","images","market","storage","scene3d.py","theme.py","ui.py"],
+ "brief":["assistant*","brief*","config","glossary*","storage","theme.py","ui.py"],"stats":["analytics","config","theme.py","ui.py"],"assistant":["assistant*","theme.py","ui.py"],
+ "markets":["africa","market","theme.py","ui.py"],"quote":["company","config","sheet.py","theme.py","ui.py"],"economy":["macro","theme.py","ui.py"],"crypto":["coins.py","crypto","theme.py","ui.py"],"coin":["coins.py","crypto","storage","theme.py","ui.py"],"compare":["market","metrics","theme.py","ui.py"],
+ "following":["storage","sheet.py","theme.py","ui.py"],"favorites":["storage","theme.py","ui.py"],"portfolio":["company","metrics","portfolio*","storage","sheet.py","theme.py","ui.py"],"alerts":["alerts*","company","storage","sheet.py","theme.py","ui.py"],"account":["accounts","storage","theme.py","ui.py"],"settings":["config","storage","theme.py","ui.py"],
+ "simulators":["macro","simulators*","theme.py","ui.py"],"quiz":["glossary*","quiz*","storage","theme.py","ui.py"],"glossary":["filters","glossary*","theme.py"],"about":["config","glossary*","theme.py"],"legal":["legal*","theme.py","ui.py"],"setup":["assistant*","capacity","notify","storage","theme.py","ui.py"],
+ "ui.py":["accounts","africa","aggregator","analytics","assistant*","capacity","config","crypto","macro","market","models","notify","storage","summarizer","theme.py"],
+ "theme.py":["art.py","africa","alerts*","market","scene3d.py","fv-theme.css"],"sheet.py":["assistant*","company","config","market","sources","storage","theme.py","ui.py"],
+ "search.py":["coins.py","crypto","filters","glossary*","market","theme.py","ui.py"],"coins.py":["crypto","theme.py","ui.py"],"scene3d.py":["africa","market","ui.py","engine.js"],
+ "accounts":["storage"],"africa":["market","Bourse de Lagos","BRVM","Bourse de Nairobi","Yahoo Finance"],"aggregator":["analytics","classifier","config","filters","models","sources","Flux RSS"],
+ "analytics":["config","filters","models","summarizer"],"assistant*":["capacity","filters","glossary*","models","summarizer"],"brief*":["analytics","models"],"classifier":["config","filters","models"],
+ "company":["aggregator","config","filters","market","models","Yahoo Finance"],"filters":["models"],"notify":["alerts*","E-mail (SMTP)"],"quiz*":["glossary*"],"sources":["config","models"],"storage":["models","PostgreSQL"],
+ "summarizer":["config","filters","models","Gemini / Groq"],"market":["Yahoo Finance"],"crypto":["CoinGecko"],"macro":["BCE / FRED"],
+ "engine.js":["vitrines.js","motion.js"],"vitrines.js":["models.js","kit.js","atelier.js"],"models.js":["kit.js"],"atelier.js":["kit.js"],
+ "navigateur":["app.py","engine.js","fv-theme.css"]};
+const label=n=>n.replace("*","");
+const usedBy=n=>Object.keys(D).filter(k=>D[k].includes(n));
+const ext=new Set(L.find(l=>l.id==="ext").groups.flatMap(g=>g[1]));
+const map=document.getElementById("map"),panel=document.getElementById("panel");
+map.innerHTML=L.map((l,i)=>(i?`<div class="flow">utilise</div>`:"")+`<div class="layer"><div class="lname">${l.name}<small>${l.sub}</small></div><div class="groups">${
+ l.groups.map(([g,items])=>`<div class="group">${g?`<i>${g}</i>`:""}${items.map(n=>`<button class="chip${ext.has(n)?" ext":""}" data-n="${n}">${label(n)}</button>`).join("")}</div>`).join("")}</div></div>`).join("");
+const pages=L.find(l=>l.id==="pages").groups.reduce((a,g)=>a+g[1].length,0),core=L.find(l=>l.id==="core").groups.reduce((a,g)=>a+g[1].length,0);
+document.getElementById("figs").innerHTML=[[pages,"pages"],[7,"fichiers communs"],[core,"modules du cœur"],[ext.size,"sources extérieures"]].map(([v,t])=>`<div><b>${v}</b><span>${t}</span></div>`).join("");
+const list=a=>a.length?`<ul>${a.map(x=>`<li>${label(x)}</li>`).join("")}</ul>`:"<p style='margin:0;font-size:14px;color:var(--mute)'>rien</p>";
+function pick(n){
+ const uses=D[n]||[],by=usedBy(n);
+ map.classList.add("focus");
+ map.querySelectorAll(".chip").forEach(c=>{const k=c.dataset.n;c.classList.toggle("sel",k===n);c.classList.toggle("uses",uses.includes(k));c.classList.toggle("used",by.includes(k))});
+ const where=L.find(l=>l.groups.some(g=>g[1].includes(n)));
+ const file=where.id==="pages"?`finveille/views/${n}.py`:where.id==="core"?`finveille/core/${label(n)}.py`:where.id==="browser"?`finveille/static/${n.endsWith(".css")?"":"fv3d/"}${n}`:where.id==="ext"?"service extérieur":`finveille/${n}`;
+ panel.innerHTML=`<h2>${label(n)}</h2><code>${file}</code><p style="margin:.4rem 0 0">${ROLE[n]||""}</p><div class="cols"><div><h3>Utilise (${uses.length})</h3>${list(uses)}</div><div><h3>Utilisé par (${by.length})</h3>${list(by)}</div></div>`;
+}
+map.addEventListener("click",e=>{const c=e.target.closest(".chip");if(c)pick(c.dataset.n)});
+pick("ui.py");
+}
+</script>

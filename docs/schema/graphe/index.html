@@ -1,0 +1,101 @@
+<title>Graphe du code FinVeille</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* VOICE work, mais un seul monde visuel : la vue « graphe » d'Obsidian, de nuit
+   IDEA le graphe d'un coffre Obsidian : chaque élément du code est un point, les familles forment des grappes de couleur
+   PICTURE l'écran entier est le graphe vivant, zoomable ; un clic allume les voisins
+   COLOUR fond #111316, points gris, 10 couleurs franches pour les plus grandes familles
+   TYPE système (comme Obsidian)
+   LAYOUT graphe plein écran ; barre en haut (recherche, chiffres), familles en bas à gauche ; téléphone : barre repliée */
+:root{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0;background:#111316;color:#dcddde;font:14px/1.45 system-ui,-apple-system,"Segoe UI",sans-serif;overflow:hidden}
+#g{position:fixed;inset:0}
+.bar{position:fixed;top:calc(10px + env(safe-area-inset-top,0px));left:max(12px,env(safe-area-inset-left,0px));right:max(12px,env(safe-area-inset-right,0px));display:flex;gap:10px;align-items:center;flex-wrap:wrap;pointer-events:none}
+.bar>*{pointer-events:auto}
+h1{font-size:15px;font-weight:600;margin:0 6px 0 0;white-space:nowrap}
+#q{background:#1e2024;border:1px solid #33363c;color:#dcddde;border-radius:6px;padding:8px 10px;font-size:16px;width:min(320px,60vw)}
+#q:focus{outline:1px solid #7f6df2;border-color:#7f6df2}
+.stat{font-size:13px;color:#999;white-space:nowrap}
+.legend{position:fixed;left:max(12px,env(safe-area-inset-left,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));background:rgba(22,24,27,.92);border:1px solid #2b2e33;border-radius:8px;padding:10px 12px;max-width:min(330px,calc(100vw - 24px));max-height:42vh;overflow:auto}
+.legend b{display:block;font-size:12px;color:#999;font-weight:500;margin-bottom:6px}
+.legend button{display:flex;align-items:center;gap:8px;width:100%;background:none;border:0;color:#dcddde;font:13px/1.3 inherit;padding:4px 2px;cursor:pointer;text-align:left}
+.legend button:hover,.legend button.on{color:#fff}
+.legend button.on{background:#25282d;border-radius:4px}
+.legend i{flex:none;width:10px;height:10px;border-radius:50%}
+.legend span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
+.legend small{color:#888}
+.card{position:fixed;right:max(12px,env(safe-area-inset-right,0px));bottom:calc(12px + env(safe-area-inset-bottom,0px));background:rgba(22,24,27,.95);border:1px solid #2b2e33;border-radius:8px;padding:12px 14px;width:min(320px,calc(100vw - 24px))}
+.card h2{font-size:15px;margin:0 0 4px;overflow-wrap:anywhere}
+.card code{font-size:12px;color:#999;overflow-wrap:anywhere}
+.card p{margin:6px 0 0;font-size:13px;color:#bbb}
+#wait{position:fixed;inset:0;display:grid;place-items:center;color:#999}
+@media(max-width:640px){.legend{max-height:28vh}.card{bottom:auto;top:calc(64px + env(safe-area-inset-top,0px))}}
+</style>
+
+<div id="wait">Chargement du graphe… <span id="pct"></span></div>
+<div id="g" aria-label="Graphe des 5 402 éléments du code de FinVeille, colorés par famille"></div>
+<div class="bar">
+  <h1>Le code de FinVeille</h1>
+  <input id="q" type="search" placeholder="Chercher une fonction ou un fichier" autocomplete="off">
+  <span class="stat" id="stat"></span>
+</div>
+<div class="legend" id="legend"><b>Les plus grandes familles (clic pour isoler)</b></div>
+<div class="card" id="card" hidden></div>
+
+<script src="https://unpkg.com/force-graph@1.43.5/dist/force-graph.min.js"></script>
+<script>
+{
+const PAL=["#e5534b","#57ab5a","#539bf5","#c69026","#b083f0","#39c5cf","#f69d50","#e275ad","#8ddb8c","#dcbdfb"];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=document.getElementById("pct");
+async function load(){
+  const r=await fetch("graph.json");const reader=r.body.getReader();const parts=[];let got=0;
+  for(;;){const {done,value}=await reader.read();if(done)break;parts.push(value);got+=value.length;pct.textContent=Math.round(got/1024)+" Ko";}
+  const all=new Uint8Array(got);let o=0;for(const p of parts){all.set(p,o);o+=p.length;}
+  return JSON.parse(new TextDecoder().decode(all));
+}
+load().then(data=>{
+  document.getElementById("wait").remove();
+  const nodes=data.nodes.map(([label,group,file,deg],id)=>({id,label,group,file,deg}));
+  const links=data.links.map(([s,t])=>({source:s,target:t}));
+  const nb=new Map(nodes.map(n=>[n.id,new Set()]));
+  for(const l of data.links){nb.get(l[0]).add(l[1]);nb.get(l[1]).add(l[0]);}
+  const color=n=>n.group<PAL.length?PAL[n.group]:`hsl(${(n.group*137.5)%360},62%,62%)`;
+  document.getElementById("stat").textContent=`${nodes.length.toLocaleString("fr-FR")} éléments · ${links.length.toLocaleString("fr-FR")} liens · ${data.groups.length} familles`;
+  const leg=document.getElementById("legend");
+  leg.insertAdjacentHTML("beforeend",data.groups.slice(0,PAL.length).map(([name,count],i)=>`<button data-g="${i}"><i style="background:${PAL[i]}"></i><span>${esc(name)}</span><small>${count}</small></button>`).join("")+`<button data-g="rest"><i style="background:conic-gradient(#e5534b,#c69026,#57ab5a,#39c5cf,#539bf5,#b083f0,#e5534b)"></i><span>Les ${data.groups.length-PAL.length} autres familles</span></button>`);
+  let focusG=null,focusN=null,match=null;
+  const lit=n=>{
+    if(focusN!==null)return n.id===focusN||nb.get(focusN).has(n.id);
+    if(match)return match.has(n.id);
+    if(focusG==="rest")return n.group>=PAL.length;
+    if(focusG!==null)return n.group===focusG;
+    return true;
+  };
+  const card=document.getElementById("card");
+  const show=n=>{
+    if(!n){card.hidden=true;return;}
+    const names=[...nb.get(n.id)].slice(0,8).map(i=>esc(nodes[i].label)).join(", ");
+    card.innerHTML=`<h2>${esc(n.label)}</h2><code>${esc(n.file)}</code><p>${esc(data.groups[n.group][0])} · ${n.deg} lien${n.deg>1?"s":""}</p>${names?`<p>Relié à : ${names}${nb.get(n.id).size>8?"…":""}</p>`:""}`;
+    card.hidden=false;
+  };
+  const G=ForceGraph()(document.getElementById("g"))
+    .backgroundColor("#111316").graphData({nodes,links})
+    .nodeRelSize(3.4).nodeVal(n=>1.5+Math.sqrt(n.deg))
+    .nodeLabel(n=>`${esc(n.label)}<br><span style="color:#aaa">${esc(n.file)}</span>`)
+    .nodeColor(n=>lit(n)?color(n):"rgba(110,114,120,.18)")
+    .linkColor(l=>{const on=lit(l.source)&&lit(l.target);return on&&(focusN!==null||focusG!==null||match)?"rgba(220,221,222,.35)":on?"rgba(150,155,162,.16)":"rgba(80,84,90,.04)"})
+    .linkWidth(.4).d3AlphaDecay(.03).cooldownTicks(260).warmupTicks(40)
+    .onNodeClick(n=>{focusN=focusN===n.id?null:n.id;show(focusN===null?null:n);G.centerAt(n.x,n.y,600);G.zoom(Math.max(G.zoom(),3),600);refresh();})
+    .onBackgroundClick(()=>{focusN=null;show(null);refresh();});
+  G.onEngineStop(()=>G.zoomToFit(600,40));
+  const refresh=()=>{G.nodeColor(G.nodeColor());G.linkColor(G.linkColor());};
+  leg.addEventListener("click",e=>{const b=e.target.closest("button");if(!b)return;const v=b.dataset.g==="rest"?"rest":+b.dataset.g;focusG=focusG===v?null:v;focusN=null;show(null);leg.querySelectorAll("button").forEach(x=>x.classList.toggle("on",x===b&&focusG!==null));refresh();});
+  const q=document.getElementById("q");
+  q.addEventListener("input",()=>{const t=q.value.trim().toLowerCase();match=t.length<2?null:new Set(nodes.filter(n=>n.label.toLowerCase().includes(t)||n.file.toLowerCase().includes(t)).map(n=>n.id));focusN=null;show(null);refresh();
+    if(match&&match.size&&match.size<60){const hit=nodes[[...match][0]];G.centerAt(hit.x,hit.y,600);}});
+  addEventListener("resize",()=>G.width(innerWidth).height(innerHeight));
+}).catch(()=>{document.getElementById("wait").textContent="Le graphe n'a pas pu se charger.";});
+}
+</script>
