@@ -41,8 +41,9 @@ function alloy(pal, o = {}) {
   // étape 43 : de l'acier neutre (les teintes bleutées d'avant sont désaturées)
   const c = new THREE.Color(o.color ?? (pal.dark ? 0x6f7279 : 0xc9ccd1)), hsl = {};
   c.getHSL(hsl);
-  c.setHSL(hsl.h, hsl.s * 0.12, Math.max(hsl.l, pal.dark ? 0.38 : 0.62));
-  const m = new THREE.MeshStandardMaterial({ color: c, metalness: 0.9, roughness: o.rough ?? 0.3 });
+  // étape 49 : en clair, un acier plus soutenu et moins réfléchissant (il renvoyait le blanc de la pièce et disparaissait)
+  c.setHSL(hsl.h, hsl.s * 0.12, pal.dark ? Math.max(hsl.l, 0.38) : Math.min(Math.max(hsl.l, 0.42), 0.5));
+  const m = new THREE.MeshStandardMaterial({ color: c, metalness: pal.dark ? 0.9 : 0.6, roughness: Math.max(o.rough ?? 0.3, pal.dark ? 0 : 0.38) });
   m.userData.role = "glass";
   return m;
 }
@@ -839,7 +840,8 @@ function ridges(data, pal, scene) {
       bevelSegments: 1, curveSegments: 1 }).translate(0, 0, -(depth - 2 * bt) / 2);
     const front = k === 0, mixed = pal.brand.clone().lerp(pal.violet, 0.85 * k / Math.max(1, n - 1));
     const g = new THREE.Group();
-    g.add(part(geo, mat(front ? pal.porcelain : pal.porcelain.clone().lerp(pal.shade, 0.5 * k / Math.max(1, n - 1)))));
+    // étape 49 : chaque courbe est un ruban coloré, le plus récent en bleu franc, les plus anciens de plus en plus pâles
+    g.add(part(geo, mat(pal.brand.clone().lerp(pal.porcelain, 0.7 * k / Math.max(1, n - 1)), { glow: 0 })));
     const edge = lightTube(curve, mixed, front ? 0.024 : 0.017, 160);
     edge.material.opacity = front ? 1 : 0.85 - 0.45 * k / Math.max(1, n - 1);
     g.add(edge);
