@@ -216,7 +216,9 @@ def refresh(now: datetime | None = None) -> int:
         OUT_DIR.mkdir(parents=True, exist_ok=True)
     except OSError:
         return 0
-    if not os.access(OUT_DIR, os.W_OK):
+    # en production, le dossier racine appartient à root : seuls les sous-dossiers générés (et sitemap.xml) sont
+    # donnés à l'utilisateur du site par deploy/brand_index.py, c'est donc eux qu'il faut pouvoir écrire
+    if not any(os.access(OUT_DIR / name, os.W_OK) for name in GENERATED) and not os.access(OUT_DIR, os.W_OK):
         return 0
     local = _local_now(now)
     day = local.date()
