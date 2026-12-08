@@ -15,6 +15,7 @@ from __future__ import annotations
 import os
 import re
 import shutil
+import sys
 from html import escape
 from pathlib import Path
 
@@ -108,6 +109,10 @@ def crawler_text(site: str = SITE) -> str:
         '<p>La veille économique, financière et des marchés mondiaux, en français : actualité, marchés, bourses '
         'africaines, économie, cryptomonnaies, simulateurs et un assistant qui cite ses sources.</p>'
         f'<h2>Les rubriques</h2><ul>{items}</ul>'
+        f'<p>Pages à lire sans application : '
+        f'<a href="{escape(site)}/bourse/afrique.html">Bourses africaines aujourd\'hui</a>'
+        f' · <a href="{escape(site)}/resume/aujourdhui.html">Résumé économique du jour</a>'
+        f' · <a href="{escape(site)}/glossaire/index-des-termes.html">Glossaire de la finance</a>.</p>'
         f'<h2>Qui fait FinVeille ?</h2><p>FinVeille est un projet étudiant créé par <a href="{escape(site)}/about">'
         f'{escape(AUTHOR)}</a>. Contact : <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>'
         f'<p>{legal}</p></main>'
@@ -144,6 +149,21 @@ def brand(page: str, site: str = SITE) -> str:
     return page
 
 
+def give_to_runtime_user(paths: list[Path], user: str = "finveille") -> None:
+    """Donne ces dossiers (et leur contenu) et fichiers à l'utilisateur qui fait tourner le site : le site réécrit les
+    pages publiques pendant qu'il tourne, alors que cette construction s'exécute en « root ». Sans effet si
+    l'utilisateur n'existe pas (ordinateur de développement)."""
+    try:
+        import pwd
+
+        account = pwd.getpwnam(user)
+    except (ImportError, KeyError):
+        return
+    for path in paths:
+        for item in [path, *(path.rglob("*") if path.is_dir() else [])]:
+            os.chown(item, account.pw_uid, account.pw_gid)
+
+
 def main() -> None:
     import streamlit
 
@@ -156,6 +176,18 @@ def main() -> None:
     (static / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
     # Google Search Console : fichier de validation de propriété (ne pas supprimer, sinon la propriété est perdue)
     (static / GOOGLE_VERIFICATION).write_text(f"google-site-verification: {GOOGLE_VERIFICATION}", encoding="utf-8")
+    # étape 52 : les pages HTML statiques (bourses africaines, glossaire, résumés du jour) que Streamlit sert à la
+    # racine du site ; le glossaire est écrit dès la construction, le reste pendant que le site tourne (public_pages.py)
+    sys.path.insert(0, str(ROOT))  # lancé par « python deploy/brand_index.py » : le dossier finveille/ n'y est pas
+    import public_pages
+
+    public_pages.OUT_DIR = static
+    folders = [static / name for name in public_pages.GENERATED]
+    for folder in folders:
+        folder.mkdir(exist_ok=True)
+    public_pages.publish_glossary()
+    public_pages.write_sitemap()
+    give_to_runtime_user([*folders, static / "sitemap.xml"])
     print(f"Page de départ réécrite : {index}")
 
 
