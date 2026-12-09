@@ -122,6 +122,28 @@ def code_email(code: str, purpose: str) -> tuple[str, str, str]:
     return subject, text, html_body
 
 
+def confirm_email(link: str) -> tuple[str, str, str]:
+    """(objet, texte, HTML) de l'e-mail qui demande de confirmer l'inscription au brief (double opt-in). `link` :
+    l'adresse de confirmation, propre à la personne ; sans clic dessus, rien ne lui est envoyé."""
+    subject = "FinVeille · confirme ton inscription au brief"
+    text = ("Pour recevoir le brief FinVeille chaque matin de Bourse, confirme ton adresse en ouvrant ce lien :"
+            f"\n\n{link}\n\nSi tu n'as rien demandé, ignore cet e-mail : tu ne recevras rien.")
+    safe = html.escape(link)
+    html_body = (
+        '<div style="max-width:480px;margin:0 auto;padding:24px 20px;font-family:Arial,Helvetica,sans-serif;'
+        'color:#0f1724"><p style="font-size:12px;letter-spacing:1px;text-transform:uppercase;color:#1f4ed8;margin:0">'
+        'FinVeille</p><p style="font-size:16px">Pour recevoir le brief chaque matin de Bourse, confirme ton '
+        'adresse :</p>'
+        f'<p style="margin:18px 0"><a href="{safe}" style="display:inline-block;background:#1f4ed8;color:#ffffff;'
+        'font-weight:bold;text-decoration:none;padding:10px 18px;border-radius:8px">Confirmer mon inscription</a></p>'
+        '<p style="color:#5b6677;font-size:13px">Le bouton ne marche pas ? Copie ce lien dans ton navigateur : '
+        f'{safe}</p>'
+        '<p style="color:#5b6677;font-size:13px">Si tu n\'as rien demandé, ignore cet e-mail : tu ne recevras '
+        "rien.</p></div>"
+    )
+    return subject, text, html_body
+
+
 def not_yet_sent(fired: list[tuple[dict, object]], sent: dict[str, str], today: str) -> list[tuple[dict, object]]:
     """Les alertes déclenchées qui n'ont pas encore été envoyées aujourd'hui (une alerte = un e-mail par jour)."""
     return [(alert, quote) for alert, quote in fired if sent.get(str(alert["id"])) != today]

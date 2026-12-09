@@ -2390,7 +2390,7 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     cards, chips = [], []
     for i, (tower, quote, role) in enumerate(stars):
         tone = "up" if quote.change >= 0 else "down"
-        # une seule séance connue (Lagos, BRVM) : pas de variation sur un mois, plutôt qu'un faux 0 %
+        # une seule séance connue (Lagos, BRVM, Casablanca) : pas de variation sur un mois, plutôt qu'un faux 0 %
         facts = [f'sur un mois : {change(month(quote), quote.unit)}'] if len(quote.history) > 21 else [esc(quote.group)]
         cards.append(
             f'<a class="fv-film-scene{" is-active" if i == 0 else ""}" data-pose="n:{esc(tower)}" href="{fiche_url(quote.symbol)}" '
@@ -2623,7 +2623,7 @@ def showcase_html() -> str:
         ("star", "Favoris et notes", "Garde les articles importants avec tes remarques."),
         ("wallet", "Portefeuille virtuel", "Entraîne-toi à investir, sans risquer un euro."),
         ("bell", "Alertes de cours", "Un e-mail dès qu'un seuil est franchi."),
-        ("mail", "Le brief du matin", "L'essentiel de la veille dans ta boîte, à 7 h 45."),
+        ("mail", "Le brief du matin", "L'essentiel de la veille dans ta boîte, chaque matin de Bourse."),
     ]
     rows = "".join(f'<li><span class="fv-show-icon">{icon(name)}</span><span><b>{esc(title)}</b>{esc(text)}</span></li>'
                    for name, title, text in features)
@@ -2865,7 +2865,7 @@ def fiche_url(symbol: str) -> str:
     """Le lien vers la fiche d'une valeur, par son symbole Yahoo Finance (« MC.PA », « ^FCHI », « EURUSD=X »…)."""
     if symbol in CRYPTO_IDS:
         return coin_url(CRYPTO_IDS[symbol])
-    if ":" in symbol:  # une valeur de Lagos, de la BRVM ou de Nairobi (core/africa.py) : sa fiche africaine (étape 50)
+    if ":" in symbol:  # une valeur de Lagos, BRVM, Nairobi ou Casablanca (core/africa.py) : sa fiche africaine (étape 50)
         return f"fiche?s={url_quote(symbol, safe=':')}"
     return f"fiche?s={url_quote(symbol, safe='')}"
 
@@ -2884,7 +2884,7 @@ def quote_tile(quote) -> str:
         f"{signed(month_change, quote.unit)} sur un mois"
     )
     trend = direction(quote.change).removeprefix("fv-")  # « up », « down » ou « flat » : l'accent de la tuile
-    if len(quote.history) < 10:  # une seule séance connue (Lagos, BRVM, Nairobi) : ni courbe ni variation sur un mois
+    if len(quote.history) < 10:  # une seule séance connue (Lagos, BRVM, Nairobi, Casablanca) : ni courbe ni variation
         return (f'<a class="fv-tile is-{trend}" href="{fiche_url(quote.symbol)}" target="_self" '
                 f'title="{esc(quote.name)} : {price(quote.last)}, {signed(quote.change, quote.unit)} sur la séance">'
                 f'<div class="fv-tile-label">{esc(quote.name)}</div><div class="fv-tile-value">{price(quote.last)}</div>'

@@ -39,9 +39,13 @@ def test_le_contenu_pour_les_moteurs_est_dans_la_page():
     assert 'id="fv-seo"' in page and "Qui fait FinVeille" in page and brand_index.AUTHOR in page
     assert "You need" not in page and 'rel="canonical"' in page
     data = json.loads(brand_index.structured_data().replace("<\\/", "</"))
-    person = data["@graph"][1]
-    assert person["@type"] == "Person" and person["name"] == brand_index.AUTHOR
-    assert data["@graph"][0]["author"] == {"@id": person["@id"]}
+    nodes = {node["@type"]: node for node in data["@graph"]}
+    person, me = nodes["Person"], {"@id": nodes["Person"]["@id"]}
+    assert person["name"] == brand_index.AUTHOR and "Créateur" in person["jobTitle"]
+    # le créateur, sous toutes les formes que lisent les moteurs
+    assert all(nodes["WebSite"][role] == me for role in ("author", "creator", "publisher", "copyrightHolder"))
+    assert nodes["Organization"]["founder"] == me
+    assert brand_index.AUTHOR in brand_index.DESCRIPTION
 
 
 def test_robots_et_plan_du_site():
@@ -49,3 +53,9 @@ def test_robots_et_plan_du_site():
     assert "Disallow: /setup" in brand_index.robots()
     plan = brand_index.sitemap()
     assert plan.count("<loc>") == len(brand_index.PAGES) and "/about</loc>" in plan
+
+
+def test_le_fichier_de_validation_google_est_garde():
+    """Search Console : sans ce fichier à la racine, la propriété du site est perdue."""
+    assert brand_index.GOOGLE_VERIFICATION == "googlef8609b20654f5055.html"
+    assert "GOOGLE_VERIFICATION).write_text" in Path(brand_index.__file__).read_text(encoding="utf-8")

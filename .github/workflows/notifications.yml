@@ -1,4 +1,4 @@
-# Envoie par e-mail le brief du matin et les alertes de cours déclenchées (étape 21).
+# Envoie par e-mail les alertes de cours déclenchées (étape 21) ; le brief du matin part du serveur (newsletter.py).
 # Comme tests.yml, ce fichier n'est actif que si finveille/ est à la racine de son dépôt GitHub.
 # Secrets à créer dans GitHub (Settings → Secrets and variables → Actions) : DATABASE_URL, SMTP_HOST,
 # SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM, SITE_URL (et, si tu veux, les clés API).
@@ -6,7 +6,9 @@ name: Notifications
 
 on:
   schedule:
-    - cron: "45 5 * * 1-5"     # le brief : 5 h 45 UTC (7 h 45 à Paris en été, 6 h 45 en hiver), du lundi au vendredi
+    # Le brief du matin n'a plus d'horaire ici : le serveur l'envoie lui-même (newsletter.py, du lundi au vendredi
+    # dès 7 h à Paris, aux abonnés et aux comptes). Le garder ici l'enverrait deux fois le jour où ce workflow serait
+    # activé. Il reste lançable à la main (« Run workflow », what = brief) : un compte n'est servi qu'une fois par jour.
     - cron: "10 7-20 * * 1-5"  # les alertes : toutes les heures pendant les séances européennes et américaines
   workflow_dispatch:           # bouton « Run workflow » pour lancer à la main
     inputs:
@@ -47,6 +49,6 @@ jobs:
           cache: pip
       - run: pip install -r requirements.txt
         if: steps.ready.outputs.ok == 'true'
-      # Le premier horaire (5 h 45) envoie le brief, les autres les alertes ; à la main, on choisit.
+      # L'horaire planifié envoie les alertes ; à la main, on choisit (brief ou alerts).
       - if: steps.ready.outputs.ok == 'true'
-        run: python -m scripts.send_notifications ${{ github.event.inputs.what || (github.event.schedule == '45 5 * * 1-5' && 'brief' || 'alerts') }}
+        run: python -m scripts.send_notifications ${{ github.event.inputs.what || 'alerts' }}

@@ -1,4 +1,4 @@
-"""La fiche d'une valeur de Lagos, de la BRVM ou de Nairobi (étape 50) : adresse fiche?s=BRVM:SNTS.
+"""La fiche d'une valeur de Lagos, de la BRVM, de Nairobi ou de Casablanca (étape 50) : adresse fiche?s=BRVM:SNTS.
 
 Ces bourses ne publient que la dernière séance (core/africa.py) : la fiche montre ce dernier cours, la courbe des
 clôtures que le site enregistre jour après jour (storage.closes), et, pour un indice, ses valeurs.
@@ -18,6 +18,7 @@ EXCHANGES = {  # préfixe du symbole : (nom de la bourse, devise, adresse offici
     "BRVM": ("BRVM (Abidjan)", "FCFA", "https://www.brvm.org"),
     "NGX": ("Bourse de Lagos (NGX)", "naira", "https://ngxgroup.com"),
     "NSE": ("Bourse de Nairobi (NSE)", "points", "https://www.nse.co.ke"),
+    "CSE": ("Bourse de Casablanca", "MAD", "https://www.casablanca-bourse.com"),
 }
 
 
@@ -40,6 +41,8 @@ def show(raw: str) -> None:
                      query_params={"view": "afrique"})
         return
     is_index = quote in indices
+    if is_index:  # le niveau d'un indice est en points, pas dans la devise de la place
+        currency = "points"
     session = quote.history.index[-1]
     theme.page_header(quote.name, f"{'Indice' if is_index else 'Action'} de la {exchange}, {esc(quote.group)}. "
                       f"Dernière séance publiée par la bourse, cours en {currency}.")

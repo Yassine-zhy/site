@@ -16,6 +16,7 @@ from __future__ import annotations
 import atexit
 import json
 import os
+import secrets
 import sqlite3
 from contextlib import contextmanager
 from datetime import datetime, timezone
@@ -30,6 +31,7 @@ DATABASE_URL = os.environ.get("FINVEILLE_DATABASE_URL", "")
 
 LOCAL_USER = "local"  # l'utilisateur unique quand les comptes ne sont pas configurés
 RETENTION_DAYS = 3 * 365  # un compte sans visite depuis 3 ans est effacé (scripts/send_notifications.py)
+UNCONFIRMED_DAYS = 7  # une inscription au brief jamais confirmée est effacée au bout d'une semaine
 SCHEMA_VERSION = 1  # 0 = étapes 3 à 13 (un seul utilisateur), 1 = comptes utilisateurs
 
 SCHEMA = """
@@ -158,12 +160,22 @@ CREATE TABLE IF NOT EXISTS public_pages (
     day  TEXT NOT NULL,
     html TEXT NOT NULL
 );
+
+-- Abonnés au brief du matin sans compte : l'adresse n'est servie qu'une fois confirmée (double opt-in). Le jeton
+-- sert aux liens de confirmation et de désabonnement des e-mails, last_sent est le dernier jour servi (AAAA-MM-JJ)
+CREATE TABLE IF NOT EXISTS subscribers (
+    email     TEXT PRIMARY KEY,
+    token     TEXT NOT NULL UNIQUE,
+    confirmed INTEGER NOT NULL DEFAULT 0,
+    created   TEXT NOT NULL,
+    last_sent TEXT NOT NULL DEFAULT ''
+);
 """
 
 FLAGS = ("is_favorite", "is_read", "is_hidden")
 PERSONAL_TABLES = ("article_status", "follows", "settings", "notes", "positions", "alerts")
 ALL_TABLES = (*PERSONAL_TABLES, "users", "summaries", "credentials", "sessions", "email_codes", "traffic", "closes",
-              "public_pages")
+              "public_pages", "subscribers")
 
 
 AUTO_ID = {
@@ -346,6 +358,11 @@ def export_user_data(user: str) -> dict:
         for table in PERSONAL_TABLES:
             rows = conn.execute(f"SELECT * FROM {table} WHERE user_id = ?", (user,)).fetchall()
             data[table] = [dict(row) for row in rows]
+        email = ((data["user"] or {}).get("email") or "").strip().lower()
+        # l'abonnement au brief sans compte, lié à la même adresse (sans le jeton, qui sert aux liens des e-mails)
+        row = conn.execute("SELECT email, confirmed, created, last_sent FROM subscribers WHERE email = ?",
+                           (email,)).fetchone() if email else None
+        data["subscriber"] = dict(row) if row else None
     return data
 
 
@@ -358,6 +375,8 @@ def delete_user_data(user: str) -> None:
         if user.startswith("mail:") and profile and profile.get("email"):  # compte e-mail + mot de passe
             for table in ("credentials", "email_codes"):
                 conn.execute(f"DELETE FROM {table} WHERE email = ?", (profile["email"],))
+        if profile and profile.get("email"):  # l'abonnement au brief sans compte, sous la même adresse
+            conn.execute("DELETE FROM subscribers WHERE email = ?", (profile["email"].strip().lower(),))
 
 
 def _utc(moment: datetime) -> datetime:
@@ -596,6 +615,19 @@ def set_setting(user: str, key: str, value) -> None:
         )
 
 
+def claim_setting(user: str, key: str, value) -> bool:
+    """Prend une préférence pour soi, de façon atomique : True si elle vient de changer de valeur, False si elle avait
+    déjà cette valeur (ou si quelqu'un l'a prise entre-temps). Sert à ne servir qu'une fois par jour le brief d'un
+    compte (« brief_sent ») quand deux serveurs tournent en même temps, pendant un déploiement."""
+    encoded = json.dumps(value)
+    with connect() as conn:
+        if conn.execute("UPDATE settings SET value = ? WHERE user_id = ? AND key = ? AND value <> ?",
+                        (encoded, user, key, encoded)).rowcount:
+            return True
+        return bool(conn.execute("INSERT INTO settings (user_id, key, value) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                                 (user, key, encoded)).rowcount)
+
+
 def counts(user: str) -> dict[str, int]:
     """Quelques compteurs pour les pages Réglages et Mon compte."""
     with connect() as conn:
@@ -764,3 +796,59 @@ def public_pages(prefix: str) -> list[tuple[str, str, str]]:
         rows = conn.execute("SELECT path, day, html FROM public_pages WHERE path LIKE ? ESCAPE '!' ORDER BY day, path",
                             (pattern,)).fetchall()
     return [(row["path"], row["day"], row["html"]) for row in rows]
+
+
+# --- Abonnés au brief sans compte (double opt-in) -----------------------------------------------------------------
+def add_subscriber(email: str) -> str:
+    """Inscrit une adresse (pas encore confirmée) et renvoie son jeton ; une adresse déjà connue garde le sien."""
+    email = email.strip().lower()
+    with connect() as conn:
+        conn.execute("INSERT INTO subscribers (email, token, created) VALUES (?, ?, ?) ON CONFLICT DO NOTHING",
+                     (email, secrets.token_urlsafe(24), _now()))
+        return conn.execute("SELECT token FROM subscribers WHERE email = ?", (email,)).fetchone()["token"]
+
+
+def confirm_subscriber(token: str) -> str | None:
+    """Confirme l'abonnement du lien reçu par e-mail : l'adresse, ou None si le jeton est inconnu."""
+    with connect() as conn:
+        row = conn.execute("SELECT email FROM subscribers WHERE token = ?", (token or "",)).fetchone()
+        if row is None:
+            return None
+        conn.execute("UPDATE subscribers SET confirmed = 1 WHERE token = ?", (token,))
+    return row["email"]
+
+
+def remove_subscriber(token: str) -> bool:
+    """Désabonne (efface l'adresse) : True si le jeton existait."""
+    with connect() as conn:
+        return bool(conn.execute("DELETE FROM subscribers WHERE token = ?", (token or "",)).rowcount)
+
+
+def confirmed_subscribers() -> list[dict]:
+    """Les abonnés confirmés : [{"email", "token", "last_sent"}], jamais une adresse non confirmée."""
+    with connect() as conn:
+        rows = conn.execute("SELECT email, token, last_sent FROM subscribers WHERE confirmed = 1 "
+                            "ORDER BY email").fetchall()
+    return [dict(row) for row in rows]
+
+
+def claim_brief(email: str, day: str) -> bool:
+    """Réserve le brief du jour pour cette adresse : True si c'est le premier à le faire (l'envoi peut partir), False
+    si elle a déjà été servie ce jour-là (ou n'est pas confirmée). Une seule instruction : atomique, donc sans double
+    envoi si deux serveurs tournent pendant un déploiement."""
+    with connect() as conn:
+        return bool(conn.execute("UPDATE subscribers SET last_sent = ? WHERE email = ? AND last_sent <> ? "
+                                 "AND confirmed = 1", (day, email, day)).rowcount)
+
+
+def release_brief(email: str, day: str) -> None:
+    """Annule la réservation du jour (l'envoi a échoué pour une raison passagère : on réessaiera)."""
+    with connect() as conn:
+        conn.execute("UPDATE subscribers SET last_sent = '' WHERE email = ? AND last_sent = ?", (email, day))
+
+
+def purge_subscribers(before: datetime) -> int:
+    """Efface les inscriptions jamais confirmées avant `before` (durée de conservation, RGPD). Renvoie leur nombre."""
+    with connect() as conn:
+        return conn.execute("DELETE FROM subscribers WHERE confirmed = 0 AND created < ?",
+                            (_utc(before).isoformat(),)).rowcount

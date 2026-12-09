@@ -17,6 +17,13 @@ JavaScript ». Rien ne disait non plus qui a fait le site.
   (`/setup`, `/account`, `/settings`), et le plan liste les pages publiques (`PAGES`).
 - Adresse canonique, `meta author`, `robots`, `og:url`.
 
+## L'auteur désigné comme créateur
+
+La fiche nomme Yassine Zouhair de toutes les façons que lisent les moteurs : auteur, créateur, éditeur et titulaire des
+droits du site (`author`, `creator`, `publisher`, `copyrightHolder`), fondateur du projet FinVeille (`Organization`,
+`founder`), avec le titre « Créateur de FinVeille ». La description du site, reprise par Google et les aperçus de lien,
+se termine par « Créé par Yassine Zouhair. »
+
 ## Relier ses profils
 
 Dans Railway, la variable `AUTHOR_LINKS` (adresses https séparées par des virgules : LinkedIn, GitHub…) remplit le

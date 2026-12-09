@@ -1,8 +1,8 @@
-"""Publication des pages HTML statiques (glossaire, bourses africaines, résumé du jour) pour les moteurs de recherche.
+"""Publication des pages HTML statiques (glossaire, simulateurs, bourses africaines, résumé du jour) pour Google.
 
 Streamlit sert tout fichier posé dans le dossier `static/` de son paquet à la racine du site (static/bourse/x.html →
 https://finveille.com/bourse/x.html). `core/pages.py` fabrique le HTML ; ce module l'écrit, à la construction de l'image
-(deploy/brand_index.py : glossaire) et pendant que le site tourne (fil d'arrière-plan lancé par `start()`).
+(deploy/brand_index.py : glossaire et simulateurs) et pendant que le site tourne (fil lancé par `start()`).
 
 Tout ce que `refresh()` utilise est déjà en mémoire (dépêches, cours), sauf les bourses africaines, qu'il va chercher
 lui-même s'il le faut : le fil ne coûte aucun appel réseau de plus.
@@ -33,7 +33,7 @@ except ImportError:  # dossier deploy/ absent de l'installation : le plan du sit
 OUT_DIR: Path | None = Path(st.__file__).resolve().parent / "static"
 
 PARIS = ZoneInfo("Europe/Paris")
-GENERATED = ("bourse", "glossaire", "resume")  # les dossiers de pages générées sous OUT_DIR
+GENERATED = ("bourse", "glossaire", "resume", "simulateur")  # les dossiers de pages générées sous OUT_DIR
 EVERY = 30 * 60  # le fil recommence toutes les 30 minutes
 FIRST_DELAY = 20  # secondes d'attente avant le premier passage : le temps que les données arrivent
 DAILY_FILE = re.compile(r"(\d{4}-\d{2}-\d{2})\.html")
@@ -74,6 +74,15 @@ def publish_glossary() -> list[str]:
     path, html = pages.glossary_index(GLOSSARY, SECTIONS)
     write(path, html)
     return [*written, path]
+
+
+def publish_simulators() -> list[str]:
+    """Les cinq simulateurs et la page qui les réunit : la liste des chemins écrits."""
+    written = []
+    for path, html in pages.simulator_pages():
+        write(path, html)
+        written.append(path)
+    return written
 
 
 def _closes(symbol: str) -> list[tuple[str, float]] | None:
@@ -263,6 +272,7 @@ def refresh(now: datetime | None = None) -> int:
         total += _step("résumé du jour", lambda: publish_daily(day, data["sentence"], data["headlines"], movers,
                                                                 (term, GLOSSARY[term][1])))
     total += _step("glossaire", publish_glossary)
+    total += _step("simulateurs", publish_simulators)
     _step("plan du site", write_sitemap)
     return total
 

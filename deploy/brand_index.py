@@ -24,7 +24,7 @@ SITE = os.environ.get("SITE_URL", "https://finveille.com").rstrip("/")
 TITLE = "FinVeille"
 SHARE_TITLE = "FinVeille · Toute la finance qui compte, en un seul site"
 DESCRIPTION = ("L'actualité de plus de 40 sources internationales, les marchés mondiaux, l'économie, la crypto et un "
-               "assistant IA qui cite ses sources. Gratuit, sans publicité.")
+               "assistant IA qui cite ses sources. Gratuit, sans publicité. Créé par Yassine Zouhair.")
 MARK = 'property="og:title"'  # présent : la page est déjà réécrite
 AUTHOR = "Yassine Zouhair"
 CONTACT = "contact.finveille@gmail.com"
@@ -32,13 +32,14 @@ CONTACT = "contact.finveille@gmail.com"
 AUTHOR_LINKS = [u.strip() for u in os.environ.get("AUTHOR_LINKS", "").split(",") if u.strip().startswith("https://")]
 # Les pages publiques (étape 51) : (adresse, nom, ce qu'on y trouve) ; elles forment le plan du site et le texte lu par
 # les moteurs de recherche avant que l'application ne démarre
-GOOGLE_VERIFICATION = "googlef8609b20654f5055.html"
+GOOGLE_VERIFICATION = "googlef8609b20654f5055.html"  # Google Search Console
 
 PAGES = [
     ("", "Le fil", "l'actualité financière de plus de 40 sources, triée et dédoublonnée, avec les entreprises du jour"),
     ("brief", "Le brief du jour", "l'essentiel de la journée, rédigé à partir du fil"),
     ("markets", "Marchés", "indices, places de Paris, Toronto, New York, devises, matières premières"),
-    ("markets?view=afrique", "Bourses africaines", "Johannesburg, Le Caire, Lagos, la BRVM (Abidjan, Dakar) et Nairobi"),
+    ("markets?view=afrique", "Bourses africaines",
+     "Johannesburg, Le Caire, Lagos, la BRVM (Abidjan, Dakar), Nairobi et Casablanca"),
     ("economy", "Économie", "inflation, taux directeurs, chômage et croissance (BCE, Réserve fédérale)"),
     ("crypto", "Crypto", "les 20 premières cryptomonnaies en euros"),
     ("compare", "Comparer", "jusqu'à quatre entreprises côte à côte"),
@@ -81,13 +82,17 @@ def structured_data(site: str = SITE) -> str:
     import json
 
     person = {"@type": "Person", "name": AUTHOR, "url": f"{site}/about", "email": f"mailto:{CONTACT}",
-              "jobTitle": "Étudiant, créateur de FinVeille"}
+              "jobTitle": "Créateur de FinVeille"}
     if AUTHOR_LINKS:
         person["sameAs"] = AUTHOR_LINKS
     data = {"@context": "https://schema.org", "@graph": [
         {"@type": "WebSite", "@id": f"{site}/#site", "name": TITLE, "url": f"{site}/", "inLanguage": "fr",
-         "description": DESCRIPTION, "author": {"@id": f"{site}/#auteur"}, "creator": {"@id": f"{site}/#auteur"}},
-        {**person, "@id": f"{site}/#auteur"},
+         "description": DESCRIPTION, **{role: {"@id": f"{site}/#auteur"} for role in ("author", "creator", "publisher", "copyrightHolder")},
+         "copyrightYear": 2026},
+        # FinVeille comme projet : fondé par son auteur
+        {"@type": "Organization", "@id": f"{site}/#finveille", "name": TITLE, "url": f"{site}/",
+         "logo": f"{site}/app/static/favicon.png", "email": CONTACT, "founder": {"@id": f"{site}/#auteur"}},
+        {**person, "@id": f"{site}/#auteur", "description": f"Créateur et fondateur de FinVeille ({site})."},
     ]}
     # « </ » fermerait la balise script : on l'écrit autrement
     return json.dumps(data, ensure_ascii=False).replace("</", "<\\/")
@@ -112,7 +117,8 @@ def crawler_text(site: str = SITE) -> str:
         f'<p>Pages à lire sans application : '
         f'<a href="{escape(site)}/bourse/afrique.html">Bourses africaines aujourd\'hui</a>'
         f' · <a href="{escape(site)}/resume/aujourdhui.html">Résumé économique du jour</a>'
-        f' · <a href="{escape(site)}/glossaire/index-des-termes.html">Glossaire de la finance</a>.</p>'
+        f' · <a href="{escape(site)}/glossaire/index-des-termes.html">Glossaire de la finance</a>'
+        f' · <a href="{escape(site)}/simulateur/tous-les-simulateurs.html">Simulateurs financiers</a>.</p>'
         f'<h2>Qui fait FinVeille ?</h2><p>FinVeille est un projet étudiant créé par <a href="{escape(site)}/about">'
         f'{escape(AUTHOR)}</a>. Contact : <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>'
         f'<p>{legal}</p></main>'
@@ -176,8 +182,9 @@ def main() -> None:
     (static / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
     # Google Search Console : fichier de validation de propriété (ne pas supprimer, sinon la propriété est perdue)
     (static / GOOGLE_VERIFICATION).write_text(f"google-site-verification: {GOOGLE_VERIFICATION}", encoding="utf-8")
-    # étape 52 : les pages HTML statiques (bourses africaines, glossaire, résumés du jour) que Streamlit sert à la
-    # racine du site ; le glossaire est écrit dès la construction, le reste pendant que le site tourne (public_pages.py)
+    # étape 52 : les pages HTML statiques (bourses africaines, glossaire, simulateurs, résumés du jour) que Streamlit
+    # sert à la racine du site ; le glossaire et les simulateurs sont écrits dès la construction, le reste pendant
+    # que le site tourne (public_pages.py)
     sys.path.insert(0, str(ROOT))  # lancé par « python deploy/brand_index.py » : le dossier finveille/ n'y est pas
     import public_pages
 
@@ -186,6 +193,7 @@ def main() -> None:
     for folder in folders:
         folder.mkdir(exist_ok=True)
     public_pages.publish_glossary()
+    public_pages.publish_simulators()
     public_pages.write_sitemap()
     give_to_runtime_user([*folders, static / "sitemap.xml"])
     print(f"Page de départ réécrite : {index}")

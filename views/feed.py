@@ -12,6 +12,7 @@ from core.aggregator import filter_region, prefer_french
 from core.config import API_KEYS, CATEGORIES, REGIONS
 from core.filters import filter_articles
 from core.market import PLACES, align_session, resolve_view
+from newsletter import newsletter_form
 from theme import esc
 from ui import (LAST_GOOD, NO_STATUS, api_keys, article_card, current_user, favicons, flush_toast, hero_quotes,
                 known_africa, known_cac40, known_world, load_africa, load_articles, load_place, load_world, load_trends, setting, warm_cac40)
@@ -350,3 +351,6 @@ else:
             data = load_place(place)
     if known is None or _sessions([data[0], *data[1]]) != _sessions([known[0], *known[1]]):
         tell(place, *data)
+
+# En bas de page, discret : recevoir le brief du matin par e-mail (rien n'est affiché sans service d'envoi d'e-mails)
+newsletter_form("feed")
