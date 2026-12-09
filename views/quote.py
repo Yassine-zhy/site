@@ -15,7 +15,7 @@ from ui import api_keys, current_user, end_page, load_articles, load_history
 
 st.html(sheet.STYLE)
 _raw = st.query_params.get("s") or ""
-if ":" in str(_raw):  # une valeur de Lagos, de la BRVM ou de Nairobi : sa fiche africaine (étape 50)
+if ":" in str(_raw):  # une valeur de Lagos, de la BRVM, de Nairobi ou de Casablanca : sa fiche africaine (étape 50)
     import africa_sheet
 
     africa_sheet.show(str(_raw))

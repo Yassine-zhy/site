@@ -261,7 +261,7 @@ def currency_view() -> None:
 
 # Les bourses africaines (étape 44, core/africa.py) : la devise de cotation de chaque pays
 AFRICA_CURRENCY = {"Afrique du Sud": "rand (ZAR)", "Égypte": "livre égyptienne (EGP)", "Nigeria": "naira (NGN)",
-                   "Kenya": "points"}
+                   "Kenya": "points", "Maroc": "dirham (MAD)"}
 BRVM_COUNTRIES = ("Côte d'Ivoire", "Sénégal", "Burkina Faso", "Bénin", "Mali", "Niger", "Togo")
 
 
@@ -276,7 +276,8 @@ def africa_table(quotes) -> str:
 
 def africa_view() -> None:
     """Les grandes bourses africaines : Johannesburg, Le Caire, Lagos, la BRVM (Abidjan : Côte d'Ivoire, Sénégal et
-    cinq autres pays de l'UEMOA) et Nairobi. Leurs indices, les plus fortes variations, puis les valeurs pays par pays."""
+    cinq autres pays de l'UEMOA), Nairobi et Casablanca. Leurs indices, les plus fortes variations, puis les valeurs
+    pays par pays."""
     from core import africa
 
     indices, stocks = load_africa()
@@ -285,7 +286,7 @@ def africa_view() -> None:
                    "minutes.", icon=":material/cloud_off:")
         return
     if indices:
-        theme.section("Les indices", f"{len(indices)} indices de 4 bourses")
+        theme.section("Les indices", f"{len(indices)} indices de {len({q.group for q in indices})} bourses")
         st.html(f'<div class="fv-tiles">{"".join(map(theme.quote_tile, indices))}</div>')
     if stocks:
         left, right = st.columns(2, gap="large")
@@ -305,9 +306,8 @@ def africa_view() -> None:
             with st.expander(f"Les {len(members) - 8} autres valeurs : {country}"):
                 st.html(africa_table(members[8:]))
     st.caption("Sources : Yahoo Finance pour Johannesburg et Le Caire (cours différés), la bourse de Lagos (NGX), la "
-               "BRVM et la bourse de Nairobi pour leurs propres cours (dernière séance publiée). Les valeurs de Lagos, de "
-               "la BRVM et de Nairobi n'ont pas encore de fiche détaillée. La bourse de Casablanca viendra quand sa "
-               "source sera accessible.")
+               "BRVM, la bourse de Nairobi et la bourse de Casablanca pour leurs propres cours (dernière séance "
+               "publiée).")
 
 
 # Les vues : (clé de l'adresse `markets?view=…`, titre du sélecteur, fonction qui dessine la vue)
@@ -342,7 +342,7 @@ def search_box() -> None:
 st.html(STYLE)
 theme.page_header(
     "Les marchés mondiaux,",
-    "Paris, Toronto, New York, Johannesburg, Lagos, Abidjan et le reste du monde : indices, devises, taux, "
+    "Paris, Toronto, New York, Johannesburg, Lagos, Abidjan, Casablanca et le reste du monde : indices, devises, taux, "
     "matières premières et crypto. "
     "Dernier cours connu (Yahoo Finance, différé).",
     eyebrow="Marchés", accent="en un coup d'œil.", scene="markets",
