@@ -14,6 +14,7 @@ import streamlit as st
 import search
 import theme
 from core import alerts, capacity, storage
+from newsletter import start as start_newsletter
 from public_pages import start as start_public_pages
 from ui import (PageEnd, accounts_at_risk, count_visit, current_user, get_secret, is_admin, load_quotes, load_symbol_quotes,
                 local_mode, sync_cookie)
@@ -121,6 +122,10 @@ count_visit(page.url_path)  # fréquentation anonyme (étape 48) : jour, apparei
 try:
     start_public_pages()  # les pages HTML statiques pour les moteurs de recherche (bourse/, glossaire/, resume/)
 except Exception:  # le site ne doit jamais s'arrêter à cause d'elles
+    pass
+try:
+    start_newsletter()  # le brief du matin par e-mail, envoyé par le serveur lui-même (newsletter.py)
+except Exception:  # le site ne doit jamais s'arrêter à cause de lui
     pass
 # La rubrique de la page ouverte, soulignée dans le menu du haut (theme.nav_active)
 theme.nav_active(next(i for i, entries in enumerate(pages.values())

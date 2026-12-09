@@ -78,10 +78,11 @@ class Brief:
     agenda: list[tuple[str, str]] = field(default_factory=list)  # (date formatée, événement)
     word: tuple[str, str] | None = None  # (terme, définition)
 
-    def to_markdown(self, site_url: str | None = None) -> str:
+    def to_markdown(self, site_url: str | None = None, unsubscribe: str = "") -> str:
         """Le brief au format Markdown : un fichier texte lisible partout (et joli sur GitHub ou Notion).
         Pour le texte d'un e-mail, `site_url` (vide si l'adresse du site est inconnue) ajoute la façon de ne plus le
-        recevoir, avec le lien des réglages quand on le connaît."""
+        recevoir, avec le lien des réglages quand on le connaît. `unsubscribe` : le lien de désabonnement d'un abonné
+        sans compte, qui remplace celui des réglages."""
         lines = [f"# FinVeille · Le brief du {self.date_label}", "", "## Les marchés", "", self.market or "—", ""]
         if self.headlines:
             lines += ["## À la une", ""] + [f"- **{rubric}** · [{title}]({url}) ({source})"
@@ -98,14 +99,15 @@ class Brief:
         lines += ["---", "Brief rédigé automatiquement par FinVeille à partir de sources publiques. "
                   "Ce n'est pas un conseil en investissement."]
         if site_url is not None:
-            where = f"{site_url}/settings (Réglages, rubrique Notifications par e-mail)" if site_url else (
-                "Réglages, rubrique Notifications par e-mail")
+            where = unsubscribe or (f"{site_url}/settings (Réglages, rubrique Notifications par e-mail)" if site_url
+                                    else "Réglages, rubrique Notifications par e-mail")
             lines.append(f"Pour ne plus recevoir ce brief : {where}.")
         return "\n".join(lines)
 
-    def to_html(self, site_url: str = "") -> str:
+    def to_html(self, site_url: str = "", unsubscribe: str = "") -> str:
         """Le brief en HTML pour un e-mail : styles écrits dans chaque balise (les messageries ignorent souvent
-        les feuilles de style), une seule colonne de 600 pixels, lisible sur téléphone."""
+        les feuilles de style), une seule colonne de 600 pixels, lisible sur téléphone. `unsubscribe` : le lien de
+        désabonnement d'un abonné sans compte, qui remplace celui des réglages."""
         esc = html.escape
         font = "font-family:Arial,Helvetica,sans-serif;color:#0f1724"
         muted = "font-family:Arial,Helvetica,sans-serif;color:#5b6677;font-size:13px"
@@ -144,8 +146,14 @@ class Brief:
                       f'<p style="{font};font-size:15px;line-height:1.5;margin:0"><b>{esc(self.word[0])}</b> : '
                       f"{esc(self.word[1])}</p>"]
         link = f' · <a href="{esc(site_url)}" style="color:#1f4ed8">Ouvrir FinVeille</a>' if site_url else ""
-        settings = (f'<a href="{esc(site_url)}/settings" style="color:#1f4ed8">Réglages, rubrique Notifications par e-mail</a>'
-                    if site_url else "Réglages, rubrique Notifications par e-mail")
+        link_style = 'style="color:#1f4ed8"'
+        if unsubscribe:
+            settings = f'<a href="{esc(unsubscribe)}" {link_style}>Me désabonner en un clic</a>'
+        elif site_url:
+            settings = (f'<a href="{esc(site_url)}/settings" {link_style}>Réglages, rubrique Notifications '
+                        "par e-mail</a>")
+        else:
+            settings = "Réglages, rubrique Notifications par e-mail"
         parts += [f'<p style="{muted};margin-top:28px;border-top:1px solid #e4e8ee;padding-top:12px">Brief rédigé '
                   f"automatiquement à partir de sources publiques, sans conseil en investissement{link}. Pour ne plus "
                   f"le recevoir : {settings}.</p></div>"]

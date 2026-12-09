@@ -2623,7 +2623,7 @@ def showcase_html() -> str:
         ("star", "Favoris et notes", "Garde les articles importants avec tes remarques."),
         ("wallet", "Portefeuille virtuel", "Entraîne-toi à investir, sans risquer un euro."),
         ("bell", "Alertes de cours", "Un e-mail dès qu'un seuil est franchi."),
-        ("mail", "Le brief du matin", "L'essentiel de la veille dans ta boîte, à 7 h 45."),
+        ("mail", "Le brief du matin", "L'essentiel de la veille dans ta boîte, chaque matin de Bourse."),
     ]
     rows = "".join(f'<li><span class="fv-show-icon">{icon(name)}</span><span><b>{esc(title)}</b>{esc(text)}</span></li>'
                    for name, title, text in features)

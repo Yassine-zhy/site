@@ -286,7 +286,8 @@ def confidentialite(cfg: LegalConfig) -> str:
          "De 15 minutes à 30 jours"],
     ]
     if cfg.email_provider:
-        rows.append(["Ton adresse e-mail, pour le brief du matin et les alertes", "T'envoyer ce que tu as demandé",
+        rows.append(["Ton adresse e-mail, pour le brief du matin (avec ou sans compte) et les alertes",
+                     "T'envoyer ce que tu as demandé",
                      "Ton consentement, que tu peux retirer à tout moment", "Jusqu'à ce que tu les désactives"])
     if cfg.ai:
         rows.append(["Tes questions à l'assistant IA et les dépêches utiles à la réponse", "Rédiger la réponse",

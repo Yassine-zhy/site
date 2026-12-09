@@ -1,5 +1,8 @@
 # Étape 21 — Le brief et les alertes par e-mail
 
+> Mise à jour (étape 54) : le brief n'est plus envoyé par GitHub Actions mais par le serveur lui-même
+> (`newsletter.py`), dès 7 h à Paris, aussi aux abonnés sans compte. Voir `54-newsletter.md`.
+
 > **Objectif :** que FinVeille **envoie** lui-même : le brief chaque matin des jours de Bourse, et un e-mail dès
 > qu'une alerte de cours se déclenche, aux utilisateurs qui l'ont demandé dans *Réglages → Notifications par
 > e-mail*. Le tout gratuitement : un compte d'envoi d'e-mails et une tâche planifiée sur GitHub.
