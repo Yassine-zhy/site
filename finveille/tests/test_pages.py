@@ -26,13 +26,16 @@ def quote(symbol, name, group, last, previous, points=5, unit="%"):
 
 def data():
     indices = [quote("^J203.JO", "JSE All Share", "Afrique du Sud", 85000.0, 84000.0),
-               quote("BRVM:BRVM-C", "BRVM Composite", "Côte d'Ivoire", 290.5, 291.0)]
+               quote("BRVM:BRVM-C", "BRVM Composite", "Côte d'Ivoire", 290.5, 291.0),
+               quote("CSE:MASI", "MASI", "Maroc", 16683.9, 16606.2, points=2)]
     stocks = [quote("NPN.JO", "Naspers", "Afrique du Sud", 3200.5, 3100.0),
               quote("FSR.JO", "FirstRand", "Afrique du Sud", 80.0, 82.0),
               quote("BRVM:SNTS", "Sonatel", "Sénégal", 25500.0, 25000.0, points=1),
               quote("BRVM:ORAC", "Orange Côte d'Ivoire", "Côte d'Ivoire", 9000.0, 9000.0),
               quote("BRVM:ONTBF", "Onatel", "Burkina Faso", 3500.0, 3600.0),
-              quote("NGX:DANGCEM", "Dangote Cement", "Nigeria", 450.0, 440.0)]
+              quote("NGX:DANGCEM", "Dangote Cement", "Nigeria", 450.0, 440.0),
+              quote("CSE:ATW", "Attijariwafa Bank", "Maroc", 675.0, 671.0, points=2),
+              quote("CSE:IAM", "Itissalat Al-Maghrib", "Maroc", 88.7, 89.3, points=2)]
     return indices, stocks
 
 
@@ -134,6 +137,25 @@ def test_les_termes_du_glossaire_ont_chacun_leur_page():
 
 # --- bourses africaines ----------------------------------------------------------------------------------------
 
+def test_page_valeur_casablanca():
+    indices, stocks = data()
+    atw, iam = stocks[6], stocks[7]
+    path, html = pages.stock_page(atw, [iam, atw], DAY)
+    assert path == "bourse/casablanca-attijariwafa-bank.html"
+    assert head(html) == "Attijariwafa Bank : cours de l'action aujourd'hui · FinVeille"
+    assert "MAD" in html and "+0,60 %" in html and "675" in html
+    assert 'href="/fiche?s=CSE:ATW"' in html
+    assert "sur la bourse de Casablanca." in html
+    assert meta(html, "description").startswith("Cours de Attijariwafa Bank (Bourse de Casablanca, Maroc) le 7 décembre 2026")
+    assert "Autres valeurs de Maroc" in html and 'href="/bourse/casablanca-itissalat-al-maghrib.html"' in html
+    about = kinds(html)["WebPage"]
+    assert about["about"] == {"@type": "Corporation", "name": "Attijariwafa Bank", "tickerSymbol": "CSE:ATW"}
+    assert pages.currency_of(atw) == ("MAD", "dirham marocain")
+    assert pages.is_index(indices[2]) and not pages.is_index(atw)
+    path, html = pages.stock_page(indices[2], [atw, iam], DAY, index=True)
+    assert path == "bourse/casablanca-masi.html" and "L'indice MASI" in htmllib.unescape(html)
+
+
 def test_page_valeur_brvm():
     indices, stocks = data()
     sonatel = stocks[2]
@@ -193,12 +215,25 @@ def test_page_de_place():
         pages.exchange_page("paris", indices, stocks, DAY)
 
 
+def test_page_de_place_casablanca():
+    indices, stocks = data()
+    path, html = pages.exchange_page("casablanca", indices, stocks, DAY)
+    assert path == "bourse/casablanca.html"
+    assert head(html) == "Bourse de Casablanca aujourd'hui : cours et indices · FinVeille"
+    body = main(html).split("<h2>Indices</h2>")[1]
+    assert body.index("MASI") < body.index("Attijariwafa Bank") < body.index("Itissalat Al-Maghrib")
+    assert "Sonatel" not in html and "Naspers" not in html  # d'autres places
+    assert "2 valeurs suivies : 1 en hausse, 1 en baisse" in html
+    assert "Casablanca, Maroc" in html
+    assert pages.exchange_of("CSE:ATW")[0] == "casablanca" and pages.exchange_of("NSE:ASI")[0] == "nairobi"
+
+
 def test_hub_africain():
     indices, stocks = data()
     path, html = pages.africa_hub(indices, stocks, DAY)
     assert path == "bourse/afrique.html"
-    assert "Bourses africaines aujourd'hui : Johannesburg, Le Caire, Lagos, BRVM, Nairobi" in html
-    for place in ("johannesburg", "lagos", "brvm"):
+    assert "Bourses africaines aujourd'hui : Johannesburg, Le Caire, Lagos, BRVM, Nairobi, Casablanca" in html
+    for place in ("johannesburg", "lagos", "brvm", "casablanca"):
         assert f'href="/bourse/{place}.html"' in html
     assert 'href="/bourse/nairobi.html"' not in html  # pas de données : pas de page
     assert "Plus fortes hausses" in html and "Plus fortes baisses" in html

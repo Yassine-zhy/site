@@ -9,8 +9,9 @@ import pandas as pd
 import pytest
 
 from core import africa
-from core.africa import (COUNTRIES, NGX_STOCKS, NGX_URL, BRVM_URL, NSE_URL, WEIGHTS, YAHOO_INDICES, YAHOO_STOCKS,
-                         fetch_africa, from_cents, members, parse_brvm, parse_ngx, parse_nse_kenya)
+from core.africa import (COUNTRIES, CSE_ACTIONS_URL, CSE_INDICES_URL, CSE_INTERMEDIATE, CSE_STOCKS, NGX_STOCKS, NGX_URL,
+                         BRVM_URL, NSE_URL, WEIGHTS, YAHOO_INDICES, YAHOO_STOCKS, _cse_ca_bundle, fetch_africa,
+                         from_cents, members, parse_brvm, parse_cse, parse_ngx, parse_nse_kenya)
 from core.market import Quote
 
 FIXTURES = Path(__file__).parent / "fixtures"
@@ -34,6 +35,16 @@ def brvm_html():
 @pytest.fixture
 def nse_html():
     return read("nse_kenya.html")
+
+
+@pytest.fixture
+def cse_actions():
+    return read("cse_actions.html")
+
+
+@pytest.fixture
+def cse_indices():
+    return read("cse_indices.html")
 
 
 def by_symbol(quotes):
@@ -197,6 +208,123 @@ def test_parse_nse_kenya_historique_et_page_vide(nse_html):
     assert parse_nse_kenya("<html></html>", DAY) == []
 
 
+# --- Casablanca ----------------------------------------------------------------------------------------
+
+def cse_page(market: dict) -> str:
+    """Une page de Casablanca factice : le JSON des réglages Drupal, avec cette clé `live_market`."""
+    return ('<html><script type="application/json" data-drupal-selector="drupal-settings-json">'
+            + json.dumps({"path": {"baseUrl": "/"}, "live_market": market}) + "</script></html>")
+
+
+def cse_row(symbol, last, reference, name="SOCIETE TEST"):
+    return {"symbol": symbol, "emetteur": {"fr": name}, "dernierCours": last, "reference": reference}
+
+
+def test_parse_cse_actions_de_la_page(cse_actions, cse_indices):
+    _, stocks = parse_cse(cse_actions, cse_indices, DAY)
+    assert len(stocks) >= 80
+    found = by_symbol(stocks)
+    assert all(q.symbol.startswith("CSE:") and q.group == "Maroc" and q.unit == "%" for q in stocks)
+    assert len(found) == len(stocks)  # pas de doublon
+    atw = found["CSE:ATW"]
+    assert atw.name == "Attijariwafa Bank"
+    assert (atw.last, atw.previous) == (675.0, 671.0)
+    assert atw.change == pytest.approx(0.60, abs=0.005)
+    # le nom d'usage des grandes valeurs, celui de la page pour les autres
+    assert found["CSE:IAM"].name == "Maroc Telecom"
+    assert found["CSE:MSA"].name == "Marsa Maroc"
+    assert found["CSE:ALM"].name == "Aluminium du Maroc"  # les espaces doubles de la page sont rognés
+    assert found["CSE:MNG"].change == pytest.approx(4.12, abs=0.005)
+
+
+def test_parse_cse_historique_et_date_de_la_seance(cse_actions, cse_indices):
+    indices, stocks = parse_cse(cse_actions, cse_indices, date(2020, 1, 1))
+    for quote in (stocks[0], indices[0]):  # la date est celle de la page (session.timestamp), pas `today`
+        assert list(quote.history.index) == [pd.Timestamp("2026-12-08"), pd.Timestamp("2026-12-09")]
+        assert list(quote.history) == [quote.previous, quote.last]
+
+
+def test_parse_cse_les_plus_grosses_d_abord(cse_actions, cse_indices):
+    _, stocks = parse_cse(cse_actions, cse_indices, DAY)
+    assert [q.symbol for q in stocks[:4]] == ["CSE:MNG", "CSE:ATW", "CSE:IAM", "CSE:MSA"]
+
+
+def test_parse_cse_indices_principaux(cse_actions, cse_indices):
+    indices, _ = parse_cse(cse_actions, cse_indices, DAY)
+    found = by_symbol(indices)
+    assert list(found) == ["CSE:MASI", "CSE:MSI20", "CSE:ESGI", "CSE:MASIMS"]  # le MASI en tête
+    assert found["CSE:MASI"].name == "MASI" and found["CSE:MSI20"].name == "MASI 20"
+    assert found["CSE:MASIMS"].name == "MASI Mid and Small Cap"  # l'espace final de la page est rogné
+    assert all(q.group == "Maroc" for q in indices)
+    masi = found["CSE:MASI"]
+    assert masi.last == pytest.approx(16683.9453)
+    assert masi.change == pytest.approx(0.4683161281, abs=1e-6)  # « previous_close » vaut 0 : déduit de la variation
+    assert masi.previous == pytest.approx(16683.9453 / (1 + 0.4683161281 / 100))
+
+
+def test_parse_cse_valeur_sans_cours_ou_illisible():
+    page = cse_page({"actions": [
+        cse_row("AAA", None, None),  # ni cours ni référence : ignorée
+        cse_row("BBB", 0, 0),
+        cse_row("CCC", None, 50.0),  # non cotée ce jour : cours = veille = référence
+        cse_row(" DDD ", 12.0, 10.0),  # espaces à rogner
+        cse_row("DDD", 99.0, 90.0),  # doublon : ignoré
+        cse_row("EEE", "abc", 5.0),
+        cse_row("", 1.0, 1.0),
+        "pas une ligne",
+    ]})
+    _, stocks = parse_cse(page, "", DAY)
+    found = by_symbol(stocks)
+    assert set(found) == {"CSE:CCC", "CSE:DDD", "CSE:EEE"}
+    assert (found["CSE:CCC"].last, found["CSE:CCC"].previous, found["CSE:CCC"].change) == (50.0, 50.0, 0.0)
+    assert (found["CSE:DDD"].last, found["CSE:DDD"].previous) == (12.0, 10.0)
+    assert found["CSE:EEE"].last == found["CSE:EEE"].previous == 5.0
+    assert found["CSE:DDD"].name == "Societe Test"
+    assert list(found["CSE:DDD"].history.index)[-1] == pd.Timestamp(DAY)  # pas de session lisible : le jour donné
+
+
+def test_parse_cse_indice_sans_variation_et_doublon():
+    page = cse_page({"indices": {"principaux": [
+        {"code": "MASI", "value": 100.0, "previous_close": 0, "change_pct": 1.0, "label": {"fr": "MASI"}},
+        {"code": "MASI", "value": 5.0, "change_pct": 1.0},
+        {"code": "SANS", "value": 200.0, "previous_close": 190.0, "label": {"fr": " Indice  sans variation "}},
+        {"code": "ZERO", "value": 0, "change_pct": 1.0},
+        {"code": "TOUT", "value": 10.0},
+        "n'importe quoi"], "all": [{"code": "AUTRE", "value": 1.0, "change_pct": 1.0}]}})
+    indices, _ = parse_cse("", page, DAY)
+    found = by_symbol(indices)
+    assert list(found) == ["CSE:MASI", "CSE:SANS", "CSE:TOUT"]  # « principaux » seulement, dédoublonnés
+    assert found["CSE:MASI"].previous == pytest.approx(100 / 1.01)
+    assert (found["CSE:SANS"].previous, found["CSE:SANS"].name) == (190.0, "Indice sans variation")
+    assert found["CSE:TOUT"].previous == 10.0 and found["CSE:TOUT"].name == "TOUT"
+
+
+def test_parse_cse_json_absent_ou_inattendu():
+    assert parse_cse("", "", DAY) == ([], [])
+    assert parse_cse("<html>maintenance</html>", None, DAY) == ([], [])
+    assert parse_cse('<script type="application/json" data-drupal-selector="drupal-settings-json">{abîmé</script>',
+                     "<html></html>", DAY) == ([], [])
+    for market in ({}, {"actions": "rien", "indices": []}, {"actions": [None, 3], "indices": {"principaux": "x"}}):
+        assert parse_cse(cse_page(market), cse_page(market), DAY) == ([], [])
+    assert parse_cse(cse_page({"actions": {"ATW": 1}}), cse_page({"session": "x"}), DAY) == ([], [])
+
+
+def test_cse_ca_bundle_certifi_et_intermediaire():
+    path = _cse_ca_bundle()
+    content = Path(path).read_text(encoding="utf-8")
+    assert "BEGIN CERTIFICATE" in content
+    assert CSE_INTERMEDIATE.read_text(encoding="utf-8").strip() in content
+    assert content.count("BEGIN CERTIFICATE") > 100  # le magasin de certifi en entier, pas seulement l'intermédiaire
+    assert _cse_ca_bundle() == path  # créé une seule fois
+
+
+def test_cse_ca_bundle_recree_le_fichier_disparu():
+    path = Path(_cse_ca_bundle())
+    path.unlink()
+    again = Path(_cse_ca_bundle())
+    assert again.is_file() and "BEGIN CERTIFICATE" in again.read_text(encoding="utf-8")
+
+
 # --- Rands ---------------------------------------------------------------------------------------------
 
 def make_quote(symbol, last=10000.0, previous=9900.0, group="Afrique du Sud", name=None):
@@ -233,7 +361,9 @@ class Reponse:
 
 def fake_get(ngx_rows, brvm_html, nse_html, fails=(), calls=None):
     """Un `get` factice : les pages des fixtures, ou une exception pour les adresses de `fails`."""
-    pages = {NGX_URL: Reponse(data=ngx_rows), BRVM_URL: Reponse(text=brvm_html), NSE_URL: Reponse(text=nse_html)}
+    pages = {NGX_URL: Reponse(data=ngx_rows), BRVM_URL: Reponse(text=brvm_html), NSE_URL: Reponse(text=nse_html),
+             CSE_ACTIONS_URL: Reponse(text=read("cse_actions.html")),
+             CSE_INDICES_URL: Reponse(text=read("cse_indices.html"))}
 
     def get(url, **kwargs):
         if calls is not None:
@@ -253,15 +383,28 @@ def fake_fetch(watchlist):
     return quotes
 
 
-def test_fetch_africa_assemble_les_quatre_sources(ngx_rows, brvm_html, nse_html):
+def test_fetch_africa_assemble_les_cinq_sources(ngx_rows, brvm_html, nse_html):
     indices, stocks = fetch_africa(fake_fetch, fake_get(ngx_rows, brvm_html, nse_html), DAY)
     assert {q.symbol for q in indices} == {
         "^J203.JO", "^J200.JO", "^CASE30", "BRVM:BRVM-C", "BRVM:BRVM-30", "BRVM:BRVM-PRES",
-        "NSE:ASI", "NSE:N20", "NSE:N25"}
+        "NSE:ASI", "NSE:N20", "NSE:N25", "CSE:MASI", "CSE:MSI20", "CSE:ESGI", "CSE:MASIMS"}
     symbols = {q.symbol for q in stocks}
     assert {s for s, *_ in YAHOO_STOCKS} <= symbols
     assert {f"NGX:{code}" for code in NGX_STOCKS} <= symbols
-    assert {"BRVM:SNTS", "BRVM:ORAC"} <= symbols
+    assert {"BRVM:SNTS", "BRVM:ORAC", "CSE:ATW", "CSE:IAM"} <= symbols
+    assert len([s for s in symbols if s.startswith("CSE:")]) >= 80
+
+
+def test_fetch_africa_casablanca_verifie_avec_l_intermediaire(ngx_rows, brvm_html, nse_html):
+    appels = []
+    fetch_africa(fake_fetch, fake_get(ngx_rows, brvm_html, nse_html, calls=appels), DAY)
+    cse = [kwargs for url, kwargs in appels if url in (CSE_ACTIONS_URL, CSE_INDICES_URL)]
+    assert len(cse) == 2
+    for kwargs in cse:
+        assert kwargs["verify"] is not True and Path(kwargs["verify"]).is_file()
+        content = Path(kwargs["verify"]).read_text(encoding="utf-8")
+        assert CSE_INTERMEDIATE.read_text(encoding="utf-8").strip() in content and "BEGIN CERTIFICATE" in content
+    assert all("verify" not in kwargs for url, kwargs in appels if url not in (CSE_ACTIONS_URL, CSE_INDICES_URL))
 
 
 def test_fetch_africa_actions_de_johannesburg_en_rands(ngx_rows, brvm_html, nse_html):
@@ -289,13 +432,29 @@ def test_fetch_africa_une_source_en_panne_les_autres_restent(ngx_rows, brvm_html
         indices, stocks = fetch_africa(fake_fetch, fake_get(ngx_rows, brvm_html, nse_html, fails={url}), DAY)
         found = [q.symbol for q in indices + stocks]
         assert not any(s.startswith(perdu) for s in found)
-        for gardee in {"BRVM:", "NGX:", "NSE:"} - {perdu}:
+        for gardee in {"BRVM:", "NGX:", "NSE:", "CSE:"} - {perdu}:
             assert any(s.startswith(gardee) for s in found), (url, gardee)
         assert "NPN.JO" in found
 
 
+def test_fetch_africa_casablanca_en_panne_les_autres_restent(ngx_rows, brvm_html, nse_html):
+    for fails in ({CSE_ACTIONS_URL, CSE_INDICES_URL}, {CSE_ACTIONS_URL}, {CSE_INDICES_URL}):
+        indices, stocks = fetch_africa(fake_fetch, fake_get(ngx_rows, brvm_html, nse_html, fails=fails), DAY)
+        found = [q.symbol for q in indices + stocks]
+        for gardee in ("BRVM:", "NGX:", "NSE:"):
+            assert any(s.startswith(gardee) for s in found), (fails, gardee)
+        assert "NPN.JO" in found
+        assert any(q.symbol.startswith("CSE:") for q in indices) == (CSE_INDICES_URL not in fails)  # une page à la fois
+        assert any(q.symbol.startswith("CSE:") for q in stocks) == (CSE_ACTIONS_URL not in fails)
+    get = fake_get(ngx_rows, brvm_html, nse_html)  # un statut HTTP ≠ 200 : les pages sont omises de la même façon
+    indices, stocks = fetch_africa(fake_fetch, lambda url, **kw: Reponse(status=503) if "casablanca" in url
+                                   else get(url, **kw), DAY)
+    assert not any(q.symbol.startswith("CSE:") for q in indices + stocks)
+    assert "NGX:DANGCEM" in {q.symbol for q in stocks}
+
+
 def test_fetch_africa_toutes_les_sources_web_en_panne(ngx_rows, brvm_html, nse_html):
-    get = fake_get(ngx_rows, brvm_html, nse_html, fails={NGX_URL, BRVM_URL, NSE_URL})
+    get = fake_get(ngx_rows, brvm_html, nse_html, fails={NGX_URL, BRVM_URL, NSE_URL, CSE_ACTIONS_URL, CSE_INDICES_URL})
     indices, stocks = fetch_africa(fake_fetch, get, DAY)
     assert {q.symbol for q in indices} == {s for s, *_ in YAHOO_INDICES}
     assert {q.symbol for q in stocks} == {s for s, *_ in YAHOO_STOCKS}
@@ -306,17 +465,19 @@ def test_fetch_africa_yahoo_en_panne(ngx_rows, brvm_html, nse_html):
         raise RuntimeError("Yahoo ne répond pas")
 
     indices, stocks = fetch_africa(fetch, fake_get(ngx_rows, brvm_html, nse_html), DAY)
-    assert {q.symbol for q in indices} == {"BRVM:BRVM-C", "BRVM:BRVM-30", "BRVM:BRVM-PRES", "NSE:ASI", "NSE:N20", "NSE:N25"}
-    assert all(q.symbol.startswith(("NGX:", "BRVM:")) for q in stocks)
+    assert {q.symbol for q in indices} == {"BRVM:BRVM-C", "BRVM:BRVM-30", "BRVM:BRVM-PRES", "NSE:ASI", "NSE:N20",
+                                           "NSE:N25", "CSE:MASI", "CSE:MSI20", "CSE:ESGI", "CSE:MASIMS"}
+    assert all(q.symbol.startswith(("NGX:", "BRVM:", "CSE:")) for q in stocks)
 
 
 def test_fetch_africa_statut_http_ou_format_inattendu(ngx_rows, brvm_html, nse_html):
     get = fake_get(ngx_rows, brvm_html, nse_html)
     pages = {NGX_URL: Reponse(data={"erreur": "pas une liste"}), BRVM_URL: Reponse(status=503, text=brvm_html),
-             NSE_URL: Reponse(text="<html>page de maintenance</html>")}
+             NSE_URL: Reponse(text="<html>page de maintenance</html>"),
+             CSE_ACTIONS_URL: Reponse(text="<html>page de maintenance</html>"), CSE_INDICES_URL: Reponse(text="")}
     indices, stocks = fetch_africa(fake_fetch, lambda url, **kw: pages[url], DAY)
     assert {q.symbol for q in indices} == {s for s, *_ in YAHOO_INDICES}
-    assert not any(q.symbol.startswith(("NGX:", "BRVM:")) for q in stocks)
+    assert not any(q.symbol.startswith(("NGX:", "BRVM:", "CSE:")) for q in stocks)
     # une page non JSON pour Lagos : omise aussi
     pages[NGX_URL] = Reponse(text="<html>pas du json</html>")
     assert not any(q.symbol.startswith("NGX:") for q in fetch_africa(fake_fetch, lambda url, **kw: pages[url], DAY)[1])
@@ -326,7 +487,7 @@ def test_fetch_africa_statut_http_ou_format_inattendu(ngx_rows, brvm_html, nse_h
 def test_fetch_africa_user_agent_et_delai(ngx_rows, brvm_html, nse_html):
     appels = []
     fetch_africa(fake_fetch, fake_get(ngx_rows, brvm_html, nse_html, calls=appels), DAY)
-    assert {url for url, _ in appels} == {NGX_URL, BRVM_URL, NSE_URL}
+    assert {url for url, _ in appels} == {NGX_URL, BRVM_URL, NSE_URL, CSE_ACTIONS_URL, CSE_INDICES_URL}
     for _, kwargs in appels:
         assert kwargs["timeout"] == 15
         assert kwargs["headers"]["User-Agent"] == "Mozilla/5.0 (FinVeille)"
@@ -341,9 +502,11 @@ def test_fetch_africa_trie_par_pays_puis_capitalisation(ngx_rows, brvm_html, nse
         weights = [WEIGHTS.get(q.symbol, 0.5) for q in stocks if q.group == country]
         assert weights == sorted(weights, reverse=True), country
     assert [q.group for q in stocks if q.group == "Nigeria"][0] == "Nigeria"
-    # les indices : Johannesburg, Le Caire, la BRVM, Nairobi
-    assert [q.group for q in indices] == ["Afrique du Sud", "Afrique du Sud", "Égypte", "BRVM", "BRVM", "BRVM",
-                                          "Kenya", "Kenya", "Kenya"]
+    # les indices : Johannesburg, Le Caire, Casablanca, la BRVM, Nairobi
+    assert [q.group for q in indices] == ["Afrique du Sud", "Afrique du Sud", "Égypte", "Maroc", "Maroc", "Maroc",
+                                          "Maroc", "BRVM", "BRVM", "BRVM", "Kenya", "Kenya", "Kenya"]
+    maroc = [q.symbol for q in stocks if q.group == "Maroc"]
+    assert maroc[:8] == [f"CSE:{code}" for code in ("MNG", "ATW", "IAM", "MSA", "BCP", "BOA", "LHM", "TQM")]
 
 
 def test_fetch_africa_valeurs_get_et_fetch_par_defaut(monkeypatch, ngx_rows, brvm_html, nse_html):
@@ -356,7 +519,7 @@ def test_fetch_africa_valeurs_get_et_fetch_par_defaut(monkeypatch, ngx_rows, brv
 # --- Constantes ----------------------------------------------------------------------------------------
 
 def test_countries_et_groupes_des_listes():
-    assert COUNTRIES[:5] == ("Afrique du Sud", "Égypte", "Nigeria", "Côte d'Ivoire", "Sénégal")
+    assert COUNTRIES[:6] == ("Afrique du Sud", "Égypte", "Maroc", "Nigeria", "Côte d'Ivoire", "Sénégal")
     assert COUNTRIES[-1] == "Kenya"
     assert {group for *_, group, _ in YAHOO_INDICES + YAHOO_STOCKS} == {"Afrique du Sud", "Égypte"}
     assert len(YAHOO_INDICES) == 3 and len(YAHOO_STOCKS) == 19 and len(NGX_STOCKS) == 11
@@ -369,5 +532,10 @@ def test_members_et_poids():
     assert known["NGX:DANGCEM"] == ("Dangote Cement", "Nigeria")
     assert known["BRVM:SNTS"] == ("Sonatel", "Sénégal")
     assert known["BRVM:ONTBF"] == ("Onatel", "Burkina Faso")
+    assert known["CSE:ATW"] == ("Attijariwafa Bank", "Maroc")
+    assert known["CSE:IAM"] == ("Maroc Telecom", "Maroc")
+    assert {f"CSE:{code}" for code in CSE_STOCKS} <= set(known) and len(CSE_STOCKS) >= 15
+    assert [WEIGHTS[f"CSE:{code}"] for code in ("MNG", "ATW", "IAM", "MSA", "BCP", "BOA", "LHM", "TQM")] == [
+        15, 14.5, 7.8, 5.8, 5, 4.2, 3.7, 3.7]
     assert set(WEIGHTS) <= set(known)  # chaque poids est celui d'une action connue
     assert all(country in COUNTRIES for _, country in known.values())

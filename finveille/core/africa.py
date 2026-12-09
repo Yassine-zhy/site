@@ -1,4 +1,4 @@
-"""Les grandes bourses africaines : Johannesburg, Le Caire, Lagos, la BRVM (Abidjan) et Nairobi.
+"""Les grandes bourses africaines : Johannesburg, Le Caire, Lagos, la BRVM (Abidjan), Nairobi et Casablanca.
 
 Sources publiques, gratuites et sans clé :
 - Yahoo Finance (via `core.market.fetch_quotes`) : les indices de Johannesburg (JSE All Share, Top 40) et du Caire
@@ -6,21 +6,31 @@ Sources publiques, gratuites et sans clé :
   (ZAc) : on les ramène en rands (`from_cents`), pas les indices ;
 - la Bourse de Lagos (https://doclib.ngxgroup.com), son JSON officiel des actions, en nairas ;
 - la BRVM, bourse régionale de huit pays de l'UEMOA (https://www.brvm.org/fr/cours-actions/0), page HTML, en francs CFA ;
-- la Bourse de Nairobi (https://www.nse.co.ke/dataservices/market-statistics/), page HTML : les indices seulement.
+- la Bourse de Nairobi (https://www.nse.co.ke/dataservices/market-statistics/), page HTML : les indices seulement ;
+- la Bourse de Casablanca (https://www.casablanca-bourse.com/live-market/), deux pages HTML dont le JSON des réglages
+  Drupal contient les cours, en dirhams. Son serveur n'envoie pas son certificat intermédiaire : on vérifie avec celui
+  de Sectigo (core/certs), jamais sans vérification.
 
-Lagos, la BRVM et Nairobi ne donnent qu'une séance : l'historique d'un cours compte deux points (la veille et le jour).
+Lagos, la BRVM, Nairobi et Casablanca ne donnent qu'une séance : l'historique d'un cours compte deux points (la
+veille et le jour).
 Une source qui tombe en panne est omise, les autres restent.
 """
 
 from __future__ import annotations
 
 import html
+import json
 import re
+import tempfile
+import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import date, timedelta
+from datetime import date, datetime, timedelta
+from pathlib import Path
+from zoneinfo import ZoneInfo
 
+import certifi
 import pandas as pd
 import requests
 
@@ -30,12 +40,15 @@ NGX_URL = ("https://doclib.ngxgroup.com/REST/api/statistics/equities/"
            "?market=&sector=&orderby=&pageSize=300&pageNo=0")
 BRVM_URL = "https://www.brvm.org/fr/cours-actions/0"
 NSE_URL = "https://www.nse.co.ke/dataservices/market-statistics/"
+CSE_ACTIONS_URL = "https://www.casablanca-bourse.com/live-market/actions"
+CSE_INDICES_URL = "https://www.casablanca-bourse.com/live-market/indices"
+CSE_INTERMEDIATE = Path(__file__).parent / "certs" / "sectigo-dv-r36.pem"  # le certificat que le serveur n'envoie pas
 TIMEOUT = 15
 USER_AGENT = "Mozilla/5.0 (FinVeille)"
 
 # L'ordre d'affichage des pays
-COUNTRIES = ("Afrique du Sud", "Égypte", "Nigeria", "Côte d'Ivoire", "Sénégal", "Burkina Faso", "Bénin", "Mali",
-             "Niger", "Togo", "Kenya")
+COUNTRIES = ("Afrique du Sud", "Égypte", "Maroc", "Nigeria", "Côte d'Ivoire", "Sénégal", "Burkina Faso", "Bénin",
+             "Mali", "Niger", "Togo", "Kenya")
 
 # (symbole Yahoo, nom affiché, groupe, unité de variation)
 YAHOO_INDICES = [
@@ -101,6 +114,15 @@ NSE_INDICES = {
     "NSE 25 SHARE INDEX": ("NSE:N25", "NSE 25"),
 }
 
+# Les grandes valeurs de Casablanca (code -> nom court, pour la maquette 3D) ; les autres sont gardées aussi
+CSE_STOCKS = {
+    "MNG": "Managem", "ATW": "Attijariwafa Bank", "IAM": "Maroc Telecom", "MSA": "Marsa Maroc",
+    "BCP": "Banque Centrale Populaire", "BOA": "Bank of Africa", "LHM": "Holcim Maroc", "TQM": "Taqa Morocco",
+    "GTM": "SGTM", "TGC": "TGCC", "CMA": "Ciments du Maroc", "SAH": "Sanlam Maroc", "WAA": "Wafa Assurance",
+    "CSR": "Cosumar", "ADH": "Douja Promotion Groupe Addoha", "CIH": "CIH Bank", "LBV": "Label'Vie",
+    "SID": "Sonasid", "HPS": "HPS",
+}
+
 # Capitalisation approchée, en milliards de dollars : elle donne la hauteur des immeubles de la maquette 3D
 WEIGHTS = {
     "NPN.JO": 45, "PRX.JO": 110, "FSR.JO": 25, "SBK.JO": 22, "MTN.JO": 14, "CPI.JO": 20, "GFI.JO": 28,
@@ -110,6 +132,10 @@ WEIGHTS = {
     "NGX:BUACEMENT": 6.5, "NGX:GTCO": 3, "NGX:ZENITHBANK": 2.5, "NGX:NESTLE": 1.4, "NGX:UBA": 1,
     "NGX:ACCESSCORP": 0.9,
     "BRVM:SNTS": 4.5, "BRVM:ORAC": 4.5, "BRVM:SGBC": 1.5, "BRVM:ECOC": 1,
+    # Casablanca : la capitalisation en dirhams x 0,1 (1 MAD ~ 0,1 USD) ; les autres valeurs gardent le poids par défaut
+    "CSE:MNG": 15, "CSE:ATW": 14.5, "CSE:IAM": 7.8, "CSE:MSA": 5.8, "CSE:BCP": 5, "CSE:BOA": 4.2, "CSE:LHM": 3.7,
+    "CSE:TQM": 3.7, "CSE:GTM": 3.4, "CSE:TGC": 2.1, "CSE:CMA": 1.9, "CSE:SAH": 1.8, "CSE:WAA": 1.8, "CSE:CSR": 1.6,
+    "CSE:ADH": 1.5, "CSE:CIH": 1.2, "CSE:LBV": 1.1,
 }
 DEFAULT_WEIGHT = 0.5  # les autres valeurs
 
@@ -144,6 +170,37 @@ def _one_day(symbol: str, name: str, group: str, last: float, previous: float, d
     history = pd.Series([previous, last], index=[pd.Timestamp(day - timedelta(days=1)), pd.Timestamp(day)],
                         dtype=float)
     return Quote(symbol, name, group, "%", last, previous, history)
+
+
+def _live_market(page: str) -> dict:
+    """Les données de la page de Casablanca : la clé « live_market » du JSON des réglages Drupal, ou {} si la page n'en
+    a pas (page de maintenance, JSON abîmé)."""
+    found = re.search(r'<script[^>]*data-drupal-selector="drupal-settings-json"[^>]*>(.*?)</script>', page or "",
+                      re.DOTALL | re.IGNORECASE)
+    if not found:
+        return {}
+    try:
+        market = json.loads(found.group(1)).get("live_market")
+    except (ValueError, AttributeError):
+        return {}
+    return market if isinstance(market, dict) else {}
+
+
+def _session_day(market: dict, fallback: date) -> date:
+    """La date de la séance (fuseau du Maroc) d'après `session.timestamp` ; à défaut, `fallback`."""
+    session = market.get("session")
+    stamp = session.get("timestamp") if isinstance(session, dict) else None
+    if isinstance(stamp, bool) or not isinstance(stamp, (int, float)):
+        return fallback
+    try:
+        return datetime.fromtimestamp(stamp, ZoneInfo("Africa/Casablanca")).date()
+    except (OverflowError, OSError, ValueError):
+        return fallback
+
+
+def _label(value) -> str:
+    """Un texte de la page de Casablanca, sans espace en trop (« ALUMINIUM  DU  MAROC » -> « ALUMINIUM DU MAROC »)."""
+    return re.sub(r"\s+", " ", value).strip() if isinstance(value, str) else ""
 
 
 def _table_rows(page: str) -> list[list[str]]:
@@ -239,6 +296,54 @@ def parse_nse_kenya(html: str, today: date | None = None) -> list[Quote]:
     return quotes
 
 
+def parse_cse(actions_html: str, indices_html: str, today: date | None = None) -> tuple[list[Quote], list[Quote]]:
+    """Pages « actions » et « indices » de la Bourse de Casablanca → (indices, actions), en dirhams.
+
+    Les cours sont dans le JSON des réglages Drupal de chaque page (`live_market`). Action : cours = `dernierCours`,
+    veille = `reference` ; une valeur non cotée ce jour (pas de dernier cours) prend la référence pour les deux ; sans
+    l'un ni l'autre elle est ignorée. Indice (les « principaux » seulement) : le cours veille que donne la page vaut
+    souvent 0, on le déduit de la variation. La séance est celle de la page (`today`, ou le jour même, à défaut).
+    Une page sans JSON lisible donne une liste vide."""
+    fallback = today or date.today()
+    indices, stocks, seen = [], [], set()
+    market = _live_market(indices_html)
+    day = _session_day(market, fallback)
+    listed = market.get("indices")
+    for item in (listed.get("principaux") if isinstance(listed, dict) else None) or []:
+        if not isinstance(item, dict):
+            continue
+        code, label = _label(item.get("code")).upper(), item.get("label")
+        last, change = _price(item.get("value")), _number(item.get("change_pct"), ".")
+        if not code or code in seen or last is None:
+            continue
+        if change is not None and change > -100:
+            previous = last / (1 + change / 100)
+        else:
+            previous = _price(item.get("previous_close"))
+        seen.add(code)
+        name = _label(label.get("fr") if isinstance(label, dict) else None) or code
+        indices.append(_one_day(f"CSE:{code}", name, "Maroc", last, previous or last, day))
+    order = ("MASI", "MSI20", "ESGI", "MASIMS")  # le MASI d'abord : c'est l'indice de la place (ses pages le citent)
+    indices.sort(key=lambda q: order.index(q.symbol[4:]) if q.symbol[4:] in order else len(order))
+    seen = set()
+    market = _live_market(actions_html)
+    day = _session_day(market, fallback)
+    rows = market.get("actions")
+    for row in sorted((r for r in rows if isinstance(r, dict)) if isinstance(rows, list) else [],
+                      key=lambda r: -(_price(r.get("capitalisation")) or 0)):  # les plus grosses d'abord
+        code = _label(row.get("symbol")).upper()
+        last, reference = _price(row.get("dernierCours")), _price(row.get("reference"))
+        if not re.fullmatch(r"[A-Z0-9]{2,8}", code) or code in seen or (last is None and reference is None):
+            continue
+        seen.add(code)
+        issuer = row.get("emetteur")
+        # le nom d'usage quand on le connaît (« Maroc Telecom » plutôt que « Itissalat Al-Maghrib ») : c'est lui
+        # qu'on cherche sur Google
+        name = CSE_STOCKS.get(code) or _title_case(_label(issuer.get("fr") if isinstance(issuer, dict) else None)) or code
+        stocks.append(_one_day(f"CSE:{code}", name, "Maroc", last or reference, reference or last, day))
+    return indices, stocks
+
+
 def from_cents(quote: Quote) -> Quote:
     """Un cours de Yahoo en cents sud-africains (ZAc) ramené en rands : dernier cours, veille et historique ÷ 100."""
     return replace(quote, last=quote.last / 100, previous=quote.previous / 100, history=quote.history / 100)
@@ -257,8 +362,29 @@ def _sorted(quotes: list[Quote], by_weight: bool) -> list[Quote]:
     return sorted(quotes, key=lambda q: (_rank(q.group), -_weight(q.symbol) if by_weight else 0))
 
 
-def _page(get, url: str) -> requests.Response:
-    response = get(url, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT})
+_cse_bundle: str | None = None
+_cse_lock = threading.Lock()
+
+
+def _cse_ca_bundle() -> str:
+    """Le chemin d'un fichier de certificats pour casablanca-bourse.com : ceux de certifi plus l'intermédiaire Sectigo
+    que son serveur n'envoie pas. Créé une seule fois (dans le dossier temporaire), puis réutilisé."""
+    global _cse_bundle
+    with _cse_lock:
+        if _cse_bundle is None or not Path(_cse_bundle).is_file():
+            roots = Path(certifi.where()).read_text(encoding="utf-8")
+            content = roots + "\n" + CSE_INTERMEDIATE.read_text(encoding="utf-8")
+            with tempfile.NamedTemporaryFile("w", encoding="utf-8", prefix="finveille-cse-", suffix=".pem",
+                                             dir=tempfile.gettempdir(), delete=False) as bundle:
+                bundle.write(content)
+            _cse_bundle = bundle.name
+        return _cse_bundle
+
+
+def _page(get, url: str, verify: str | None = None) -> requests.Response:
+    """La page d'une adresse ; `verify` (un fichier de certificats) n'est transmis à `get` que s'il est donné."""
+    options = {} if verify is None else {"verify": verify}
+    response = get(url, timeout=TIMEOUT, headers={"User-Agent": USER_AGENT}, **options)
     if response.status_code != 200:
         raise LookupError(f"statut HTTP {response.status_code}")
     return response
@@ -322,14 +448,23 @@ def fetch_africa(fetch=None, get=None, today: date | None = None) -> tuple[list[
     def nairobi() -> tuple[list[Quote], list[Quote]]:
         return parse_nse_kenya(_text(_page(get, NSE_URL)), today), []
 
+    def casablanca() -> tuple[list[Quote], list[Quote]]:
+        pages = []
+        for url in (CSE_ACTIONS_URL, CSE_INDICES_URL):  # une page qui manque ne prive pas de l'autre
+            try:
+                pages.append(_text(_page(get, url, verify=_cse_ca_bundle())))
+            except Exception:
+                pages.append("")
+        return parse_cse(pages[0], pages[1], today)
+
     def safe(source) -> tuple[list[Quote], list[Quote]]:
         try:
             return source()
         except Exception:  # réseau, statut, format inattendu : cette source manque, les autres restent
             return [], []
 
-    with ThreadPoolExecutor(max_workers=4) as pool:
-        answers = list(pool.map(safe, [yahoo, lagos, brvm, nairobi]))
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        answers = list(pool.map(safe, [yahoo, lagos, brvm, nairobi, casablanca]))
     indices = [q for found, _ in answers for q in found]
     stocks = [q for _, found in answers for q in found]
     return _sorted(indices, by_weight=False), _sorted(stocks, by_weight=True)
@@ -340,4 +475,5 @@ def members() -> dict[str, tuple[str, str]]:
     known = {symbol: (name, group) for symbol, name, group, _ in YAHOO_STOCKS}
     known.update({f"NGX:{code}": (name, "Nigeria") for code, name in NGX_STOCKS.items()})
     known.update({f"BRVM:{code}": (name, country) for code, (name, country) in BRVM_STOCKS.items()})
+    known.update({f"CSE:{code}": (name, "Maroc") for code, name in CSE_STOCKS.items()})
     return known

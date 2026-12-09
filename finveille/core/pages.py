@@ -38,6 +38,7 @@ EXCHANGES = [
     ("brvm", "BRVM, bourse régionale de l'Afrique de l'Ouest", "Abidjan, Côte d'Ivoire",
      lambda s: s.startswith("BRVM:")),
     ("nairobi", "Bourse de Nairobi (NSE)", "Nairobi, Kenya", lambda s: s.startswith("NSE:")),
+    ("casablanca", "Bourse de Casablanca", "Casablanca, Maroc", lambda s: s.startswith("CSE:")),
 ]
 
 # Les devises par pays : (code affiché, nom). Les pays de la BRVM partagent le franc CFA.
@@ -47,9 +48,11 @@ CURRENCIES = {
     "Égypte": ("EGP", "livre égyptienne"),
     "Nigeria": ("NGN", "naira"),
     "Kenya": ("KES", "shilling kényan"),
+    "Maroc": ("MAD", "dirham marocain"),
     **{country: ("FCFA", "franc CFA") for country in BRVM_COUNTRIES},
 }
-INDEX_CODES = {"BRVM-C", "BRVM-30", "BRVM-PRES", "ASI", "N20", "N25"}  # les indices dont le symbole n'a pas de « ^ »
+# les indices dont le symbole n'a pas de « ^ » (BRVM, Nairobi, Casablanca)
+INDEX_CODES = {"BRVM-C", "BRVM-30", "BRVM-PRES", "ASI", "N20", "N25", "MASI", "MSI20", "ESGI", "MASIMS"}
 
 CSS = """
 :root{--bg:#fff;--fg:#1d1d1f;--muted:#5b6677;--accent:#1f4ed8;--on-accent:#fff;--line:#e4e8ee;--card:#f5f7fb;
@@ -319,7 +322,7 @@ def _place_phrase(ex) -> str:
 
 
 def is_index(q) -> bool:
-    """Un indice : symbole Yahoo en « ^ », ou code d'indice d'une place (« BRVM:BRVM-C », « NSE:ASI »)."""
+    """Un indice : symbole Yahoo en « ^ », ou code d'indice d'une place (« BRVM:BRVM-C », « NSE:ASI », « CSE:MASI »)."""
     symbol = q.symbol
     return symbol.startswith("^") or symbol.split(":", 1)[-1] in INDEX_CODES
 
@@ -327,7 +330,7 @@ def is_index(q) -> bool:
 def currency_of(q) -> tuple[str, str] | None:
     """(code, nom) de la devise d'une valeur, déduite de sa place puis de son pays ; None si inconnue."""
     by_place = {"johannesburg": "Afrique du Sud", "le-caire": "Égypte", "lagos": "Nigeria", "nairobi": "Kenya",
-                "brvm": "Sénégal"}
+                "casablanca": "Maroc", "brvm": "Sénégal"}
     ex = exchange_of(q.symbol)
     return CURRENCIES.get(q.group) or (CURRENCIES.get(by_place.get(ex[0], "")) if ex else None)
 
@@ -513,12 +516,13 @@ def exchange_page(key: str, indices: list, stocks: list, day: date) -> tuple[str
 
 def africa_hub(indices: list, stocks: list, day: date) -> tuple[str, str]:
     """La page d'accueil des bourses africaines : (chemin, html)."""
-    title = "Bourses africaines aujourd'hui : Johannesburg, Le Caire, Lagos, BRVM, Nairobi"
+    title = "Bourses africaines aujourd'hui : Johannesburg, Le Caire, Lagos, BRVM, Nairobi, Casablanca"
     when = fr_date(day)
     body = [f"<h1>{_e(title)}</h1>",
             f'<p class="lead">Les cours des grandes places financières d\'Afrique le {_e(when)} : la bourse de '
             "Johannesburg (JSE), la bourse égyptienne du Caire (EGX), celle de Lagos (NGX), la BRVM qui réunit huit "
-            "pays d'Afrique de l'Ouest, et la bourse de Nairobi (NSE). Chaque place a sa page, chaque valeur aussi.</p>"]
+            "pays d'Afrique de l'Ouest, la bourse de Nairobi (NSE) et celle de Casablanca. Chaque place a sa page, chaque "
+            "valeur aussi.</p>"]
     present = []
     for ex in EXCHANGES:
         its = [q for q in indices if ex[3](q.symbol)]
@@ -549,8 +553,8 @@ def africa_hub(indices: list, stocks: list, day: date) -> tuple[str, str]:
         body.append('<p class="muted">Les cours ne sont pas disponibles pour le moment.</p>')
     body.append('<p class="muted">Cours fournis à titre indicatif, parfois différés. Ce n\'est pas un conseil en '
                 "investissement.</p>")
-    description = (f"Les bourses africaines le {when} : Johannesburg, Le Caire, Lagos, BRVM et Nairobi. Indices, plus "
-                   "fortes hausses et baisses, cours de chaque valeur.")
+    description = (f"Les bourses africaines le {when} : Johannesburg, Le Caire, Lagos, BRVM, Nairobi et Casablanca. "
+                   "Indices, plus fortes hausses et baisses, cours de chaque valeur.")
     ld = [{"@type": "CollectionPage", "@id": _url(AFRICA_HUB_PATH), "url": _url(AFRICA_HUB_PATH), "name": title,
            "description": description, "inLanguage": "fr", "dateModified": day.isoformat()}]
     page = layout(title, description, AFRICA_HUB_PATH, "\n".join(body), json_ld=ld,
