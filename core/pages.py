@@ -1,4 +1,4 @@
-"""Pages HTML statiques pour les moteurs de recherche : glossaire, bourses africaines, résumé du jour.
+"""Pages HTML statiques pour les moteurs de recherche : glossaire, bourses africaines, résumé du jour, simulateurs.
 
 Streamlit fabrique ses pages en JavaScript, que Google ne voit pas. Ce module ne fait que du rendu : il reçoit des
 données et rend du HTML (et du XML pour le plan du site). Aucun import de Streamlit, aucun réseau, aucune écriture :
@@ -13,6 +13,9 @@ import re
 import unicodedata
 from datetime import date
 from urllib.parse import quote, urlparse
+
+from core.simulators import (amortization, borrowing_capacity, doubling_time, future_value, loan_payment,
+                             purchasing_power, savings_plan)
 
 SITE = "https://finveille.com"
 AUTHOR = "Yassine Zouhair"
@@ -109,6 +112,29 @@ display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap
 .news p{margin:0}
 footer.site{border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;padding:20px 0 34px}
 footer.site a{color:var(--muted)}
+code{font:.92em ui-monospace,SFMono-Regular,Menlo,Consolas,monospace;overflow-wrap:anywhere}
+.formula{text-align:center}
+.formula code{font-size:1.05rem}
+.sim{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:16px 18px;margin:1em 0}
+.sim .fields{display:grid;grid-template-columns:minmax(0,1fr);gap:12px}
+.sim label{display:block;font-weight:600;font-size:.92rem;margin-bottom:4px}
+.sim input{width:100%;font:inherit;padding:10px 12px;border:1px solid var(--line);border-radius:8px;
+background:var(--bg);color:var(--fg)}
+.sim input:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+.sim output.results{display:block;margin-top:16px;border-top:1px solid var(--line)}
+.res{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:2px 16px;padding:9px 0;
+border-bottom:1px solid var(--line)}
+.res:last-child{border-bottom:0}
+.res strong{margin-left:auto;text-align:right}
+.res.main strong{font-size:1.4rem;color:var(--accent)}
+@media (min-width:640px){.sim .fields{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.chart.bars .paid{fill:var(--accent)}
+.chart.bars .gain{fill:var(--up)}
+.legend{font-size:.88rem;color:var(--muted);margin:.3em 0}
+.sw{display:inline-block;width:.8em;height:.8em;border-radius:2px;margin:0 .4em 0 1em;vertical-align:-.05em}
+.sw:first-child{margin-left:0}
+.sw.paid{background:var(--accent)}
+.sw.gain{background:var(--up)}
 """
 
 
@@ -214,11 +240,12 @@ NEWSLETTER_BOX = ('<aside class="news" aria-label="Le brief par e-mail">'
 
 def layout(title: str, description: str, path: str, body_html: str, *, json_ld: list[dict] | None = None,
            breadcrumb: list[tuple[str, str]] | None = None, app_link: str | None = None,
-           og_type: str = "website") -> str:
+           og_type: str = "website", script: str = "") -> str:
     """Une page HTML5 complète : en-tête, fil d'Ariane, corps, pied de page, balises pour les moteurs et JSON-LD.
 
     `body_html` est du HTML déjà échappé. `breadcrumb` : [(nom, chemin)], l'accueil d'abord (chemin « »).
-    `app_link` : l'adresse de la page interactive, proposée par un bouton « Ouvrir dans FinVeille »."""
+    `app_link` : l'adresse de la page interactive, proposée par un bouton « Ouvrir dans FinVeille ».
+    `script` : du JavaScript écrit par nous (jamais de données saisies), inséré en fin de page dans un <script>."""
     full_title = f"{title} · FinVeille"
     canonical = _url(path)
     graph = list(json_ld or [])
@@ -254,12 +281,14 @@ def layout(title: str, description: str, path: str, body_html: str, *, json_ld: 
         '<header class="site"><div class="wrap"><a class="brand" href="/">FinVeille</a>'
         '<nav aria-label="Navigation principale"><a href="/bourse/afrique.html">Bourses africaines</a>'
         '<a href="/resume/aujourdhui.html">Résumé du jour</a>'
+        '<a href="/simulateur/tous-les-simulateurs.html">Simulateurs</a>'
         '<a href="/glossaire/index-des-termes.html">Glossaire</a></nav></div></header>\n'
         f'<div class="wrap">{bar}\n<main>\n{body_html}\n</main>\n{NEWSLETTER_BOX}</div>\n'
         '<footer class="site"><div class="wrap">'
         f'<p>FinVeille, créé par <a href="/about">{AUTHOR}</a> · <a href="mailto:{CONTACT}">{CONTACT}</a></p>'
         '<p><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a></p>'
-        "</div></footer>\n</body>\n</html>\n")
+        "</div></footer>\n" + (f"<script>{script.replace('</', '<\\/')}</script>\n" if script else "")
+        + "</body>\n</html>\n")
 
 
 # --- Glossaire ---------------------------------------------------------------------------------------------------
@@ -650,6 +679,530 @@ def archive_page(days: list[date]) -> tuple[str, str]:
                   breadcrumb=[("Accueil", ""), ("Résumé du jour", LATEST_DAILY_PATH), ("Archives", ARCHIVES_PATH)],
                   app_link="/brief")
     return ARCHIVES_PATH, page
+
+
+# --- Simulateurs -------------------------------------------------------------------------------------------------
+# Une page par simulateur : un petit calculateur en JavaScript (écrit ici, sans bibliothèque) et, lisible sans
+# JavaScript, l'explication, la formule, un exemple calculé à la génération par core/simulators.py et la FAQ.
+SIMULATOR_HUB_PATH = "simulateur/tous-les-simulateurs.html"
+SIMULATOR_NOTE = "Simulation indicative, hors frais de dossier et de garantie. Ce n'est pas un conseil financier."
+SIMULATOR_TITLES = {
+    "credit-immobilier": "Simulateur de crédit immobilier : mensualité et coût total",
+    "capacite-emprunt": "Calculer sa capacité d'emprunt (règle des 35 %)",
+    "interets-composes": "Calcul des intérêts composés : simulateur d'épargne",
+    "inflation": "Calculer l'impact de l'inflation sur son pouvoir d'achat",
+    "regle-de-72": "Règle de 72 : en combien de temps un placement double-t-il ?",
+}
+SIMULATOR_SUMMARIES = {  # la phrase de chaque simulateur sur la page qui les réunit
+    "credit-immobilier": "la mensualité, le coût des intérêts et de l'assurance d'un prêt immobilier à taux fixe.",
+    "capacite-emprunt": "la somme que vos revenus permettent d'emprunter sans dépasser 35 % d'endettement.",
+    "interets-composes": "ce que devient une épargne avec un capital de départ, des versements et un rendement.",
+    "inflation": "ce que vaudra une somme dans quelques années quand les prix augmentent.",
+    "regle-de-72": "la durée qu'un placement met à doubler, par la règle de 72 et par le calcul exact.",
+}
+
+
+def simulator_path(name: str) -> str:
+    return f"simulateur/{name}.html"
+
+
+# Le JavaScript : des fonctions pures (testées avec node contre core/simulators.py), puis la liaison avec le formulaire.
+# Les chiffres sont écrits avec textContent ; aucun texte saisi n'est jamais interprété comme du HTML ou du code.
+_JS_BASE = r"""
+var FR0 = new Intl.NumberFormat('fr-FR', {style: 'currency', currency: 'EUR', minimumFractionDigits: 0,
+  maximumFractionDigits: 0});
+var FR2 = new Intl.NumberFormat('fr-FR', {style: 'currency', currency: 'EUR', minimumFractionDigits: 2,
+  maximumFractionDigits: 2});
+var FRN = new Intl.NumberFormat('fr-FR', {minimumFractionDigits: 2, maximumFractionDigits: 2});
+var FRY = {format: function (x) { return FRN.format(x) + ' ans'; }};
+var FRP = {format: function (x) { return FRN.format(x) + ' %'; }};
+function fvNum(text) {
+  var x = Number(String(text).replace(',', '.'));
+  return String(text).trim() === '' || !isFinite(x) ? NaN : x;
+}
+"""
+
+_JS_LOAN = r"""
+function fvLoan(p, r, y) {
+  var i = r / 1200, n = Math.round(y * 12);
+  return i === 0 ? p / n : p * i / (1 - Math.pow(1 + i, -n));
+}
+"""
+
+_JS_BIND = r"""
+(function () {
+  if (typeof document === 'undefined') return;
+  var form = document.getElementById('sim'), out = form.querySelector('output');
+  var fields = form.querySelectorAll('input'), cells = out.querySelectorAll('[data-r]');
+  function run() {
+    var v = {}, k, r;
+    for (k = 0; k < fields.length; k++) v[fields[k].name] = fvNum(fields[k].value);
+    r = fvCompute(v);
+    for (k = 0; k < cells.length; k++) {
+      var key = cells[k].getAttribute('data-r');
+      cells[k].textContent = r && isFinite(r[key]) ? FORMATS[key].format(r[key]) : '—';
+    }
+  }
+  form.addEventListener('input', run);
+  form.addEventListener('submit', function (e) { e.preventDefault(); });
+  run();
+})();
+"""
+
+_JS_CREDIT = _JS_LOAN + r"""
+function fvCompute(v) {
+  var a = isNaN(v.assurance) ? 0 : v.assurance, n = Math.round(v.duree * 12);
+  if (!(v.montant > 0 && v.taux >= 0 && n >= 1 && a >= 0)) return null;
+  var m = fvLoan(v.montant, v.taux, v.duree), ins = v.montant * a / 1200;
+  return {mensualite: m, avecAssurance: m + ins, interets: m * n - v.montant, assurance: ins * n,
+    total: (m + ins) * n};
+}
+var FORMATS = {mensualite: FR2, avecAssurance: FR2, interets: FR0, assurance: FR0, total: FR0};
+"""
+
+_JS_CAPACITY = _JS_LOAN + r"""
+function fvCapacity(revenus, charges, taux, duree, assurance) {
+  var perEuro = fvLoan(1, taux, duree) + assurance / 1200;
+  return (revenus * 0.35 - charges) / perEuro;
+}
+function fvCompute(v) {
+  var c = isNaN(v.charges) ? 0 : v.charges, a = isNaN(v.assurance) ? 0 : v.assurance;
+  var n = Math.round(v.duree * 12);
+  if (!(v.revenus > 0 && c >= 0 && v.taux >= 0 && n >= 1 && a >= 0)) return null;
+  var budget = v.revenus * 0.35 - c;
+  if (!(budget > 0)) return null;
+  var capacite = fvCapacity(v.revenus, c, v.taux, v.duree, a);
+  return {budget: budget, capacite: capacite, interets: capacite * (fvLoan(1, v.taux, v.duree) * n - 1),
+    assurance: capacite * a / 1200 * n};
+}
+var FORMATS = {budget: FR2, capacite: FR0, interets: FR0, assurance: FR0};
+"""
+
+_JS_COMPOUND = r"""
+function fvFuture(c, m, a, y) {
+  var i = Math.pow(1 + a / 100, 1 / 12) - 1, n = Math.round(y * 12), g = Math.pow(1 + i, n);
+  return c * g + (i ? m * (g - 1) / i : m * n);
+}
+function fvCompute(v) {
+  var n = Math.round(v.duree * 12);
+  if (!(v.capital >= 0 && v.versement >= 0 && v.rendement > -100 && n >= 1)) return null;
+  var fin = fvFuture(v.capital, v.versement, v.rendement, v.duree), paid = v.capital + v.versement * n;
+  return {capitalFinal: fin, verse: paid, interets: fin - paid, part: fin ? (fin - paid) / fin * 100 : 0};
+}
+var FORMATS = {capitalFinal: FR0, verse: FR0, interets: FR0, part: FRP};
+"""
+
+_JS_INFLATION = r"""
+function fvPower(m, infl, y) { return m / Math.pow(1 + infl / 100, y); }
+function fvCompute(v) {
+  if (!(v.montant >= 0 && v.inflation > -100 && v.annees >= 0)) return null;
+  var p = fvPower(v.montant, v.inflation, v.annees);
+  return {pouvoir: p, perte: v.montant - p, part: v.montant ? (v.montant - p) / v.montant * 100 : 0,
+    necessaire: v.montant * Math.pow(1 + v.inflation / 100, v.annees)};
+}
+var FORMATS = {pouvoir: FR0, perte: FR0, part: FRP, necessaire: FR0};
+"""
+
+_JS_RULE72 = r"""
+function fvDoubling(r) { return [72 / r, Math.log(2) / Math.log(1 + r / 100)]; }
+function fvCompute(v) {
+  if (!(v.rendement > 0)) return null;
+  var d = fvDoubling(v.rendement);
+  return {approx: d[0], exact: d[1], ecart: d[0] - d[1]};
+}
+var FORMATS = {approx: FRY, exact: FRY, ecart: FRY};
+"""
+
+
+def _eur(value: float, decimals: int = 0) -> str:
+    return f"{fr_number(value, decimals)}{NBSP}€"
+
+
+def _rate(value: float) -> str:
+    """« 3 % », « 3,5 % » : le taux sans zéros inutiles."""
+    return f"{fr_number(value, 2).rstrip('0').rstrip(',')}{NBSP}%"
+
+
+def _years(value: float) -> str:
+    return f"{fr_number(value, 2)}{NBSP}ans"
+
+
+def _sim_form(fields: list[tuple[str, str, str]], results: list[tuple[str, str, str, bool]]) -> str:
+    """Le formulaire et son résultat. `fields` : (nom, libellé, valeur par défaut) ; `results` : (clé, libellé, texte
+    calculé d'avance, mis en avant). Sans JavaScript, le résultat montre l'exemple."""
+    inputs = "".join(
+        f'<div><label for="{n}">{_e(label)}</label><input id="{n}" name="{n}" type="number" inputmode="decimal" '
+        f'step="any" value="{_e(default)}" autocomplete="off"></div>' for n, label, default in fields)
+    rows = "".join(
+        f'<span class="res{" main" if main else ""}"><span class="k">{_e(label)}</span>'
+        f'<strong data-r="{key}">{_e(text)}</strong></span>' for key, label, text, main in results)
+    names = " ".join(n for n, *_ in fields)
+    return ('<noscript><p class="muted">Le calcul en direct demande JavaScript. Les chiffres ci-dessous sont ceux de '
+            "l'exemple, calculé d'avance.</p></noscript>\n"
+            f'<form id="sim" class="sim" aria-label="Simulateur" novalidate><div class="fields">{inputs}</div>'
+            f'<output class="results" for="{names}" aria-live="polite">{rows}</output></form>')
+
+
+def _sim_chart(rows: list[tuple[int, float, float]], label: str) -> str:
+    """Un graphique SVG en barres empilées, une barre par année : (année, versé, intérêts) ; sans bibliothèque."""
+    width, height, pad = 600, 200, 6
+    top = max(paid + gain for _, paid, gain in rows) or 1.0
+    slot = (width - 2 * pad) / len(rows)
+    bar, base = slot * 0.72, height - pad
+    scale = (height - 2 * pad) / top
+    shapes = []
+    for k, (_, paid, gain) in enumerate(rows):
+        x = pad + k * slot + (slot - bar) / 2
+        shapes.append(f'<rect class="paid" x="{x:.1f}" y="{base - paid * scale:.1f}" width="{bar:.1f}" '
+                      f'height="{paid * scale:.1f}"/>')
+        shapes.append(f'<rect class="gain" x="{x:.1f}" y="{base - (paid + gain) * scale:.1f}" width="{bar:.1f}" '
+                      f'height="{gain * scale:.1f}"/>')
+    return (f'<svg class="chart bars" viewBox="0 0 {width} {height}" role="img" aria-label="{_e(label)}">'
+            f'{"".join(shapes)}</svg><p class="legend"><span class="sw paid"></span>Somme versée'
+            '<span class="sw gain"></span>Intérêts gagnés</p>')
+
+
+def _sim_faq(faq: list[tuple[str, str]]) -> str:
+    return "<h2>Questions fréquentes</h2>" + "".join(f"<h3>{_e(q)}</h3><p>{_e(a)}</p>" for q, a in faq)
+
+
+def _sim_others(current: str) -> str:
+    links = "".join(f'<li><a href="{_e(_href(simulator_path(name)))}">{_e(title)}</a></li>'
+                    for name, title in SIMULATOR_TITLES.items() if name != current)
+    return (f'<h2>Les autres simulateurs</h2><ul class="plain">{links}</ul>'
+            f'<p><a href="{_href(SIMULATOR_HUB_PATH)}">Tous les simulateurs</a></p>')
+
+
+def _sim_page(name: str, description: str, lead: str, form: str, explain: str, example: str, faq: list[tuple[str, str]],
+              script: str, *, chart: str = "") -> tuple[str, str]:
+    """La page d'un simulateur : (chemin, html). `explain` et `example` sont du HTML déjà échappé."""
+    path, title = simulator_path(name), SIMULATOR_TITLES[name]
+    body = [f"<h1>{_e(title)}</h1>", f'<p class="lead">{_e(lead)}</p>', "<h2>Le simulateur</h2>", form,
+            "<h2>Comment ça marche</h2>", explain, "<h2>Exemple chiffré</h2>", example, chart, _sim_faq(faq),
+            _sim_others(name), f'<p class="muted">{_e(SIMULATOR_NOTE)}</p>']
+    me = {"@id": f"{SITE}/#auteur"}
+    ld = [{"@type": "WebApplication", "@id": f"{_url(path)}#application", "name": title, "url": _url(path),
+           "description": description, "applicationCategory": "FinanceApplication", "operatingSystem": "Tous",
+           "offers": {"@type": "Offer", "price": "0", "priceCurrency": "EUR"}, "inLanguage": "fr", "author": me},
+          {"@type": "FAQPage", "@id": f"{_url(path)}#faq", "inLanguage": "fr", "mainEntity": [
+              {"@type": "Question", "name": q, "acceptedAnswer": {"@type": "Answer", "text": a}} for q, a in faq]}]
+    page = layout(title, description, path, "\n".join(part for part in body if part), json_ld=ld,
+                  breadcrumb=[("Accueil", ""), ("Simulateurs", SIMULATOR_HUB_PATH), (title, path)],
+                  app_link="/simulators", script=_JS_BASE + script + _JS_BIND)
+    return path, page
+
+
+def _formula(text: str, legend: str) -> str:
+    return f'<div class="card formula"><p><code>{_e(text)}</code></p><p class="muted">{_e(legend)}</p></div>'
+
+
+def simulator_credit() -> tuple[str, str]:
+    """Le simulateur de crédit immobilier : mensualité, coût des intérêts et de l'assurance."""
+    principal, rate, years, ins = 200_000, 3.5, 20, 0.30
+    payment = loan_payment(principal, rate, years)
+    schedule = amortization(principal, rate, years, ins)
+    interest, insurance = float(schedule["intérêts"].sum()), float(schedule["assurance"].sum())
+    monthly_ins = principal * ins / 100 / 12
+    total = principal + interest + insurance
+    first = schedule.iloc[0]
+    sample = f"{_eur(principal)} à {_rate(rate)} sur {years} ans"
+    form = _sim_form(
+        [("montant", "Montant emprunté (€)", "200000"), ("taux", "Taux annuel (%)", "3.5"),
+         ("duree", "Durée (années)", "20"), ("assurance", "Taux d'assurance (% par an, facultatif)", "0.3")],
+        [("mensualite", "Mensualité hors assurance", _eur(payment, 2), True),
+         ("avecAssurance", "Mensualité avec assurance", _eur(payment + monthly_ins, 2), False),
+         ("interets", "Coût total des intérêts", _eur(interest), False),
+         ("assurance", "Coût de l'assurance", _eur(insurance), False),
+         ("total", "Total remboursé", _eur(total), False)])
+    explain = (
+        "<p>Pour un prêt à taux fixe, la mensualité est la même du premier au dernier mois. Le taux mensuel est le "
+        "taux annuel divisé par 12, comme le font les banques françaises. Le simulateur applique la formule de "
+        "l'annuité constante :</p>"
+        + _formula("M = C × i ÷ (1 − (1 + i)^−n)",
+                   "C : capital emprunté. i : taux mensuel (taux annuel ÷ 12). n : nombre de mensualités (durée en "
+                   "années × 12).")
+        + "<p>Le coût total des intérêts est M × n − C. L'assurance est calculée sur le capital emprunté : taux "
+          "d'assurance × capital ÷ 12 chaque mois. Si le taux est de 0 %, la mensualité est simplement C ÷ n.</p>")
+    rows = [["Mensualité hors assurance", _e(_eur(payment, 2))],
+            [f"Assurance par mois ({_rate(ins)} par an)", _e(_eur(monthly_ins, 2))],
+            ["Mensualité avec assurance", _e(_eur(payment + monthly_ins, 2))],
+            ["Coût total des intérêts", _e(_eur(interest))], ["Coût de l'assurance", _e(_eur(insurance))],
+            ["Total remboursé", _e(_eur(total))]]
+    grid = [[f"{y} ans", *[_e(_eur(loan_payment(principal, r, y), 2)) for r in (3, 3.5, 4)]] for y in (15, 20, 25)]
+    example = (f"<p>Un prêt de {_e(sample)}, avec une assurance à {_e(_rate(ins))} par an : la mensualité hors "
+               f"assurance est de {_e(_eur(payment, 2))}. Au cours de la première année, "
+               f"{_e(_eur(first['capital']))} de capital et {_e(_eur(first['intérêts']))} d'intérêts sont "
+               "remboursés : au début, les intérêts pèsent lourd dans la mensualité.</p>"
+               + _facts(rows) + f"<h3>Mensualité hors assurance pour {_e(_eur(principal))}</h3>"
+               + _table([("Durée", False), *[(_rate(r), True) for r in (3, 3.5, 4)]], grid))
+    long_, short = loan_payment(principal, rate, 25), loan_payment(principal, rate, 15)
+    extra = (long_ * 25 * 12 - principal) - (short * 15 * 12 - principal)
+    faq = [("Comment calcule-t-on la mensualité d'un crédit immobilier ?",
+            "Avec la formule M = C × i ÷ (1 − (1 + i)^−n), où C est le capital emprunté, i le taux mensuel (le taux "
+            f"annuel divisé par 12) et n le nombre de mensualités. Pour {sample}, la mensualité hors assurance est "
+            f"de {_eur(payment, 2)}."),
+           ("Quel est l'effet de la durée sur le coût du crédit ?",
+            f"Une durée plus longue réduit la mensualité mais augmente le coût des intérêts. Pour {_eur(principal)} "
+            f"à {_rate(rate)}, la mensualité passe de {_eur(short, 2)} sur 15 ans à {_eur(long_, 2)} sur 25 ans, "
+            f"mais les intérêts augmentent de {_eur(extra)}."),
+           ("Comment est calculée l'assurance emprunteur ici ?",
+            "Le simulateur applique le taux d'assurance au capital emprunté, ce qui donne une assurance constante "
+            "chaque mois. Certains contrats la calculent sur le capital restant dû : elle diminue alors avec le temps "
+            "et coûte moins cher au total. Le taux effectif global (TAEG) d'une offre de prêt inclut aussi les frais "
+            "de dossier et de garantie, que ce simulateur ne compte pas.")]
+    return _sim_page("credit-immobilier",
+                     f"Calculez la mensualité de votre crédit immobilier, le coût total des intérêts et de "
+                     f"l'assurance. Exemple : {sample}, mensualité de {_eur(payment, 2)}.",
+                     "Calculez la mensualité de votre prêt immobilier, le coût total des intérêts et celui de "
+                     "l'assurance emprunteur. Le calcul se fait dans la page, sans inscription.",
+                     form, explain, example, faq, _JS_CREDIT)
+
+
+def simulator_capacity() -> tuple[str, str]:
+    """Le simulateur de capacité d'emprunt, avec la règle des 35 % (même logique que `borrowing_capacity`)."""
+    income, charges, rate, years, ins = 3_000, 0, 3.5, 20, 0.30
+    capacity = borrowing_capacity(income, rate, years, ins)
+    budget = income * 35 / 100
+    interest = capacity * (loan_payment(1.0, rate, years) * years * 12 - 1)
+    insurance = capacity * ins / 100 / 12 * years * 12
+    with_charges = borrowing_capacity(income - 300 / 0.35, rate, years, ins)  # 300 € de crédits en cours
+    longer = borrowing_capacity(income, rate, 25, ins)
+    form = _sim_form(
+        [("revenus", "Revenus nets mensuels (€)", "3000"), ("charges", "Charges de crédit en cours (€ par mois)", "0"),
+         ("taux", "Taux annuel (%)", "3.5"), ("duree", "Durée (années)", "20"),
+         ("assurance", "Taux d'assurance (% par an, facultatif)", "0.3")],
+        [("budget", "Mensualité maximale, assurance comprise", _eur(budget - charges, 2), False),
+         ("capacite", "Capacité d'emprunt", _eur(capacity), True),
+         ("interets", "Coût total des intérêts", _eur(interest), False),
+         ("assurance", "Coût de l'assurance", _eur(insurance), False)])
+    explain = (
+        "<p>Le Haut Conseil de stabilité financière (HCSF) demande aux banques de limiter le taux d'effort des "
+        "emprunteurs à 35 % de leurs revenus, assurance comprise. La mensualité maximale est donc :</p>"
+        + _formula("mensualité maximale = revenus × 35 % − crédits en cours",
+                   "Capacité d'emprunt = mensualité maximale ÷ (mensualité pour 1 € emprunté + assurance mensuelle "
+                   "pour 1 €).")
+        + "<p>La mensualité pour 1 € emprunté vient de la formule du crédit à taux fixe (taux mensuel = taux annuel "
+          "÷ 12). Le simulateur retourne la somme qui, remboursée sur la durée choisie, atteint exactement cette "
+          "mensualité maximale.</p>")
+    rows = [["Revenus nets mensuels", _e(_eur(income))], ["Mensualité maximale (35 %)", _e(_eur(budget, 2))],
+            ["Capacité d'emprunt", _e(_eur(capacity))], ["Coût total des intérêts", _e(_eur(interest))],
+            ["Coût de l'assurance", _e(_eur(insurance))]]
+    grid = [[_e(_eur(i)), _e(_eur(i * 0.35, 2)), *[_e(_eur(borrowing_capacity(i, rate, y, ins))) for y in (20, 25)]]
+            for i in (2_000, 2_500, 3_000, 4_000, 5_000)]
+    example = (f"<p>Avec {_e(_eur(income))} de revenus nets par mois, un prêt sur {years} ans à {_e(_rate(rate))} et "
+               f"une assurance à {_e(_rate(ins))}, la mensualité maximale est de {_e(_eur(budget, 2))} et la capacité "
+               f"d'emprunt de {_e(_eur(capacity))}.</p>" + _facts(rows)
+               + f"<h3>Capacité d'emprunt à {_e(_rate(rate))}, assurance à {_e(_rate(ins))}</h3>"
+               + _table([("Revenus nets", True), ("Mensualité max.", True), ("Sur 20 ans", True),
+                         ("Sur 25 ans", True)], grid))
+    faq = [("Qu'est-ce que la règle des 35 % ?",
+            "Le Haut Conseil de stabilité financière (HCSF) fixe aux banques un taux d'effort maximal de 35 % : "
+            "les mensualités de crédit, assurance comprise, ne doivent pas dépasser 35 % des revenus de "
+            "l'emprunteur. La durée du prêt est limitée à 25 ans (27 ans pour un logement neuf avec différé). Les "
+            "banques disposent d'une petite marge de dérogation."),
+           ("Les crédits en cours comptent-ils dans le calcul ?",
+            "Oui. Les mensualités des crédits en cours (consommation, automobile, immobilier) s'ajoutent à la "
+            f"nouvelle mensualité dans le taux d'effort. Avec 300 € de crédits en cours pour {_eur(income)} de "
+            f"revenus, la capacité d'emprunt tombe de {_eur(capacity)} à {_eur(with_charges)}."),
+           ("Comment augmenter sa capacité d'emprunt ?",
+            "En allongeant la durée (dans la limite de 25 ans), en obtenant un taux plus bas, en soldant les crédits "
+            f"en cours ou en augmentant les revenus pris en compte. Passer de 20 à 25 ans porte ici la capacité de "
+            f"{_eur(capacity)} à {_eur(longer)}. Un apport n'augmente pas la capacité d'emprunt, mais le budget "
+            "total d'achat.")]
+    return _sim_page("capacite-emprunt",
+                     f"Calculez la somme que vous pouvez emprunter avec la règle des 35 % : avec {_eur(income)} de "
+                     f"revenus nets par mois, la capacité d'emprunt est de {_eur(capacity)} sur {years} ans.",
+                     "Combien pouvez-vous emprunter ? Indiquez vos revenus, vos crédits, le taux et la durée : le "
+                     "simulateur applique la limite de 35 % d'endettement.",
+                     form, explain, example, faq, _JS_CAPACITY)
+
+
+def simulator_compound() -> tuple[str, str]:
+    """Le simulateur d'intérêts composés (épargne avec versements mensuels), avec un graphique de l'exemple."""
+    initial, monthly, rate, years = 1_000, 100, 5, 20
+    plan = savings_plan(initial, monthly, rate, years)
+    final = future_value(initial, monthly, rate, years)
+    paid = initial + monthly * years * 12
+    gain = final - paid
+    share = gain / final * 100
+    form = _sim_form(
+        [("capital", "Capital initial (€)", "1000"), ("versement", "Versement mensuel (€)", "100"),
+         ("rendement", "Rendement annuel (%)", "5"), ("duree", "Durée (années)", "20")],
+        [("capitalFinal", "Capital final", _eur(final), True), ("verse", "Total versé", _eur(paid), False),
+         ("interets", "Intérêts gagnés", _eur(gain), False), ("part", "Part des intérêts dans le capital final",
+                                                              fr_pct(share, sign=False), False)])
+    explain = (
+        "<p>Avec des intérêts composés, les intérêts gagnés produisent eux-mêmes des intérêts. Le rendement annuel "
+        "est converti en taux mensuel équivalent, de sorte que 12 mois donnent exactement le rendement annuel. Les "
+        "versements sont faits en fin de mois :</p>"
+        + _formula("VF = C × (1 + i)^n + V × ((1 + i)^n − 1) ÷ i",
+                   "VF : capital final. C : capital initial. V : versement mensuel. i : taux mensuel équivalent, "
+                   "(1 + rendement annuel)^(1/12) − 1. n : nombre de mois.")
+        + "<p>Le résultat est brut : il ne tient compte ni des frais, ni de la fiscalité, ni des variations d'un "
+          "rendement réel, qui n'est jamais garanti.</p>")
+    rows = [["Capital initial", _e(_eur(initial))], ["Versement mensuel", _e(_eur(monthly))],
+            ["Rendement annuel", _e(_rate(rate))], ["Durée", _e(f"{years} ans")],
+            ["Capital final", _e(_eur(final))], ["Total versé", _e(_eur(paid))], ["Intérêts gagnés", _e(_eur(gain))]]
+    durations, yields = (10, 20, 30), (3, 5, 7)
+    grid = [[f"{y} ans", *[_e(_eur(future_value(initial, monthly, r, y))) for r in yields]] for y in durations]
+    bars = [(int(row["année"]), float(row["versé"]), float(row["intérêts"])) for _, row in plan.iterrows()
+            if row["année"] > 0]
+    sample = f"{_eur(initial)} puis {_eur(monthly)} par mois à {_rate(rate)} pendant {years} ans"
+    chart = ("<h3>Versé et intérêts, année par année</h3>"
+             + _sim_chart(bars, f"Capital année par année pour {sample} : la part des intérêts grandit chaque année")
+             + f'<p class="muted">Graphique de l\'exemple : après {years} ans, {_e(_eur(paid))} versés et '
+               f"{_e(_eur(gain))} d'intérêts.</p>")
+    example = (f"<p>{_e(sample[0].upper() + sample[1:])} : le capital final est de {_e(_eur(final))}, dont "
+               f"{_e(_eur(paid))} versés et {_e(_eur(gain))} d'intérêts.</p>" + _facts(rows)
+               + f"<h3>Capital final pour {_e(_eur(initial))} puis {_e(_eur(monthly))} par mois</h3>"
+               + _table([("Durée", False), *[(f"à {_rate(r)}", True) for r in yields]], grid))
+    first = plan.iloc[1]
+    year_one, year_two = initial * (1 + rate / 100), initial * (1 + rate / 100) ** 2
+    compounded = year_two - year_one - initial * rate / 100
+    faq = [("Qu'est-ce que les intérêts composés ?",
+            "Les intérêts composés sont des intérêts calculés sur le capital de départ et sur les intérêts déjà "
+            f"gagnés. Avec {_eur(initial)} à {_rate(rate)}, on obtient {_eur(year_one, 2)} au bout d'un an, "
+            f"puis {_eur(year_two, 2)} au bout de deux ans : {_eur(compounded, 2)} de cette somme sont des intérêts "
+            "sur les intérêts de la première année."),
+           ("Comment le capital final est-il calculé ?",
+            "Le rendement annuel est converti en taux mensuel équivalent, i = (1 + rendement)^(1/12) − 1. Le capital "
+            "final vaut C × (1 + i)^n + V × ((1 + i)^n − 1) ÷ i, avec n le nombre de mois et V le versement mensuel, "
+            "versé en fin de mois. Les frais et la fiscalité ne sont pas déduits."),
+           ("Pourquoi la durée compte-t-elle autant ?",
+            f"Parce que les intérêts s'ajoutent les uns aux autres. Dans l'exemple, les intérêts de la première "
+            f"année sont de {_eur(first['intérêts'], 2)}, alors qu'après {years} ans ils représentent "
+            f"{fr_number(share, 0)}{NBSP}% du capital final ({_eur(gain)} sur {_eur(final)}).")]
+    return _sim_page("interets-composes",
+                     f"Calculez le capital final, le total versé et les intérêts gagnés d'une épargne. Exemple : "
+                     f"{sample}, soit {_eur(final)}.",
+                     "Un capital de départ, des versements chaque mois, un rendement annuel : le simulateur calcule "
+                     "ce que devient votre épargne grâce aux intérêts composés.",
+                     form, explain, example, faq, _JS_COMPOUND, chart=chart)
+
+
+def simulator_inflation() -> tuple[str, str]:
+    """Le simulateur d'inflation : ce que vaudra une somme, en euros d'aujourd'hui."""
+    amount, inflation, years = 10_000, 2, 10
+    power = float(purchasing_power(amount, inflation, years)["pouvoir d'achat"].iloc[-1])
+    loss = amount - power
+    needed = amount * (1 + inflation / 100) ** years
+    form = _sim_form(
+        [("montant", "Montant (€)", "10000"), ("inflation", "Inflation annuelle (%)", "2"),
+         ("annees", "Durée (années)", "10")],
+        [("pouvoir", "Pouvoir d'achat dans l'avenir (en euros d'aujourd'hui)", _eur(power), True),
+         ("perte", "Perte de pouvoir d'achat", _eur(loss), False),
+         ("part", "Part du pouvoir d'achat perdue", fr_pct(loss / amount * 100, sign=False), False),
+         ("necessaire", "Somme nécessaire pour garder le même pouvoir d'achat", _eur(needed), False)])
+    explain = (
+        "<p>Quand les prix montent de l'inflation par an, la même somme achète un peu moins chaque année. Son "
+        "pouvoir d'achat, exprimé en euros d'aujourd'hui, est :</p>"
+        + _formula("pouvoir d'achat = montant ÷ (1 + inflation)^années",
+                   "L'inflation est exprimée par an, en fraction (2 % = 0,02). Pour conserver le même pouvoir d'achat, "
+                   "il faut montant × (1 + inflation)^années.")
+        + "<p>Le simulateur suppose une inflation constante, ce qui n'arrive jamais exactement : c'est un ordre de "
+          "grandeur.</p>")
+    rows = [["Somme de départ", _e(_eur(amount))], ["Inflation annuelle", _e(_rate(inflation))],
+            ["Durée", _e(f"{years} ans")], ["Pouvoir d'achat en euros d'aujourd'hui", _e(_eur(power))],
+            ["Perte de pouvoir d'achat", _e(_eur(loss))], ["Somme nécessaire pour compenser", _e(_eur(needed))]]
+    spans = (10, 20, 30)
+    grid = [[_rate(i), *[_e(_eur(amount / (1 + i / 100) ** y)) for y in spans]] for i in (1, 2, 3, 5)]
+    example = (f"<p>{_e(_eur(amount))} laissés de côté pendant {years} ans avec une inflation de "
+               f"{_e(_rate(inflation))} par an ne valent plus que {_e(_eur(power))} en euros d'aujourd'hui : "
+               f"{_e(_eur(loss))} de pouvoir d'achat disparaissent.</p>" + _facts(rows)
+               + f"<h3>Ce que valent {_e(_eur(amount))} dans le futur, en euros d'aujourd'hui</h3>"
+               + _table([("Inflation", False), *[(f"dans {y} ans", True) for y in spans]], grid))
+    real = ((1 + 0.03) / (1 + inflation / 100) - 1) * 100
+    faq = [("Comment calculer l'impact de l'inflation sur une somme ?",
+            "On divise la somme par (1 + inflation)^années. Avec une inflation de "
+            f"{_rate(inflation)} par an, {_eur(amount)} ne valent plus que {_eur(power)} en euros d'aujourd'hui "
+            f"après {years} ans."),
+           ("Pourquoi une épargne perd-elle de la valeur si son rendement est inférieur à l'inflation ?",
+            "Parce que ses intérêts ne compensent pas la hausse des prix : son rendement réel est négatif. Le "
+            "rendement réel vaut (1 + rendement) ÷ (1 + inflation) − 1, soit à peu près le rendement moins "
+            f"l'inflation. Un placement à 3 % avec une inflation de {_rate(inflation)} gagne {fr_pct(real, sign=False)}"
+            " en pouvoir d'achat par an ; à 1 %, il en perd."),
+           ("Quelle somme faut-il pour garder le même pouvoir d'achat ?",
+            f"Il faut multiplier la somme par (1 + inflation)^années. Avec {_rate(inflation)} d'inflation par an, "
+            f"il faut {_eur(needed)} dans {years} ans pour acheter ce que {_eur(amount)} achètent aujourd'hui.")]
+    return _sim_page("inflation",
+                     f"Calculez ce que vaudra une somme dans le futur quand les prix augmentent. Exemple : "
+                     f"{_eur(amount)} avec {_rate(inflation)} d'inflation pendant {years} ans valent {_eur(power)}.",
+                     "L'inflation réduit ce que l'on peut acheter avec la même somme. Indiquez un montant, une "
+                     "inflation annuelle et une durée : le simulateur calcule le pouvoir d'achat restant.",
+                     form, explain, example, faq, _JS_INFLATION)
+
+
+def simulator_rule72() -> tuple[str, str]:
+    """Le simulateur de la règle de 72 : durée de doublement d'un placement."""
+    rate = 6
+    approx, exact = doubling_time(rate)
+    form = _sim_form([("rendement", "Rendement annuel (%)", "6")],
+                     [("approx", "Règle de 72 (72 ÷ rendement)", _years(approx), False),
+                      ("exact", "Durée exacte", _years(exact), True),
+                      ("ecart", "Écart de la règle de 72", _years(approx - exact), False)])
+    explain = (
+        "<p>Pour savoir en combien d'années un capital double, on divise 72 par le rendement annuel en pourcentage. "
+        "C'est une approximation facile à faire de tête. La durée exacte vient de l'intérêt composé :</p>"
+        + _formula("durée exacte = ln 2 ÷ ln(1 + rendement)",
+                   "Règle de 72 : durée ≈ 72 ÷ rendement (en %). Le rendement est exprimé par an, en fraction "
+                   "pour le calcul exact (6 % = 0,06).")
+        + "<p>La règle de 72 est la plus précise pour des rendements de 6 % à 10 %. Elle sert aussi à l'inflation : "
+          "à 3 % par an, les prix doublent en 24 ans environ.</p>")
+    rows = []
+    for r in range(1, 11):
+        near, true = doubling_time(r)
+        rows.append([_rate(r), *[_e(_years(x)) for x in (near, true, near - true)]])
+    example = (f"<p>À {_e(_rate(rate))} par an, la règle de 72 donne {_e(_years(approx))} (72 ÷ 6) pour doubler un "
+               f"capital ; le calcul exact donne {_e(_years(exact))}. L'écart est de {_e(_years(approx - exact))}.</p>"
+               "<h3>Durée de doublement de 1 % à 10 %</h3>"
+               + _table([("Rendement", False), ("72 ÷ rendement", True), ("Durée exacte", True), ("Écart", True)],
+                        rows))
+    low = doubling_time(1)
+    mid = doubling_time(3)
+    faq = [("Comment fonctionne la règle de 72 ?",
+            f"On divise 72 par le rendement annuel en pourcentage. À {_rate(rate)}, 72 ÷ 6 donne 12 ans pour doubler "
+            f"un capital ; le calcul exact donne {_years(exact)}."),
+           ("La règle de 72 est-elle exacte ?",
+            "Non, c'est une approximation. La durée exacte est ln 2 ÷ ln(1 + rendement). L'écart est faible entre "
+            f"6 % et 10 %, plus grand pour les petits rendements : à 1 %, la règle donne {_years(low[0])} contre "
+            f"{_years(low[1])} en réalité."),
+           ("Peut-on utiliser la règle de 72 pour l'inflation ?",
+            f"Oui : les prix doublent en 72 ÷ inflation années. Avec 3 % d'inflation par an, c'est environ "
+            f"{fr_number(mid[0], 0)} ans, contre {_years(mid[1])} avec le calcul exact. Le pouvoir d'achat d'une "
+            "somme est alors divisé par deux.")]
+    return _sim_page("regle-de-72",
+                     f"En combien d'années un placement double-t-il ? La règle de 72 et le calcul exact : à "
+                     f"{_rate(rate)} par an, {_years(approx)} contre {_years(exact)}.",
+                     "Divisez 72 par le rendement annuel pour estimer la durée de doublement d'un capital. Le "
+                     "simulateur compare la règle de 72 et la durée exacte.",
+                     form, explain, example, faq, _JS_RULE72)
+
+
+def simulator_hub() -> tuple[str, str]:
+    """La page qui réunit les simulateurs : (chemin, html). Pas de « index.html » : le serveur le redirigerait."""
+    title = "Simulateurs financiers gratuits : crédit, épargne, inflation"
+    description = ("Cinq simulateurs gratuits en français : crédit immobilier, capacité d'emprunt, intérêts "
+                   "composés, inflation et règle de 72. Les calculs se font dans la page.")
+    items = "".join(f'<li><a href="{_e(_href(simulator_path(name)))}">{_e(SIMULATOR_TITLES[name])}</a> — '
+                    f"{_e(text[0].upper() + text[1:])}</li>" for name, text in SIMULATOR_SUMMARIES.items())
+    body = [f"<h1>{_e(title)}</h1>",
+            '<p class="lead">Des calculateurs simples, qui fonctionnent dans la page, sans inscription. '
+            "Chacun explique sa formule et donne un exemple chiffré.</p>", f'<ul class="plain">{items}</ul>',
+            f'<p class="muted">{_e(SIMULATOR_NOTE)}</p>']
+    ld = [{"@type": "CollectionPage", "@id": _url(SIMULATOR_HUB_PATH), "url": _url(SIMULATOR_HUB_PATH), "name": title,
+           "description": description, "inLanguage": "fr",
+           "mainEntity": {"@type": "ItemList", "itemListElement": [
+               {"@type": "ListItem", "position": i, "name": SIMULATOR_TITLES[name], "url": _url(simulator_path(name))}
+               for i, name in enumerate(SIMULATOR_TITLES, 1)]}}]
+    page = layout(title, description, SIMULATOR_HUB_PATH, "\n".join(body), json_ld=ld,
+                  breadcrumb=[("Accueil", ""), ("Simulateurs", SIMULATOR_HUB_PATH)], app_link="/simulators")
+    return SIMULATOR_HUB_PATH, page
+
+
+def simulator_pages() -> list[tuple[str, str]]:
+    """Les cinq simulateurs puis la page qui les réunit : [(chemin, html)]."""
+    return [simulator_credit(), simulator_capacity(), simulator_compound(), simulator_inflation(), simulator_rule72(),
+            simulator_hub()]
 
 
 # --- Plan du site ------------------------------------------------------------------------------------------------

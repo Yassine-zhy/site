@@ -115,7 +115,8 @@ def crawler_text(site: str = SITE) -> str:
         f'<p>Pages à lire sans application : '
         f'<a href="{escape(site)}/bourse/afrique.html">Bourses africaines aujourd\'hui</a>'
         f' · <a href="{escape(site)}/resume/aujourdhui.html">Résumé économique du jour</a>'
-        f' · <a href="{escape(site)}/glossaire/index-des-termes.html">Glossaire de la finance</a>.</p>'
+        f' · <a href="{escape(site)}/glossaire/index-des-termes.html">Glossaire de la finance</a>'
+        f' · <a href="{escape(site)}/simulateur/tous-les-simulateurs.html">Simulateurs financiers</a>.</p>'
         f'<h2>Qui fait FinVeille ?</h2><p>FinVeille est un projet étudiant créé par <a href="{escape(site)}/about">'
         f'{escape(AUTHOR)}</a>. Contact : <a href="mailto:{CONTACT}">{CONTACT}</a>.</p>'
         f'<p>{legal}</p></main>'
@@ -177,8 +178,9 @@ def main() -> None:
     # robots.txt et sitemap.xml à la racine du site : Streamlit sert son dossier static/ à l'adresse /
     (static / "robots.txt").write_text(robots(), encoding="utf-8")
     (static / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
-    # étape 52 : les pages HTML statiques (bourses africaines, glossaire, résumés du jour) que Streamlit sert à la
-    # racine du site ; le glossaire est écrit dès la construction, le reste pendant que le site tourne (public_pages.py)
+    # étape 52 : les pages HTML statiques (bourses africaines, glossaire, simulateurs, résumés du jour) que Streamlit
+    # sert à la racine du site ; le glossaire et les simulateurs sont écrits dès la construction, le reste pendant
+    # que le site tourne (public_pages.py)
     sys.path.insert(0, str(ROOT))  # lancé par « python deploy/brand_index.py » : le dossier finveille/ n'y est pas
     import public_pages
 
@@ -187,6 +189,7 @@ def main() -> None:
     for folder in folders:
         folder.mkdir(exist_ok=True)
     public_pages.publish_glossary()
+    public_pages.publish_simulators()
     public_pages.write_sitemap()
     give_to_runtime_user([*folders, static / "sitemap.xml"])
     print(f"Page de départ réécrite : {index}")
