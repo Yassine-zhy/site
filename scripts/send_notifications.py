@@ -3,7 +3,8 @@
 Lancé par une tâche planifiée (GitHub Actions, voir .github/workflows/notifications.yml), depuis le dossier du
 projet :
 
-    python -m scripts.send_notifications brief             # le brief, aux comptes qui l'ont demandé
+    python -m scripts.send_notifications brief             # le brief, aux comptes qui l'ont demandé (à la main :
+                                                           # le serveur l'envoie lui-même, voir newsletter.py)
     python -m scripts.send_notifications alerts            # les alertes déclenchées (une fois par jour au plus)
     python -m scripts.send_notifications brief --dry-run   # affiche les e-mails sans les envoyer
 
@@ -17,6 +18,7 @@ import argparse
 import os
 import smtplib
 import sys
+from dataclasses import replace
 from datetime import date, datetime, timedelta, timezone
 
 import theme  # seulement les fonctions de mise en forme (dates et nombres à la française)
@@ -50,19 +52,38 @@ def unsubscribe_url(site_url: str) -> str:
     return f"{site_url}/settings" if site_url else ""
 
 
-def brief_emails(now: datetime, sender: str, site_url: str) -> list[tuple[str, object]]:
-    """Un brief par compte abonné : [(user_id, e-mail)]. Les comptes déjà servis aujourd'hui sont sautés."""
+def common_brief(now: datetime, articles: list, quotes: dict) -> Brief:
+    """Le contenu du brief qui est le même pour tout le monde (sans « Mes entreprises » ni agenda), calculé une fois.
+    `articles` : les dépêches collectées, `quotes` : {symbole: cotation} des instruments de HEADLINE_INSTRUMENTS."""
+    recent = [a for a in articles if a.published >= now - timedelta(hours=24)]
+    word = term_of_the_day(now.date())
+    return Brief(
+        date_label=theme.fr_date(now.astimezone(theme.DISPLAY_TZ)),
+        market=market_sentence({symbol: q.change for symbol, q in quotes.items()}),
+        headlines=[(label, a.title, a.source, a.url) for label, a, _ in front_page(recent, CATEGORIES)],
+        topics=analytics.rising_topics(articles, now=now),
+        word=(word, GLOSSARY[word][1]),
+    )
+
+
+def brief_subject(brief: Brief) -> str:
+    return f"Le brief FinVeille du {brief.date_label}"
+
+
+def brief_emails(now: datetime, sender: str, site_url: str, articles: list | None = None,
+                 quotes: dict | None = None) -> list[tuple[str, object]]:
+    """Un brief par compte abonné : [(user_id, e-mail)]. Les comptes déjà servis aujourd'hui sont sautés.
+    `articles` et `quotes` : ce que le serveur a déjà en mémoire (sinon, ils sont collectés ici)."""
     today = now.date().isoformat()
     users = [u for u in storage.users_with_setting("email_brief") if u["email"]
              and storage.get_setting(u["user_id"], "brief_sent") != today]
     if not users:
         return []
-    articles, _ = collect_articles({name: os.environ.get(name) for name in API_KEYS})
-    recent = [a for a in articles if a.published >= now - timedelta(hours=24)]
-    quotes = quotes_for(set(HEADLINE_INSTRUMENTS))
-    headlines = [(label, a.title, a.source, a.url) for label, a, _ in front_page(recent, CATEGORIES)]
-    topics = analytics.rising_topics(articles, now=now)
-    word = term_of_the_day(now.date())
+    if articles is None:
+        articles, _ = collect_articles({name: os.environ.get(name) for name in API_KEYS})
+    if quotes is None:
+        quotes = quotes_for(set(HEADLINE_INSTRUMENTS))
+    base = common_brief(now, articles, quotes)
     companies_by_user = {u["user_id"]: my_companies(u["user_id"]) for u in users}
     all_symbols = set().union(*companies_by_user.values())
     company_quotes = quotes_for(all_symbols)
@@ -76,21 +97,24 @@ def brief_emails(now: datetime, sender: str, site_url: str) -> list[tuple[str, o
     emails = []
     for user in users:
         mine = companies_by_user[user["user_id"]]
-        brief = Brief(
-            date_label=theme.fr_date(now.astimezone(theme.DISPLAY_TZ)),
-            market=market_sentence({symbol: q.change for symbol, q in quotes.items()}),
-            headlines=headlines,
-            topics=topics,
+        brief = replace(
+            base,
             companies=[(mine[s], theme.signed(company_quotes[s].change)) for s in mine if s in company_quotes],
             agenda=[(theme.fr_day(day), event) for day, event in
                     upcoming_events({s: calendars.get(s, {}) for s in mine}, mine, now.date())],
-            word=(word, GLOSSARY[word][1]),
         )
-        subject = f"Le brief FinVeille du {brief.date_label}"
         emails.append((user["user_id"], notify.make_message(
-            sender=sender, to=user["email"], subject=subject, text=brief.to_markdown(site_url),
+            sender=sender, to=user["email"], subject=brief_subject(base), text=brief.to_markdown(site_url),
             html_body=brief.to_html(site_url), unsubscribe=unsubscribe_url(site_url))))
     return emails
+
+
+def subscriber_email(brief: Brief, sender: str, subscriber: dict, site_url: str) -> object:
+    """Le brief d'un abonné sans compte (le contenu commun) : le lien de désabonnement est le sien, en un clic."""
+    link = f"{site_url}/brief?desabonnement={subscriber['token']}"
+    return notify.make_message(sender=sender, to=subscriber["email"], subject=brief_subject(brief),
+                               text=brief.to_markdown(site_url, unsubscribe=link),
+                               html_body=brief.to_html(site_url, unsubscribe=link), unsubscribe=link)
 
 
 def alert_emails(today: str, sender: str, site_url: str) -> list[tuple[str, object, list]]:
@@ -111,7 +135,8 @@ def alert_emails(today: str, sender: str, site_url: str) -> list[tuple[str, obje
 
 
 def purge(now: datetime, dry_run: bool = False) -> int:
-    """Durée de conservation (RGPD) : efface les comptes sans visite depuis 3 ans, puis les sessions et codes expirés.
+    """Durée de conservation (RGPD) : efface les comptes sans visite depuis 3 ans, puis les sessions et codes expirés,
+    et les inscriptions au brief jamais confirmées.
     Écrit seulement des nombres dans le journal, jamais d'adresses. Avec `dry_run`, rien n'est effacé, seulement compté.
     Renvoie le nombre de comptes concernés."""
     before = now - timedelta(days=storage.RETENTION_DAYS)
@@ -121,6 +146,7 @@ def purge(now: datetime, dry_run: bool = False) -> int:
         return accounts
     accounts = len(storage.purge_inactive(before))
     expired = storage.purge_expired(now)
+    storage.purge_subscribers(now - timedelta(days=storage.UNCONFIRMED_DAYS))  # inscriptions jamais confirmées
     print(f"{accounts} compte(s) inactif(s) depuis plus de 3 ans effacé(s), {expired} session(s) ou code(s) expiré(s) effacé(s)")
     return accounts
 

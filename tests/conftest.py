@@ -34,6 +34,12 @@ def no_public_pages_dir(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_newsletter_thread(monkeypatch):
+    """Le fil qui envoie le brief du matin (newsletter.start) ne tourne jamais pendant les tests."""
+    monkeypatch.setattr("newsletter.ENABLED", False)
+
+
+@pytest.fixture(autouse=True)
 def fresh_articles(monkeypatch):
     """Les dépêches gardées en mémoire (ui.ARTICLES) repartent de zéro à chaque test, sans fil d'arrière-plan."""
     import ui

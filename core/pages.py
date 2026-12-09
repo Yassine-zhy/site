@@ -104,6 +104,9 @@ ul.plain{list-style:none;padding:0;margin:.6em 0}
 ul.plain li{padding:6px 0;border-bottom:1px solid var(--line)}
 ul.plain li:last-child{border-bottom:0}
 ul.cols{columns:2 220px;column-gap:28px;padding-left:1.1em}
+.news{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px 18px;margin:0 0 26px;
+display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px 18px}
+.news p{margin:0}
 footer.site{border-top:1px solid var(--line);color:var(--muted);font-size:.88rem;padding:20px 0 34px}
 footer.site a{color:var(--muted)}
 """
@@ -202,6 +205,13 @@ def _change_html(change: float) -> str:
     return f'<span class="{_sign_class(change)}">{_e(fr_pct(change))}</span>'
 
 
+# L'encart avant le pied de page : un simple lien vers le formulaire de l'application (ces pages sont statiques)
+NEWSLETTER_BOX = ('<aside class="news" aria-label="Le brief par e-mail">'
+                  '<p><strong>Recevoir le résumé chaque matin</strong>'
+                  '<br><span class="muted">Gratuit, un e-mail par jour de Bourse.</span></p>'
+                  '<a class="open" href="/brief#newsletter">Je m\'abonne →</a></aside>\n')
+
+
 def layout(title: str, description: str, path: str, body_html: str, *, json_ld: list[dict] | None = None,
            breadcrumb: list[tuple[str, str]] | None = None, app_link: str | None = None,
            og_type: str = "website") -> str:
@@ -245,7 +255,7 @@ def layout(title: str, description: str, path: str, body_html: str, *, json_ld: 
         '<nav aria-label="Navigation principale"><a href="/bourse/afrique.html">Bourses africaines</a>'
         '<a href="/resume/aujourdhui.html">Résumé du jour</a>'
         '<a href="/glossaire/index-des-termes.html">Glossaire</a></nav></div></header>\n'
-        f'<div class="wrap">{bar}\n<main>\n{body_html}\n</main></div>\n'
+        f'<div class="wrap">{bar}\n<main>\n{body_html}\n</main>\n{NEWSLETTER_BOX}</div>\n'
         '<footer class="site"><div class="wrap">'
         f'<p>FinVeille, créé par <a href="/about">{AUTHOR}</a> · <a href="mailto:{CONTACT}">{CONTACT}</a></p>'
         '<p><a href="/mentions-legales">Mentions légales</a> · <a href="/confidentialite">Confidentialité</a></p>'

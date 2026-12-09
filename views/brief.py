@@ -9,6 +9,7 @@ from core import assistant, storage
 from core.brief import HEADLINE_INSTRUMENTS, Brief, front_page, market_sentence, upcoming_events
 from core.config import CATEGORIES
 from core.glossary import GLOSSARY, term_of_the_day
+from newsletter import handle_links, newsletter_form
 from theme import esc, safe_url
 from ui import (
     ai_enabled,
@@ -21,6 +22,8 @@ from ui import (
     load_symbol_quotes,
     load_trends,
 )
+
+handle_links()  # ?abonnement=<jeton> confirme l'inscription au brief, ?desabonnement=<jeton> l'efface
 
 now = datetime.now(timezone.utc)
 articles, _, collected = load_articles(api_keys())
@@ -135,3 +138,7 @@ st.download_button("Télécharger le brief (.md)", data=brief.to_markdown().enco
                    icon=":material/download:")
 st.caption("Format Markdown : il s'ouvre dans n'importe quel éditeur de texte et s'affiche joliment sur GitHub ou "
            "Notion. Brief généré automatiquement, sans conseil en investissement.")
+
+# --- Recevoir le brief par e-mail (l'ancre permet le lien /brief#newsletter des pages pour Google) -----------------
+st.html('<div id="newsletter"></div>')
+newsletter_form("brief")
