@@ -32,6 +32,8 @@ CONTACT = "contact.finveille@gmail.com"
 AUTHOR_LINKS = [u.strip() for u in os.environ.get("AUTHOR_LINKS", "").split(",") if u.strip().startswith("https://")]
 # Les pages publiques (étape 51) : (adresse, nom, ce qu'on y trouve) ; elles forment le plan du site et le texte lu par
 # les moteurs de recherche avant que l'application ne démarre
+GOOGLE_VERIFICATION = "googlef8609b20654f5055.html"  # Google Search Console
+
 PAGES = [
     ("", "Le fil", "l'actualité financière de plus de 40 sources, triée et dédoublonnée, avec les entreprises du jour"),
     ("brief", "Le brief du jour", "l'essentiel de la journée, rédigé à partir du fil"),
@@ -178,6 +180,8 @@ def main() -> None:
     # robots.txt et sitemap.xml à la racine du site : Streamlit sert son dossier static/ à l'adresse /
     (static / "robots.txt").write_text(robots(), encoding="utf-8")
     (static / "sitemap.xml").write_text(sitemap(), encoding="utf-8")
+    # Google Search Console : fichier de validation de propriété (ne pas supprimer, sinon la propriété est perdue)
+    (static / GOOGLE_VERIFICATION).write_text(f"google-site-verification: {GOOGLE_VERIFICATION}", encoding="utf-8")
     # étape 52 : les pages HTML statiques (bourses africaines, glossaire, simulateurs, résumés du jour) que Streamlit
     # sert à la racine du site ; le glossaire et les simulateurs sont écrits dès la construction, le reste pendant
     # que le site tourne (public_pages.py)

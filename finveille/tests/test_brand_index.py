@@ -53,3 +53,9 @@ def test_robots_et_plan_du_site():
     assert "Disallow: /setup" in brand_index.robots()
     plan = brand_index.sitemap()
     assert plan.count("<loc>") == len(brand_index.PAGES) and "/about</loc>" in plan
+
+
+def test_le_fichier_de_validation_google_est_garde():
+    """Search Console : sans ce fichier à la racine, la propriété du site est perdue."""
+    assert brand_index.GOOGLE_VERIFICATION == "googlef8609b20654f5055.html"
+    assert "GOOGLE_VERIFICATION).write_text" in Path(brand_index.__file__).read_text(encoding="utf-8")
