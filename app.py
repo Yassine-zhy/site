@@ -84,6 +84,7 @@ pages = {
     ],
     "Marchés": [
         st.Page("views/markets.py", title="Marchés", icon=":material/candlestick_chart:"),
+        st.Page("views/terminal.py", title="Terminal", icon=":material/terminal:", url_path="terminal"),
         st.Page("views/economy.py", title="Économie", icon=":material/account_balance:"),
         st.Page("views/crypto.py", title="Crypto", icon=":material/currency_bitcoin:"),
         st.Page("views/compare.py", title="Comparer", icon=":material/compare_arrows:"),
@@ -141,7 +142,8 @@ if accounts_at_risk() and is_admin(current_user()):  # visible par l'administrat
 capacity.configure(_int_setting("RENDER_SLOTS", capacity.DEFAULT_SLOTS))
 with capacity.QUEUE.slot(on_wait=lambda: st.toast(
         "Beaucoup de visiteurs en ce moment : ta page arrive dans quelques secondes…", icon=":material/hourglass_top:")):
-    tape()
+    if page.url_path != "terminal":  # le Terminal a son propre bandeau, dans son cadre noir
+        tape()
     try:
         page.run()
     except PageEnd:  # la page s'est arrêtée tôt (connexion requise, quiz pas commencé…) : rien à signaler
