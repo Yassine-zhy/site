@@ -366,6 +366,7 @@ class Vitrine {
 //   reveal  aller à l'élément de la page qui porte le nom visé, et le faire briller (une tuile, une ligne de tableau)
 //   ask     poser à l'assistant la question portée par la fiche visée
 //   next    aller au contenu qui suit l'en-tête (le formulaire, le tableau…)
+//   link    ouvrir la page dont l'adresse est portée par le nom visé (le cosmos du Terminal : la fiche d'une entreprise)
 function perform(act, key, el) {
   // la page défile dans stMain, pas dans window : scrollIntoView en douceur y reste parfois sans effet
   // et un défilement en cours s'arrête si la page bouge (Streamlit redessine) : on vérifie, puis on termine
@@ -403,6 +404,12 @@ function perform(act, key, el) {
   };
   if (act.type === "film") {   // le film du jour : l'immeuble cliqué devient la scène (motion.js, installFilm)
     if (key) el.dispatchEvent(new CustomEvent("fv-film-pick", { bubbles: true, detail: key }));
+    return;
+  }
+  if (act.type === "link" && key) {   // l'adresse est relative à l'appli (« fiche?s=MC.PA »), comme dans le chargeur de scene3d.py
+    const script = document.querySelector('script[src*="static/js/index"]');
+    const base = script ? script.src.split("static/js/")[0] : `${location.origin}/`;
+    location.assign(new URL(key, base));
     return;
   }
   if (act.type === "search" && key) {
