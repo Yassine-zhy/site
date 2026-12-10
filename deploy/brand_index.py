@@ -38,6 +38,7 @@ PAGES = [
     ("", "Le fil", "l'actualité financière de plus de 40 sources, triée et dédoublonnée, avec les entreprises du jour"),
     ("brief", "Le brief du jour", "l'essentiel de la journée, rédigé à partir du fil"),
     ("markets", "Marchés", "indices, places de Paris, Toronto, New York, devises, matières premières"),
+    ("terminal", "Terminal", "le poste de marché : indices, Afrique, crypto, devises et le cosmos des marchés en 3D"),
     ("markets?view=afrique", "Bourses africaines",
      "Johannesburg, Le Caire, Lagos, la BRVM (Abidjan, Dakar), Nairobi et Casablanca"),
     ("economy", "Économie", "inflation, taux directeurs, chômage et croissance (BCE, Réserve fédérale)"),
