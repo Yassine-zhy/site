@@ -1,12 +1,14 @@
 """Page « Terminal » : le poste de marché. Dense et toujours noir, comme un terminal financier professionnel : une
 barre de commande (recherche, heures des places), le bandeau des indices, puis des panneaux numérotés par un code
-court (IDX, FX, AFR, CRY, NWS) autour du cosmos des marchés (ORB), la scène 3D où chaque marché est une étoile et ses
-entreprises des planètes en orbite (static/fv3d/cosmos.js).
+court (IDX, FX, AFR, CRY, NWS) autour de la carte des marchés (MAP), une carte de chaleur rectangulaire (« treemap »)
+où chaque valeur est un rectangle dont la surface suit la capitalisation et la couleur la séance du jour
+(static/fv3d/marketmap.js).
 
-Les panneaux chiffrés et les dépêches se rafraîchissent chaque minute (`st.fragment`) ; le cosmos reste hors des
-fragments : sinon son contexte WebGL serait recréé à chaque rafraîchissement. Chaque panneau lit les mêmes fonctions
-de `ui` que les autres pages (cache, repli sur les dernières valeurs connues) et affiche « — données indisponibles »
-quand sa source ne répond pas. Le style et le HTML des panneaux sont dans terminal_panels.py."""
+Les panneaux chiffrés, les dépêches et la carte se rafraîchissent chaque minute (`st.fragment`). La carte est du DOM,
+sans contexte WebGL : quand son conteneur est remplacé, marketmap.js la redessine dans le nouveau, sur le même onglet,
+et les couleurs changent en douceur. Chaque panneau lit les mêmes fonctions de `ui` que les autres pages (cache, repli
+sur les dernières valeurs connues) et affiche « — données indisponibles » quand sa source ne répond pas. Le style et le
+HTML des panneaux sont dans terminal_panels.py."""
 
 from datetime import datetime, timezone
 
@@ -14,14 +16,13 @@ import streamlit as st
 
 import scene3d
 from terminal_panels import (
-    LEGEND,
+    MAP_LOADER,
+    MAP_VERSION,
     NEWS_ROWS,
     STYLE,
     africa_html,
     clocks_html,
     coins_html,
-    cosmos_data,
-    cosmos_html,
     crypto_html,
     directory,
     fx_html,
@@ -29,6 +30,8 @@ from terminal_panels import (
     head_html,
     hits_html,
     indices_html,
+    market_map_data,
+    market_map_html,
     news_html,
     tape_html,
 )
@@ -62,13 +65,22 @@ def crypto_panel() -> None:
 
 
 @st.fragment(run_every=60)
+def map_panel() -> None:
+    """La carte des marchés : les cours sont ceux, en cache, des autres panneaux. Le conteneur change, marketmap.js le
+    redessine (même onglet, couleurs en transition)."""
+    st.html(market_map_html(market_map_data(load_world(), load_cac40(), load_africa()[1], load_crypto()[0])))
+
+
+@st.fragment(run_every=60)
 def news_panel() -> None:
     st.html(news_html(load_articles(api_keys())[0]))
 
 
 # --- La page --------------------------------------------------------------------------------------------------------
 
-scene3d.page("terminal")  # charge le moteur des maquettes
+scene3d.page("terminal")  # charge le moteur des maquettes (le globe et les pièces)
+# Charge static/fv3d/marketmap.js, qui dessine les cartes de la page (un composant sans élément visible)
+st.components.v2.component("fvmap", js=MAP_LOADER, isolate_styles=False)(key="tm_map_loader", data={"v": MAP_VERSION})
 st.html(STYLE)
 with st.container(key="fvterm"):
     with st.container(horizontal=True, vertical_alignment="center", key="tm_cmd"):
@@ -83,7 +95,7 @@ with st.container(key="fvterm"):
         st.html(clocks_html(datetime.now(timezone.utc)), width="content")
     hits = st.container()  # rempli plus bas, une fois les valeurs chargées (la barre s'affiche sans les attendre)
     tape()
-    # Hors de tout fragment : ces cours alimentent le cosmos (les mêmes, en cache, que ceux des panneaux)
+    # Hors de tout fragment : ces cours alimentent la recherche (les mêmes, en cache, que ceux des panneaux)
     world, cac40, (_, africa_stocks), (coins, _) = load_world(), load_cac40(), load_africa(), load_crypto()
     if len(query.strip()) >= 2:
         hits.html(hits_html(query, directory(world, cac40, africa_stocks, coins)))
@@ -98,10 +110,9 @@ with st.container(key="fvterm"):
                 st.html(head_html("FX", "Devises", "pour 1 unité"))
                 fx_panel()
         with st.container(key="tm_center"):
-            with st.container(key="tm_p_orb"):
-                st.html(head_html("ORB", "Le cosmos des marchés", "glisser : tourner"))
-                st.html(cosmos_html(cosmos_data(world, cac40, africa_stocks, coins)))
-                st.html(LEGEND)
+            with st.container(key="tm_p_map"):
+                st.html(head_html("MAP", "Carte des marchés", "séance du jour · surface : capitalisation"))
+                map_panel()
         with st.container(key="tm_right"):
             with st.container(key="tm_p_afr"):
                 st.html(head_html("AFR", "Afrique", "hausses et baisses"))

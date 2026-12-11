@@ -16,7 +16,6 @@ import {
 } from "./kit.js";
 import { ATELIER } from "./atelier.js";
 import { isPhone } from "./phone.js";
-import { cosmos } from "./cosmos.js";
 
 // --- Le CAC 40 en maquette (l'accueil) ---------------------------------------------------------------------------
 // Une tour par valeur : sa hauteur suit son poids dans l'indice, son toit la séance. Les plus lourdes au centre, sur
@@ -926,4 +925,4 @@ function hand(root, pal) {   // quatre réponses en éventail ; la bonne se lèv
   };
 }
 
-export const MODELS = { city, skyline, globe, coins, orb, cosmos, ...ATELIER };
+export const MODELS = { city, skyline, globe, coins, orb, ...ATELIER };
