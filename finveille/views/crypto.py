@@ -10,14 +10,17 @@ import theme
 from coins import CSS as SEARCH_CSS, search_box
 from core.crypto import fear_greed_label, source_label
 from theme import esc, safe_url
-from ui import api_keys, load_articles, load_crypto, load_fear_greed
+from ui import api_keys, load_articles, load_crypto, load_fear_greed, realtime_note
 
 coins, overview = load_crypto()
 source = source_label(coins[0].source if coins else "CoinGecko")  # CoinGecko, ou le secours qui a répondu
+live = any(coin.live for coin in coins)
 theme.page_header(
     "Les cryptomonnaies,",
     "Les 20 premières cryptomonnaies par capitalisation, la taille du marché et l'humeur des investisseurs. "
-    f"Cours en euros ({source}), mis à jour toutes les 5 minutes.",
+    + (f"Prix et variation sur 24 h en euros, en temps réel (Coinbase, Binance), classement et capitalisations "
+       f": {source}, actualisés toutes les 5 minutes." if live
+       else f"Cours en euros ({source}), mis à jour toutes les 5 minutes."),
     eyebrow="Crypto", accent="en euros.", art="crypto",
     # la maquette : les trois premières, hors pièces stables (leur cours ne bouge pas, leur filet ne dirait rien)
     obj_data={"coins": [{"sym": c.symbol.upper(), "name": c.name, "price": f"{theme.price(c.price)} €",
@@ -159,4 +162,4 @@ if news:
 
 st.caption("Les cryptomonnaies sont des actifs très volatils, non garantis : leur cours peut perdre plus de la moitié "
            f"de sa valeur en quelques mois. Sources : {source} (cours, capitalisations), alternative.me (indice "
-           "Crypto Fear & Greed). Données fournies à titre informatif.")
+           f"Crypto Fear & Greed). Données fournies à titre informatif. {realtime_note()}")

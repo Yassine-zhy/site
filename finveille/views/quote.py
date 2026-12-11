@@ -4,6 +4,7 @@ Adresse : fiche?s=MC.PA. Sans symbole, ou avec un symbole que Yahoo ne connaît 
 """
 
 import json
+from dataclasses import replace
 
 import streamlit as st
 
@@ -11,7 +12,7 @@ import sheet
 import theme
 from core import company
 from core.config import COMPANIES
-from ui import api_keys, current_user, end_page, load_articles, load_history
+from ui import api_keys, current_user, end_page, load_articles, load_history, load_symbol_quotes
 
 st.html(sheet.STYLE)
 _raw = st.query_params.get("s") or ""
@@ -62,8 +63,14 @@ if stock:
     dek = f"Cours, indicateurs, résultats, avis des analystes, dividendes et actualités de {name}."
 else:
     dek = f"Cours, graphique et performances de {name}, d'après Yahoo Finance (cours différés)."
+# Le cours le plus frais (Finnhub en temps réel pour une action américaine, sinon Yahoo) : sa fraîcheur est dite sous
+# le titre, et c'est lui qui s'affiche dans l'en-tête s'il est en temps réel
+fresh = load_symbol_quotes((symbol,), {symbol: name}, "Fiche").get(symbol)
+header = [replace(fresh, unit=unit)] if fresh is not None and fresh.live else sheet.quote_for_header(symbol, name, unit)
 theme.page_header(f"{name},", dek, eyebrow="Marchés", accent="la fiche complète." if stock else "en détail.",
-                  quotes=sheet.quote_for_header(symbol, name, unit))
+                  quotes=header)
+if fresh is not None:
+    st.caption(f"Cours : {theme.freshness(fresh)}.")
 sheet.actions_row(symbol, name, user, stock)
 
 if stock:

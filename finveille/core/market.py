@@ -2,10 +2,16 @@
 
 from __future__ import annotations
 
+import logging
+import math
+import re
+import threading
+import time
 from collections import Counter
+from contextlib import contextmanager
 from dataclasses import dataclass, replace
 from concurrent.futures import ThreadPoolExecutor
-from datetime import date, datetime
+from datetime import date, datetime, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -145,9 +151,86 @@ CURRENCIES = {
 }
 
 
+# --- Protection contre la limite de Yahoo (HTTP 429) -----------------------------------------------------------
+# Yahoo refuse les clients trop pressés (429) et prolonge parfois son refus si on insiste. Dès qu'il répond 429, on ne
+# l'interroge plus pendant deux minutes (en mémoire) : les appels échouent aussitôt avec `YahooPaused`, et le site sert
+# les derniers cours connus (ui.LAST_GOOD).
+YAHOO_PAUSE = 120.0  # secondes
+_yahoo_pause = {"until": 0.0}
+
+
+class YahooPaused(RuntimeError):
+    """Yahoo a répondu 429 il y a moins de deux minutes : on ne l'interroge pas (pas une panne à mettre en cache)."""
+
+
+def yahoo_paused(now: float | None = None) -> bool:
+    return (time.monotonic() if now is None else now) < _yahoo_pause["until"]
+
+
+def pause_yahoo(seconds: float = YAHOO_PAUSE, now: float | None = None) -> None:
+    """Suspend les appels à Yahoo pendant `seconds` (une pause déjà plus longue n'est jamais raccourcie)."""
+    _yahoo_pause["until"] = max(_yahoo_pause["until"], (time.monotonic() if now is None else now) + seconds)
+
+
+def _is_rate_limit(error: BaseException) -> bool:
+    text = f"{type(error).__name__} {error}"
+    return "RateLimit" in text or "Too Many Requests" in text or "429" in text
+
+
+@contextmanager
+def yahoo_call():
+    """À mettre autour de chaque appel à Yahoo : refusé tout de suite pendant une pause, et un 429 la déclenche."""
+    if yahoo_paused():
+        raise YahooPaused("Yahoo Finance limite les requêtes : nouvel essai dans quelques minutes")
+    try:
+        yield
+    except YahooPaused:
+        raise
+    except Exception as error:
+        if _is_rate_limit(error):
+            pause_yahoo()
+            raise YahooPaused("Yahoo Finance a répondu 429 (trop de requêtes)") from error
+        raise
+
+
+class _RateLimitSpy(logging.Handler):
+    """yf.download avale les erreurs de chaque symbole et ne fait que les journaliser : on écoute ce journal pour y
+    repérer un 429."""
+
+    def emit(self, record: logging.LogRecord) -> None:
+        try:
+            text = record.getMessage()
+        except Exception:
+            return
+        if "Too Many Requests" in text or "YFRateLimitError" in text:
+            pause_yahoo()
+
+
+logging.getLogger("yfinance").addHandler(_RateLimitSpy(level=logging.ERROR))
+
+
+def _download(*args, **kwargs) -> pd.DataFrame:
+    """yf.download protégé par la pause 429 : un téléchargement vide pendant que Yahoo limite lève YahooPaused."""
+    with yahoo_call():
+        data = yf.download(*args, **kwargs)
+        if yahoo_paused() and (data is None or data.empty):
+            raise YahooPaused("Yahoo Finance a répondu 429 (trop de requêtes)")
+    return data
+
+
+def _utc(stamp) -> datetime:
+    """Un horodatage (pandas ou datetime, avec ou sans fuseau — sans fuseau, c'est de l'UTC) en datetime UTC."""
+    moment = pd.Timestamp(stamp)
+    moment = moment.tz_localize("UTC") if moment.tzinfo is None else moment.tz_convert("UTC")
+    return moment.to_pydatetime()
+
+
 @dataclass
 class Quote:
-    """Le cours d'un instrument et son historique récent."""
+    """Le cours d'un instrument et son historique récent.
+
+    `asof` : l'heure (UTC) du dernier cours connu, quand la source la donne ; `live` : vrai si la source est en temps
+    réel (Coinbase, Finnhub), faux pour les cours différés ou de clôture (voir `theme.freshness`)."""
 
     symbol: str
     name: str
@@ -156,6 +239,8 @@ class Quote:
     last: float
     previous: float
     history: pd.Series  # cours de clôture quotidiens, du plus ancien au plus récent
+    asof: datetime | None = None
+    live: bool = False
 
     @property
     def change(self) -> float:
@@ -173,7 +258,7 @@ class Quote:
 
 
 def _hourly(symbols: list[str]) -> pd.DataFrame:
-    return yf.download(symbols, period="5d", interval="60m", group_by="ticker", progress=False, auto_adjust=False)
+    return _download(symbols, period="5d", interval="60m", group_by="ticker", progress=False, auto_adjust=False)
 
 
 def fill_last_closes(data: pd.DataFrame, symbols: list[str], hourly=_hourly) -> pd.DataFrame:
@@ -201,14 +286,16 @@ def fill_last_closes(data: pd.DataFrame, symbols: list[str], hourly=_hourly) -> 
         same_day = closes[[stamp.date() == last.date() for stamp in closes.index]]
         if len(same_day):
             data.loc[last, (symbol, "Close")] = float(same_day.iloc[-1])
+            data.attrs.setdefault("asof", {})[symbol] = _utc(same_day.index[-1])  # l'heure du dernier cours horaire
     return data
 
 
 def fetch_quotes(watchlist: list[tuple[str, str, str, str]] = WATCHLIST, period: str = "3mo") -> list[Quote]:
     """Télécharge en une seule requête les cours quotidiens de tous les instruments."""
     symbols = [symbol for symbol, *_ in watchlist]
-    data = yf.download(symbols, period=period, interval="1d", group_by="ticker", progress=False, auto_adjust=False)
+    data = _download(symbols, period=period, interval="1d", group_by="ticker", progress=False, auto_adjust=False)
     data = fill_last_closes(data, symbols)
+    asof = data.attrs.get("asof", {})  # Yahoo ne donne l'heure que du cours complété par un cours horaire
 
     quotes = []
     for symbol, name, group, unit in watchlist:
@@ -218,7 +305,8 @@ def fetch_quotes(watchlist: list[tuple[str, str, str, str]] = WATCHLIST, period:
         closes = data[symbol]["Close"].dropna()
         if len(closes) < 2:
             continue
-        quotes.append(Quote(symbol, name, group, unit, float(closes.iloc[-1]), float(closes.iloc[-2]), closes))
+        quotes.append(Quote(symbol, name, group, unit, float(closes.iloc[-1]), float(closes.iloc[-2]), closes,
+                            asof=asof.get(symbol)))
     return with_official_prices(quotes)
 
 
@@ -228,9 +316,10 @@ STORY_INDEXES = frozenset(place[1] for place in PLACES.values())
 
 def official_price(symbol: str) -> dict | None:
     """Le cours officiel affiché par Yahoo (regularMarketPrice), sa date et le fuseau de la place : une requête."""
-    ticker = yf.Ticker(symbol)
-    ticker.history(period="5d", interval="1d", timeout=8)
-    meta = ticker.history_metadata or {}
+    with yahoo_call():
+        ticker = yf.Ticker(symbol)
+        ticker.history(period="5d", interval="1d", timeout=8)
+        meta = ticker.history_metadata or {}
     return {key: meta.get(key) for key in ("regularMarketPrice", "regularMarketTime", "exchangeTimezoneName")}
 
 
@@ -251,12 +340,13 @@ def apply_official(quote: Quote, meta: dict | None) -> Quote:
     if abs(float(price) / quote.last - 1) > 0.15 or day < last_day:
         return quote
     history = quote.history.copy()
+    asof = _utc(moment)  # l'heure du cours officiel
     if day == last_day:
         history.iloc[-1] = float(price)
-        return replace(quote, last=float(price), history=history)
+        return replace(quote, last=float(price), history=history, asof=asof)
     stamp_day = pd.Timestamp(day, tz=history.index.tz) if history.index.tz is not None else pd.Timestamp(day)
     history.loc[stamp_day] = float(price)
-    return replace(quote, last=float(price), previous=quote.last, history=history)
+    return replace(quote, last=float(price), previous=quote.last, history=history, asof=asof)
 
 
 def with_official_prices(quotes: list[Quote], fetch=official_price) -> list[Quote]:
@@ -280,6 +370,56 @@ def with_official_prices(quotes: list[Quote], fetch=official_price) -> list[Quot
             return quote
 
     return [corrected(quote) for quote in quotes]
+
+
+# --- Garde-fou : un cours absurde n'écrase jamais le dernier cours connu ------------------------------------------
+STOCK_LIMIT = 0.25   # actions, indices, devises : écart maximal toléré avec le dernier cours connu
+CRYPTO_LIMIT = 0.40  # cryptomonnaies, plus volatiles
+JUSTIFIED_GAP = 10.0  # points de % : l'écart est « justifié » s'il colle à la variation annoncée à ce point près
+
+
+def sane_price(new: float | None, old: float | None, announced: float | None = 0.0, limit: float = STOCK_LIMIT) -> bool:
+    """Ce nouveau cours est-il plausible ? Non s'il est absent, NaN, infini ou ≤ 0. Sans cours connu avant, oui. Sinon
+    il doit rester à moins de `limit` (0,25 = 25 %) du dernier cours connu, à moins que la variation annoncée par la
+    source (`announced`, en %, celle du nouveau cours sur sa propre veille) explique l'écart : une vraie chute de 30 %
+    passe, une erreur d'unité (cents au lieu de rands, ×100) non, puisque la source n'annonce alors presque rien."""
+    if new is None or not math.isfinite(new) or new <= 0:
+        return False
+    if old is None or not math.isfinite(old) or old <= 0:
+        return True
+    gap = (new / old - 1) * 100
+    if abs(gap) <= limit * 100:
+        return True
+    return announced is not None and math.isfinite(announced) and abs(gap - announced) <= JUSTIFIED_GAP
+
+
+def _announced(quote: Quote) -> float:
+    """La variation de la séance annoncée par la source, en % (même pour un taux : `change` est alors en pb)."""
+    previous = quote.previous
+    return (quote.last / previous - 1) * 100 if previous and math.isfinite(previous) and previous > 0 else 0.0
+
+
+def is_crypto(quote: Quote) -> bool:
+    pair = re.fullmatch(r"[A-Z0-9]+-(USD|EUR|USDT)", quote.symbol)
+    return quote.group.lower().startswith("crypto") or pair is not None
+
+
+def sanity(new: Quote, old: Quote | None, limit: float | None = None) -> Quote | None:
+    """Le cours à garder : `new` s'il est plausible (voir `sane_price` ; 25 % d'écart toléré, 40 % pour une crypto),
+    sinon `old` (le dernier cours connu de la même source, ou None), avec une ligne « cours rejeté » dans le journal."""
+    limit = limit or (CRYPTO_LIMIT if is_crypto(new) else STOCK_LIMIT)
+    if sane_price(new.last, old.last if old else None, _announced(new), limit):
+        return new
+    print(f"cours rejeté : {new.symbol} {old.last if old else None} -> {new.last}", flush=True)
+    return old
+
+
+def sane_quotes(quotes: list[Quote], known: list[Quote] | None) -> list[Quote]:
+    """`sanity` appliqué à chaque cours d'une liste, comparé au cours du même symbole dans `known` (les derniers cours
+    connus). Un cours rejeté sans cours connu disparaît de la liste."""
+    before = {quote.symbol: quote for quote in known or []}
+    kept = (sanity(quote, before.get(quote.symbol)) for quote in quotes)
+    return [quote for quote in kept if quote is not None]
 
 
 def _until(quote: Quote, day: date) -> Quote:
@@ -383,7 +523,8 @@ def resolve_view(value, default: str = "monde") -> str:
 
 def search_companies(query: str, limit: int = 8) -> list[dict]:
     """Cherche des actions ou des ETF par nom ou symbole : [{"symbol", "name", "exchange"}, …]."""
-    results = yf.Search(query, max_results=limit).quotes
+    with yahoo_call():
+        results = yf.Search(query, max_results=limit).quotes
     return [
         {"symbol": r["symbol"], "name": r.get("shortname") or r.get("longname") or r["symbol"],
          "exchange": r.get("exchDisp", "")}
@@ -411,7 +552,8 @@ INDICATORS = {
 
 def company_profile(symbol: str) -> dict:
     """Fiche d'une entreprise (nom, secteur, site, indicateurs…). Dictionnaire vide si indisponible."""
-    info = yf.Ticker(symbol).info or {}
+    with yahoo_call():
+        info = yf.Ticker(symbol).info or {}
     if not info.get("shortName") and not info.get("longName"):
         return {}
     return info
@@ -419,13 +561,14 @@ def company_profile(symbol: str) -> dict:
 
 def price_history(symbol: str, period: str = "6mo") -> pd.DataFrame:
     """Historique quotidien (Open, High, Low, Close, Volume), index = dates."""
-    return yf.Ticker(symbol).history(period=period, auto_adjust=False)
+    with yahoo_call():
+        return yf.Ticker(symbol).history(period=period, auto_adjust=False)
 
 
 def euro_rates() -> dict[str, float]:
     """Combien vaut 1 euro dans chaque devise de CURRENCIES : {"USD": 1.12, "GBP": 0.85, …}."""
     pairs = [f"EUR{code}=X" for code in CURRENCIES if code != "EUR"]
-    data = yf.download(pairs, period="5d", interval="1d", group_by="ticker", progress=False, auto_adjust=False)
+    data = _download(pairs, period="5d", interval="1d", group_by="ticker", progress=False, auto_adjust=False)
     rates = {"EUR": 1.0}
     for code in CURRENCIES:
         pair = f"EUR{code}=X"
@@ -443,7 +586,8 @@ def convert(amount: float, source: str, target: str, rates: dict[str, float]) ->
 
 def company_calendar(symbol: str) -> dict:
     """Prochains rendez-vous d'une entreprise (dates passées ignorées) et consensus des analystes."""
-    calendar = yf.Ticker(symbol).calendar or {}
+    with yahoo_call():
+        calendar = yf.Ticker(symbol).calendar or {}
     today = date.today()
 
     def upcoming(value):
@@ -464,7 +608,7 @@ def closes_table(symbols: list[str], period: str = "1y") -> pd.DataFrame:
 
     Les Bourses n'ont pas les mêmes jours fériés : on reporte le dernier cours connu (ffill) pour aligner les dates.
     """
-    data = yf.download(symbols, period=period, interval="1d", group_by="ticker", progress=False, auto_adjust=True)
+    data = _download(symbols, period=period, interval="1d", group_by="ticker", progress=False, auto_adjust=True)
     available = [s for s in symbols if s in data.columns.get_level_values(0)]
     table = pd.DataFrame({s: data[s]["Close"] for s in available})
     return table.dropna(how="all").ffill().dropna()

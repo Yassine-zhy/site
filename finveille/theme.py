@@ -2104,6 +2104,46 @@ def time_ago(published: datetime) -> str:
     return f"il y a {minutes // (24 * 60)} j"
 
 
+# un prix « temps réel » plus vieux que 10 minutes (marché fermé, source en panne) n'en est plus un
+LIVE_MAX_AGE = 10 * 60
+
+
+def quotes_note(us_live: bool = True) -> str:
+    """La légende des tableaux de cours : ce qui est en temps réel et ce qui est différé. `us_live` : faux sans la clé
+    Finnhub, les actions américaines sont alors différées comme les autres."""
+    if us_live:
+        return ("Cours : temps réel pour la crypto et les actions américaines, différés d'environ 15 min pour les "
+                "autres places.")
+    return "Cours : temps réel pour la crypto, différés d'environ 15 min pour les actions et les indices."
+
+
+def freshness(quote, now: datetime | None = None) -> str:
+    """La fraîcheur d'un cours (Quote ou Coin), en quelques mots :
+    « temps réel » (source en temps réel, dernier prix de moins de 10 min), « à 15:42 » (heure du dernier cours connu,
+    heure de Paris), « clôture du 9 déc. » (dernier cours d'un autre jour), « différé 15 min » (Yahoo, séance du jour,
+    sans l'heure exacte du cours). `asof`, `live` et `history` sont lus avec getattr : un objet sans eux convient."""
+    now = now or datetime.now(timezone.utc)
+    today = now.astimezone(DISPLAY_TZ).date()
+    asof = getattr(quote, "asof", None)
+    if asof is None:
+        if getattr(quote, "live", False):
+            return "temps réel"
+        history = getattr(quote, "history", None)
+        if history is not None and len(history) and hasattr(history.index[-1], "date"):
+            day = history.index[-1].date()
+            if day < today:
+                return f"clôture du {day.day} {_MONTHS_SHORT[day.month - 1]}"
+        return "différé 15 min"
+    if asof.tzinfo is None:
+        asof = asof.replace(tzinfo=timezone.utc)
+    if getattr(quote, "live", False) and (now - asof).total_seconds() <= LIVE_MAX_AGE:
+        return "temps réel"
+    local = asof.astimezone(DISPLAY_TZ)
+    if local.date() == today:
+        return f"à {local:%H:%M}"
+    return f"clôture du {local.day} {_MONTHS_SHORT[local.month - 1]}"
+
+
 def exchange_status(now: datetime) -> list[tuple[str, str, bool]]:
     """Pour chaque place boursière : (ville, heure locale, séance ouverte ?)."""
     rows = []

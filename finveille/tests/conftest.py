@@ -28,6 +28,26 @@ def no_favicon_network(monkeypatch):
 
 
 @pytest.fixture(autouse=True)
+def no_realtime_network(monkeypatch):
+    """Coinbase, Binance et Finnhub (core/realtime.py) ne sont jamais appelés pendant les tests, même sur une machine
+    qui a une clé FINNHUB_API_KEY : sans `get` donné, leurs requêtes échouent aussitôt."""
+    def refuse(*args, **kwargs):
+        raise OSError("pas de réseau pendant les tests")
+
+    monkeypatch.setattr("core.realtime._http_get", refuse)
+
+
+@pytest.fixture(autouse=True)
+def no_yahoo_pause():
+    """Une pause 429 de Yahoo (core.market) ne passe jamais d'un test à l'autre."""
+    from core import market
+
+    market._yahoo_pause["until"] = 0.0
+    yield
+    market._yahoo_pause["until"] = 0.0
+
+
+@pytest.fixture(autouse=True)
 def no_public_pages_dir(monkeypatch):
     """Les pages publiques s'écrivent dans le dossier static/ du paquet streamlit : jamais pendant les tests."""
     monkeypatch.setattr("public_pages.OUT_DIR", None)
