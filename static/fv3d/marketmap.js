@@ -1,6 +1,7 @@
 // FinVeille — la carte des marchés du Terminal (guide 56) : une carte de chaleur rectangulaire (« treemap »).
 //
-// Chaque valeur est un rectangle : sa surface suit son poids (la capitalisation), sa couleur la variation du jour
+// Chaque valeur est un rectangle : sa surface suit son poids (la capitalisation compressée, puissance 0,6, calculée par
+// Python), sa couleur la variation du jour
 // (une échelle divergente rouge, gris, vert). Les rectangles sont placés par l'algorithme « squarified treemap »
 // (Bruls, Huijing et van Wijk, 2000), écrit ici en JavaScript pur : des rectangles aussi proches du carré que possible,
 // donc lisibles. Des groupes (un secteur, un pays) ont chacun un en-tête et une gouttière plus large.
@@ -11,7 +12,11 @@
 // le nouveau, sur le même onglet, et les couleurs changent en douceur au lieu de clignoter.
 //
 // Le dessin est du DOM (des div positionnés) : le texte est celui du navigateur, net sur tous les écrans. Le texte d'une
-// tuile s'adapte à sa taille et ne déborde jamais : il est mesuré avant d'être posé, puis vérifié une fois posé.
+// tuile s'adapte à sa taille et ne déborde jamais : il est mesuré (canvas measureText, la largeur réelle de la police)
+// avant d'être posé, puis vérifié une fois posé. Toute tuile affichée porte au moins son libellé court : celles qui sont
+// trop petites même pour 9 px sont réunies dans la tuile « +N » de leur groupe.
+//
+// Le fichier tient aussi à jour les horloges de la barre des places (`.tm-places`) : l'heure et la pastille OUVERT / FERMÉ.
 (() => {
   "use strict";
 
@@ -119,96 +124,49 @@
     return !item.agg && /^[\d\s.,]+$/.test(short) ? String(item.n) : short;
   };
 
-  // --- Le calcul de la carte : des groupes, des tuiles, les petites valeurs réunies --------------------------------------
-  const GROUP_HEAD = 15;   // l'en-tête d'un groupe, en px
-  const round = (rect) => {   // des bords entiers, partagés entre voisins : aucune ligne floue, aucun trou
-    const x0 = Math.round(rect.x), y0 = Math.round(rect.y);
-    return { x: x0, y: y0, w: Math.round(rect.x + rect.w) - x0, h: Math.round(rect.y + rect.h) - y0 };
-  };
-  const inset = (r, d) => ({ x: r.x + d, y: r.y + d, w: Math.max(0, r.w - 2 * d), h: Math.max(0, r.h - 2 * d) });
-
-  // Réunit les valeurs trop petites pour porter un texte en une tuile « +N », jusqu'à ce que plus rien ne soit minuscule.
-  function layTiles(items, rect, minSide) {
-    let list = items.slice();
-    for (let pass = 0; pass < 4; pass++) {
-      const cells = squarify(list.map((item) => item.w), rect.x, rect.y, rect.w, rect.h).map(round);
-      const small = list.filter((item, i) => !item.agg && Math.min(cells[i].w, cells[i].h) < minSide);
-      if (small.length < 2) return list.map((item, i) => ({ item, ...cells[i] }));
-      const weight = small.reduce((sum, item) => sum + item.w, 0);
-      const change = small.reduce((sum, item) => sum + item.w * item.c, 0) / weight;
-      list = list.filter((item) => !small.includes(item));
-      list.push({ agg: true, n: `+${small.length} autres`, f: `${small.length} autres valeurs`, s: `+${small.length}`,
-        a: `+${small.length}`, g: small[0].g, w: weight, c: change, members: small });
-    }
-    const cells = squarify(list.map((item) => item.w), rect.x, rect.y, rect.w, rect.h).map(round);
-    return list.map((item, i) => ({ item, ...cells[i] }));
-  }
-
-  // Les groupes d'une onglet : leur nom (en capitales) et leurs valeurs, les plus lourds d'abord. Les groupes d'une seule
-  // valeur sont réunis en « Autres » (un en-tête pour une seule tuile prendrait la place du texte).
-  function groupsOf(items) {
-    const by = new Map();
-    for (const item of items) by.set(item.g || "", [...(by.get(item.g || "") || []), item]);
-    if (by.size === 1) return [{ name: by.keys().next().value, items }];
-    const singles = [...by].filter(([, list]) => list.length === 1);
-    if (singles.length >= 2) {
-      for (const [name] of singles) by.delete(name);
-      by.set("Autres", singles.flatMap(([, list]) => list));
-    }
-    const sum = (list) => list.reduce((total, item) => total + item.w, 0);
-    return [...by].map(([name, list]) => ({ name, items: list })).sort((a, b) => sum(b.items) - sum(a.items));
-  }
-
   // --- Mesurer le texte avant de le poser ---------------------------------------------------------------------------
-  // La largeur d'un caractère à 100 px, mesurée une fois dans un élément caché : celle d'un texte est leur somme (les
-  // chiffres sont tabulaires : tous de même largeur). Une marge couvre le crénage ; la vérification finale rattrape le reste.
+  // La largeur réelle d'un texte dans la police de la tuile : canvas measureText (la même police que le CSS), gardée en
+  // mémoire. Une marge couvre le crénage ; la vérification finale (`verify`) rattrape le reste.
   const FONT = 'Inter, system-ui, -apple-system, "Segoe UI", sans-serif';
-  const MONO = 'ui-monospace, "SF Mono", Menlo, Consolas, monospace';
   const widths = new Map();
-  let ruler = null;
-  function unit(ch, weight, mono) {
-    const key = `${mono ? "m" : "s"}${weight}${ch}`;
-    let w = widths.get(key);
-    if (w === undefined) {
-      if (!ruler) {
-        ruler = document.createElement("span");
-        ruler.setAttribute("aria-hidden", "true");
-        Object.assign(ruler.style, { position: "absolute", left: "-9999px", top: "0", visibility: "hidden",
-          whiteSpace: "pre", fontSize: "100px", fontFeatureSettings: '"tnum"', letterSpacing: "0" });
-        document.body.appendChild(ruler);
-      }
-      ruler.style.fontFamily = mono ? MONO : FONT;
-      ruler.style.fontWeight = String(weight);
-      ruler.textContent = ch;
-      w = ruler.getBoundingClientRect().width / 100;
-      widths.set(key, w);
+  let context = null;
+  function measure(text, size, weight) {
+    const key = `${weight}|${size}|${text}`;
+    let width = widths.get(key);
+    if (width === undefined) {
+      if (!context) context = document.createElement("canvas").getContext("2d");
+      context.font = `${weight} ${size}px ${FONT}`;
+      width = context.measureText(text).width;
+      if (widths.size > 6000) widths.clear();
+      widths.set(key, width);
     }
-    return w;
+    return width;
   }
-  const measure = (text, size, weight, mono = false) => {
-    let sum = 0;
-    for (const ch of text) sum += unit(ch, weight, mono);
-    return sum * size;
-  };
 
   // Le texte d'une tuile de w × h px : des lignes {text, size, weight, kind}, ou null si rien n'y tient. Du plus riche au
-  // plus sobre : nom, variation et cours (grande tuile) ; libellé court, variation et cours ; libellé et variation ;
-  // libellé seul. `margin` élargit la marge de sécurité quand la vérification a trouvé que le texte débordait.
+  // plus sobre, la police descendant jusqu'à 9 px : nom, variation et cours ; nom et variation ; libellé court, variation
+  // et cours ; libellé court et variation ; libellé court seul. La tuile « +N » montre toujours « +N ». `margin`
+  // élargit la marge de sécurité quand la vérification a trouvé que le texte débordait.
+  const FORMS = [
+    { keys: ["n", "c", "p"], min: 11 }, { keys: ["n", "c"], min: 11 }, { keys: ["a", "c", "p"], min: 10 },
+    { keys: ["a", "c"], min: 9 }, { keys: ["a"], min: 9 },
+  ];
+  const AGG_FORMS = [{ keys: ["a", "c"], min: 9 }, { keys: ["a"], min: 9 }];
+  const KINDS = { n: ["n", 700, 1], a: ["n", 700, 1], c: ["c", 600, 0.92], p: ["p", 500, 0.8] };
   function chooseText(item, w, h, margin) {
     const pad = Math.max(2, Math.min(7, Math.round(Math.min(w, h) * 0.07)));
     const innerW = w - 2 * pad, innerH = h - 2 * pad;
-    if (innerW < 12 || innerH < 10) return null;
-    const change = percent(item.c), code = label(item);
-    const full = item.agg ? [[item.n, change], [code, change], [code]]
-      : [[item.n, change, item.p], [code, change, item.p], [code, change], [code]];
-    const base = Math.min(22, Math.max(10, Math.round(Math.sqrt(w * h) / 7)));
-    for (const [form, texts] of full.entries()) {
-      if (texts[2] === undefined && texts.length === 3) continue;   // pas de cours connu : on passe à la forme suivante
-      const named = form === 0 && !item.agg && texts.length === 3;
-      for (let f = base; f >= (named ? 11 : 10); f--) {
-        const lines = texts.map((text, k) => k === 0 ? { text, size: f, weight: 700, kind: "n" }
-          : k === 1 ? { text, size: Math.max(10, Math.round(f * 0.92)), weight: 600, kind: "c" }
-            : { text, size: Math.max(10, Math.round(f * 0.8)), weight: 500, kind: "p" });
+    if (innerW < 9 || innerH < 9) return null;
+    const texts = { n: String(item.n), a: label(item), c: percent(item.c), p: item.p };
+    const base = Math.min(24, Math.max(11, Math.round(Math.sqrt(w * h) / 6)));
+    for (const form of item.agg ? AGG_FORMS : FORMS) {
+      if (form.keys.some((key) => !texts[key])) continue;   // pas de cours connu : on passe à la forme suivante
+      for (let f = base; f >= form.min; f--) {
+        const lines = form.keys.map((key, k) => {
+          const [kind, weight, ratio] = KINDS[key];
+          const size = Math.max(9, Math.round(f * ratio));
+          return { text: texts[key], size, weight, kind: k === 0 ? "n" : kind };
+        });
         const gap = Math.round(f * 0.12);
         const height = lines.reduce((sum, line) => sum + Math.ceil(line.size * 1.2), 0) + gap * (lines.length - 1);
         const widest = Math.max(...lines.map((line) => measure(line.text, line.size, line.weight)));
@@ -227,6 +185,57 @@
       if (wide(cut) <= room) return cut;
     }
     return null;
+  }
+
+  // --- Le calcul de la carte : des groupes, des tuiles, les petites valeurs réunies --------------------------------------
+  const GROUP_HEAD = 15;   // l'en-tête d'un groupe, en px
+  const MIN_W = 30, MIN_H = 16;   // en dessous, une tuile ne porte pas même 9 px de texte
+  const round = (rect) => {   // des bords entiers, partagés entre voisins : aucune ligne floue, aucun trou
+    const x0 = Math.round(rect.x), y0 = Math.round(rect.y);
+    return { x: x0, y: y0, w: Math.round(rect.x + rect.w) - x0, h: Math.round(rect.y + rect.h) - y0 };
+  };
+  const inset = (r, d) => ({ x: r.x + d, y: r.y + d, w: Math.max(0, r.w - 2 * d), h: Math.max(0, r.h - 2 * d) });
+
+  // La tuile « +N » : les valeurs trop petites d'un groupe, réunies (poids : leur somme, variation : leur moyenne pondérée)
+  function aggregate(members) {
+    const weight = members.reduce((sum, item) => sum + item.w, 0);
+    const change = members.reduce((sum, item) => sum + item.w * item.c, 0) / weight;
+    return { agg: true, n: `+${members.length}`, f: `${members.length} autres valeurs`, s: `+${members.length}`,
+      a: `+${members.length}`, g: members[0].g, w: weight, c: change, members };
+  }
+
+  // Place les valeurs d'un groupe dans `rect` : celles qui ne portent pas un texte (`fits(item, rect)`, mesuré) sont
+  // réunies dans une tuile « +N », jusqu'à ce que plus rien ne déborde. Rend [{item, x, y, w, h, ok}] ; `ok` est faux
+  // pour une tuile qui ne tient pas même seule (rien à y afficher : la tuile n'est pas dessinée).
+  function layTiles(items, rect, fits) {
+    let list = items.slice();
+    for (let pass = 0; pass < 24; pass++) {
+      const cells = squarify(list.map((item) => item.w), rect.x, rect.y, rect.w, rect.h).map(round);
+      const bad = list.filter((item, i) => !fits(item, inset(cells[i], 1)));
+      if (!bad.length) break;
+      const old = list.find((item) => item.agg);
+      const fresh = bad.filter((item) => !item.agg);
+      const members = [...(old ? old.members : []), ...fresh];
+      const rest = list.filter((item) => !item.agg && !fresh.includes(item));
+      if (members.length < 2 || !fresh.length) {   // une seule valeur à réunir, ou la tuile « +N » trop petite : la plus petite des autres s'y ajoute
+        if (!rest.length) break;   // plus rien à réunir
+        const smallest = rest.reduce((a, b) => (a.w <= b.w ? a : b));
+        rest.splice(rest.indexOf(smallest), 1);
+        members.push(smallest);
+      }
+      list = [...rest, aggregate(members)];
+    }
+    const cells = squarify(list.map((item) => item.w), rect.x, rect.y, rect.w, rect.h).map(round);
+    return list.map((item, i) => ({ item, ...cells[i], ok: fits(item, inset(cells[i], 1)) }));
+  }
+
+  // Les groupes d'un onglet : leur nom (en capitales à l'écran) et leurs valeurs, les plus lourds d'abord. Python donne
+  // à chaque valeur un groupe nommé (secteur, région, pays) : aucun groupe fourre-tout « Autres ».
+  function groupsOf(items) {
+    const by = new Map();
+    for (const item of items) by.set(item.g || "", [...(by.get(item.g || "") || []), item]);
+    const sum = (list) => list.reduce((total, item) => total + item.w, 0);
+    return [...by].map(([name, list]) => ({ name, items: list })).sort((a, b) => sum(b.items) - sum(a.items));
   }
 
   // --- La page : l'adresse de l'appli, et le style -------------------------------------------------------------------
@@ -301,7 +310,7 @@
         row.appendChild(cell);
       }
       legend.appendChild(row);
-      legend.appendChild(el("span", "mm-key-note", "Surface : capitalisation"));
+      legend.appendChild(el("span", "mm-key-note", "Surface : capitalisation (compressée)"));
     }
 
     // Le dessin de la carte : on repart de zéro à chaque changement d'onglet ou de taille (quelques centaines de tuiles)
@@ -309,10 +318,11 @@
       hide();
       const W = Math.floor(stage.clientWidth), H = Math.floor(stage.clientHeight);
       if (W < 40 || H < 40) return;
-      const phone = W < 520;
       const items = tab.items.filter((item) => item.w > 0 && Number.isFinite(item.c));
       count.textContent = `${items.length} valeurs`;
-      const minSide = phone ? 15 : 11;   // en dessous, une tuile ne porte aucun texte : on la réunit à ses voisines
+      // une tuile qui ne porte pas même son libellé court à 9 px (ou moins de 30 × 16 px) est réunie à ses voisines
+      const fits = (item, rect) => rect.w >= (item.agg ? 22 : MIN_W) && rect.h >= (item.agg ? 14 : MIN_H)
+        && chooseText(item, rect.w, rect.h, 1.04) !== null;
       const groups = groupsOf(items);
       const flat = groups.length === 1 && groups[0].name === "";
       const frames = squarify(groups.map((g) => g.items.reduce((sum, item) => sum + item.w, 0)), 0, 0, W, H).map(round);
@@ -330,11 +340,11 @@
           fragment.appendChild(head);
           box = { x: box.x, y: box.y + GROUP_HEAD, w: box.w, h: box.h - GROUP_HEAD };
         }
-        for (const cell of layTiles(group.items, box, minSide)) {
+        for (const cell of layTiles(group.items, box, fits)) {
           const tile = cell.item;
           const rect = inset(cell, 1);
-          if (rect.w < 2 || rect.h < 2) continue;
-          fragment.appendChild(tileNode(tile, rect, phone, fresh, sameTab));
+          if (!cell.ok || rect.w < 2 || rect.h < 2) continue;   // rien à écrire dans cette tuile : elle n'est pas dessinée
+          fragment.appendChild(tileNode(tile, rect, fresh, sameTab));
         }
       });
       stage.textContent = "";
@@ -347,7 +357,7 @@
       shown = tab;
     }
 
-    function tileNode(tile, rect, phone, fresh, sameTab) {
+    function tileNode(tile, rect, fresh, sameTab) {
       const node = el("div", "mm-t");
       Object.assign(node.style, { left: `${rect.x}px`, top: `${rect.y}px`, width: `${rect.w}px`, height: `${rect.h}px` });
       const rgb = tileColor(tile.c, tab.bound), color = css(rgb), key = `${tab.id}|${tile.s}`;
@@ -371,8 +381,9 @@
 
     function fillText(node, tile, rect, margin) {
       node.textContent = "";
-      const text = chooseText(tile, rect.w, rect.h, margin);
-      if (!text) return false;
+      // sans forme qui tienne avec cette marge : le libellé court à 9 px, coupé net (jamais une tuile vide)
+      const text = chooseText(tile, rect.w, rect.h, margin) || chooseText(tile, rect.w, rect.h, 1)
+        || { lines: [{ text: label(tile), size: 9, weight: 700, kind: "n" }], gap: 0, pad: 2 };
       const inner = el("div", "mm-x");
       inner.style.gap = `${text.gap}px`;
       inner.style.padding = `${text.pad}px`;
@@ -387,7 +398,8 @@
       return true;
     }
 
-    // Une fois posé, tout texte est comparé à sa tuile ; ce qui déborde passe à une forme plus petite, jusqu'au silence
+    // Une fois posé, tout texte est comparé à sa tuile ; ce qui déborde passe à une forme plus petite (en dernier recours,
+    // le libellé court coupé net : une tuile n'est jamais vide)
     function verify() {
       for (const node of stage.querySelectorAll(".mm-t")) {
         for (let margin = 1.04, tries = 0; tries < 6; margin += 0.1, tries++) {
@@ -396,8 +408,8 @@
           const room = inner.getBoundingClientRect(), box = node.getBoundingClientRect();
           const pad = parseFloat(inner.style.padding) * 2, spans = [...inner.children];
           const tall = spans[spans.length - 1].getBoundingClientRect().bottom - spans[0].getBoundingClientRect().top;
-          const over = spans.some((span) => span.getBoundingClientRect().width > room.width - pad + 0.5)
-            || tall > box.height - pad + 0.5;
+          const over = spans.some((span) => span.scrollWidth > span.clientWidth + 0.5)
+            || tall > box.height - pad + 0.5 || room.width > box.width + 0.5;
           if (!over) break;
           fillText(node, node.__tile, { w: node.__w, h: node.__h }, margin + 0.1);
         }
@@ -408,14 +420,21 @@
     function describe(tile) {
       tip.textContent = "";
       tip.appendChild(el("b", "", tile.f || tile.n));
-      if (tile.agg) {
-        tip.appendChild(el("span", "", tile.members.slice(0, 6).map((m) => `${label(m)} ${percent(m.c)}`).join(" · ")));
+      if (tile.agg) {   // les valeurs réunies, une par ligne, les plus lourdes d'abord
+        const members = tile.members.slice().sort((a, b) => b.w - a.w);
+        for (const m of members.slice(0, 10)) {
+          const row = el("span", "mm-tip-row");
+          row.append(el("span", "", m.n), el("span", m.c > 0.004 ? "mm-up" : m.c < -0.004 ? "mm-down" : "mm-flat", percent(m.c)));
+          tip.appendChild(row);
+        }
+        if (members.length > 10) tip.appendChild(el("span", "mm-tip-sub", `… et ${members.length - 10} autres`));
       } else {
-        tip.appendChild(el("span", "mm-tip-sub", [tile.g, tile.s].filter(Boolean).join(" · ")));
+        tip.appendChild(el("span", "mm-tip-sub", [tile.x, tile.s].filter(Boolean).join(" · ")));
+        if (tile.g && tile.g !== tile.x) tip.appendChild(el("span", "mm-tip-sub", tile.g));
         if (tile.p) tip.appendChild(el("span", "mm-tip-price", tile.p));
       }
-      const move = el("span", tile.c > 0.004 ? "mm-up" : tile.c < -0.004 ? "mm-down" : "mm-flat", percent(tile.c));
-      tip.appendChild(move);
+      if (!tile.agg) tip.appendChild(el("span", tile.c > 0.004 ? "mm-up" : tile.c < -0.004 ? "mm-down" : "mm-flat", percent(tile.c)));
+      else tip.appendChild(el("span", "mm-tip-sub", `ensemble : ${percent(tile.c)}`));
       if (!tile.agg) {
         const when = tile.t ? ` · ${tile.t}` : "";
         tip.appendChild(el("span", "mm-tip-sub", `${tile.l ? "temps réel" : "différé"}${when}`));
@@ -501,8 +520,34 @@
     scan();
   }
 
+  // --- Les horloges de la barre des places ------------------------------------------------------------------------
+  // Chaque `.tm-place` porte son fuseau (data-tz) et les minutes d'ouverture et de clôture (data-open, data-close) : l'heure
+  // et la pastille OUVERT / FERMÉ sont recalculées toutes les 15 s (les jours ouvrés seulement, sans jours fériés), entre
+  // deux rafraîchissements du fragment par le serveur.
+  function tickClocks() {
+    for (const place of document.querySelectorAll(".tm-place[data-tz]")) {
+      try {
+        const parts = new Intl.DateTimeFormat("fr-FR", { timeZone: place.dataset.tz, hour: "2-digit", minute: "2-digit",
+          weekday: "short", hour12: false }).formatToParts(new Date());
+        const get = (type) => (parts.find((p) => p.type === type) || {}).value || "";
+        const hour = `${get("hour") === "24" ? "00" : get("hour")}:${get("minute")}`;
+        const minutes = (Number(get("hour")) % 24) * 60 + Number(get("minute"));
+        const open = !/^(sam|dim)/i.test(get("weekday")) && minutes >= Number(place.dataset.open)
+          && minutes < Number(place.dataset.close);
+        const time = place.querySelector("time"), pill = place.querySelector(".tm-pill");
+        if (time && time.textContent !== hour) time.textContent = hour;
+        if (pill) pill.textContent = open ? "OUVERT" : "FERMÉ";
+        place.classList.toggle("is-open", open);
+      } catch { /* un fuseau inconnu : l'heure du serveur reste */ }
+    }
+  }
+  if (typeof document !== "undefined" && !host.__fvClocks) {
+    host.__fvClocks = setInterval(tickClocks, 15000);
+    tickClocks();
+  }
+
   // Pour les tests (node) : l'algorithme et l'échelle de couleurs
-  const api = { squarify, tileColor, textOn, percent, ticker, label, groupsOf };
+  const api = { squarify, tileColor, textOn, percent, ticker, label, groupsOf, layTiles };
   globalThis.fvSquarify = squarify;
   globalThis.fvMarketMap = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;
