@@ -17,17 +17,18 @@ from zoneinfo import ZoneInfo
 import pandas as pd
 import yfinance as yf
 
-# Ce que l'on suit sur la page Marchés : (symbole Yahoo, nom affiché, groupe, unité de variation)
+# Ce que l'on suit sur la page Marchés : (symbole Yahoo, nom affiché, groupe, unité de variation). L'ordre est celui
+# du poids des marchés dans le monde : les Amériques d'abord (Wall Street en tête), puis l'Europe, l'Asie, le reste.
 # Unité « % » : variation en pourcentage. Unité « pb » : variation en points de base (taux d'intérêt).
 WATCHLIST = [
-    ("^FCHI", "CAC 40", "Europe", "%"),
-    ("^STOXX50E", "Euro Stoxx 50", "Europe", "%"),
-    ("^GDAXI", "DAX", "Europe", "%"),
-    ("^FTSE", "FTSE 100", "Europe", "%"),
     ("^GSPC", "S&P 500", "Amériques", "%"),
     ("^IXIC", "Nasdaq", "Amériques", "%"),
     ("^DJI", "Dow Jones", "Amériques", "%"),
     ("^GSPTSX", "S&P/TSX", "Amériques", "%"),
+    ("^STOXX50E", "Euro Stoxx 50", "Europe", "%"),
+    ("^GDAXI", "DAX", "Europe", "%"),
+    ("^FTSE", "FTSE 100", "Europe", "%"),
+    ("^FCHI", "CAC 40", "Europe", "%"),
     ("^N225", "Nikkei 225", "Asie", "%"),
     ("^HSI", "Hang Seng", "Asie", "%"),
     ("000001.SS", "Shanghai", "Asie", "%"),
@@ -113,8 +114,6 @@ USA = [
     ("MMM", "3M", "Industrie"), ("SHW", "Sherwin-Williams", "Industrie"), ("CVX", "Chevron", "Énergie"),
 ]
 
-# Les places suivies sur la page Marchés, chacune avec son indice et ses valeurs. Le CAC 40 n'y est qu'une place parmi
-# d'autres. (clé → nom affiché, indice Yahoo, nom de l'indice, valeurs)
 # Les géants mondiaux du film du jour (accueil, guide 41) : symbole Yahoo, nom, pays
 WORLD = [
     ("NVDA", "Nvidia", "États-Unis"), ("MSFT", "Microsoft", "États-Unis"), ("AAPL", "Apple", "États-Unis"),
@@ -129,10 +128,12 @@ WORLD = [
     ("SHOP.TO", "Shopify", "Canada"),
 ]
 
+# Les places suivies sur la page Marchés, chacune avec son indice et ses valeurs, de la plus lourde à la plus légère :
+# le CAC 40 n'y est qu'une place parmi d'autres. (clé → nom affiché, indice Yahoo, nom de l'indice, valeurs)
 PLACES = {
-    "france": ("France", "^FCHI", "CAC 40", CAC40),
-    "canada": ("Canada", "^GSPTSX", "S&P/TSX", TSX60),
     "usa": ("États-Unis", "^DJI", "Dow Jones", USA),
+    "canada": ("Canada", "^GSPTSX", "S&P/TSX", TSX60),
+    "france": ("France", "^FCHI", "CAC 40", CAC40),
 }
 
 
@@ -507,7 +508,7 @@ def top_moves(quotes: list[Quote], sessions: int = 1, count: int = 5) -> tuple[l
 
 
 # Les vues de la page Marchés, et les autres écritures acceptées dans l'adresse (`markets?view=…`)
-VIEW_KEYS = ("monde", "france", "canada", "usa", "afrique", "devises")
+VIEW_KEYS = ("monde", "usa", "canada", "france", "afrique", "devises")
 VIEW_ALIASES = {"etats-unis": "usa", "états-unis": "usa", "us": "usa", "world": "monde", "cac40": "france",
                 "cac-40": "france", "devise": "devises", "change": "devises", "africa": "afrique"}
 

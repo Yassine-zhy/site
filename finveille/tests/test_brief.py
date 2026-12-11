@@ -8,13 +8,34 @@ from core.brief import Brief, market_sentence
 
 
 def test_phrase_sur_les_marches():
-    sentence = market_sentence({"^FCHI": 0.95, "^GSPC": -0.3, "GC=F": 1.6, "EURUSD=X": 0.01})
-    assert sentence.startswith("Séance de hausse à Paris : le CAC 40 gagne 0,95")
-    assert "le S&P 500 cède 0,30" in sentence
+    sentence = market_sentence({"^FCHI": 0.95, "^GSPC": -0.3, "GC=F": 1.6, "EURUSD=X": 0.01, "^STOXX50E": 0.4})
+    assert sentence.startswith("Séance de baisse à Wall Street : le S&P 500 cède 0,30")
+    assert "En Europe, l'Euro Stoxx 50 gagne 0,40" in sentence
     assert "l'or s'envole de 1,60" in sentence
     assert "l'euro face au dollar est stable" in sentence
-    assert market_sentence({"^GSPC": -0.3}).startswith("Sur les marchés, le S&P 500 cède")
-    assert market_sentence({}) == ""
+    assert "CAC 40" not in sentence  # le CAC 40 n'est plus cité : l'Euro Stoxx 50 représente l'Europe
+    assert market_sentence({}) == "" and market_sentence({"^FCHI": 1.0}) == ""
+
+
+def test_la_phrase_commence_par_wall_street_quand_le_sp_500_est_connu():
+    changes = {"^GSPC": -2.91, "^STOXX50E": 0.5, "^N225": -0.3, "BZ=F": 1.2, "GC=F": 0.4, "BTC-USD": 2.0,
+               "EURUSD=X": 0.0}
+    sentence = market_sentence(changes).replace("\u202f", " ")
+    assert sentence.startswith("Séance de baisse à Wall Street : le S&P 500 chute de 2,91 %.")
+    order = ["Wall Street", "En Europe, l'Euro Stoxx 50", "à Tokyo, le Nikkei", "le pétrole Brent", "l'or",
+             "le bitcoin", "l'euro face au dollar"]
+    positions = [sentence.index(part) for part in order]
+    assert positions == sorted(positions)
+
+
+def test_sans_le_sp_500_la_phrase_commence_par_le_premier_marche_connu():
+    def said(changes: dict) -> str:
+        return market_sentence(changes).replace("\u202f", " ")  # l'espace fine insécable de « 0,40 % »
+
+    assert said({"^STOXX50E": 0.4, "^N225": -0.3}).startswith(
+        "Séance de hausse en Europe : l'Euro Stoxx 50 gagne 0,40 %. À Tokyo, le Nikkei cède 0,30 %.")
+    assert said({"^N225": 1.0, "GC=F": 0.5}).startswith("Séance de hausse à Tokyo : le Nikkei gagne 1,00 %.")
+    assert said({"GC=F": 1.6, "BTC-USD": -0.2}).startswith("Sur les marchés, l'or s'envole de 1,60 %")
 
 
 def test_sujets_qui_montent_et_ecriture_d_origine():

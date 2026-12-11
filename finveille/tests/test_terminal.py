@@ -63,11 +63,13 @@ def test_la_page_terminal_s_affiche_avec_ses_panneaux_et_la_carte(app, monkeypat
     assert 'data-obj="cosmos"' not in text and "Carte des marchés" in text
     data = map_json(text)
     tabs = {tab["id"]: tab for tab in data["tabs"]}
-    assert {"cac40", "afrique", "crypto"} <= set(tabs) and len(tabs) <= 4
+    assert [tab["id"] for tab in data["tabs"]] == ["monde", "usa", "europe", "canada", "afrique", "crypto"]
+    assert [tab["name"] for tab in data["tabs"]] == ["MONDE", "ÉTATS-UNIS", "EUROPE", "CANADA", "AFRIQUE", "CRYPTO"]
     for tab in tabs.values():
         assert tab["bound"] == (6.0 if tab["id"] == "crypto" else 3.0) and 1 <= len(tab["items"]) <= panels.MAP_MAX
         for item in tab["items"]:
-            assert {"n", "f", "s", "g", "w", "c", "p", "k"} <= set(item) and item["w"] > 0
+            assert {"n", "a", "f", "s", "g", "w", "c", "p", "k"} <= set(item) and item["w"] > 0
+            assert item["a"] and not item["a"].isdigit() and len(item["a"]) <= 10  # jamais de code purement numérique
             assert item["k"].startswith("fiche-crypto?c=" if tab["id"] == "crypto" else "fiche?s=")
     assert {item["g"] for item in tabs["afrique"]["items"]} >= {"Maroc", "Nigeria"}
 
@@ -86,6 +88,7 @@ def test_la_page_terminal_sans_aucune_source(app, monkeypatch):
         monkeypatch,
         load_world=lambda: [],
         load_cac40=lambda: [],
+        load_place=lambda key: (None, []),
         load_quotes=lambda: [],
         load_euro_rates=lambda: {},
         load_crypto=lambda: ([], {}),
@@ -127,13 +130,13 @@ def test_market_map_data_groupe_pondere_et_ne_calcule_aucune_couleur():
     ]
     world = [market.Quote("NVDA", "Nvidia", "États-Unis", "%", 140.0, 135.0, HISTORY)]
     data = panels.market_map_data(world, cac, africa_stocks(), coins)
-    assert [tab["id"] for tab in data["tabs"]] == ["monde", "cac40", "afrique", "crypto"]
+    assert [tab["id"] for tab in data["tabs"]] == ["monde", "europe", "afrique", "crypto"]
     tabs = {tab["id"]: tab for tab in data["tabs"]}
-    lvmh = next(item for item in tabs["cac40"]["items"] if item["s"] == "MC.PA")
+    lvmh = next(item for item in tabs["europe"]["items"] if item["s"] == "MC.PA")
     assert lvmh == {
-        "n": "LVMH", "f": "LVMH", "s": "MC.PA", "g": "Luxe", "w": 10.5, "c": round((500 / 490 - 1) * 100, 2),
-        "p": "500,00\u00a0€", "k": "fiche?s=MC.PA",
-    }
+        "n": "LVMH", "a": "LVMH", "f": "LVMH", "s": "MC.PA", "g": "France", "w": 300.0,
+        "c": round((500 / 490 - 1) * 100, 2), "p": "500,00\u00a0€", "k": "fiche?s=MC.PA",
+    }  # le CAC 40 est le groupe « France » de l'Europe ; LVMH garde son poids du monde (milliards de dollars)
     assert [item["g"] for item in tabs["afrique"]["items"]] == ["Afrique du Sud", "Nigeria", "Maroc", "Sénégal"]
     assert tabs["monde"]["items"][0]["w"] == 4400 and tabs["monde"]["items"][0]["p"] == "140,00\u00a0$"
     crypto_items = tabs["crypto"]["items"]
@@ -144,12 +147,58 @@ def test_market_map_data_groupe_pondere_et_ne_calcule_aucune_couleur():
     assert all(isinstance(item["c"], float) for tab in data["tabs"] for item in tab["items"])
 
 
+def quote(symbol, name, group, last=110.0, previous=100.0):
+    return market.Quote(symbol, name, group, "%", last, previous, HISTORY)
+
+
+def test_les_onglets_etats_unis_et_canada_viennent_de_leur_place():
+    usa = [quote("AAPL", "Apple", "Technologie"), quote("JPM", "JPMorgan", "Finance")]
+    canada = [quote("RY.TO", "Banque Royale", "Finance"), quote("SHOP.TO", "Shopify", "Technologie")]
+    data = panels.market_map_data([], [], [], [], usa, canada)
+    tabs = {tab["id"]: tab for tab in data["tabs"]}
+    assert list(tabs) == ["usa", "canada"]
+    assert [(i["s"], i["g"], i["w"]) for i in tabs["usa"]["items"]] == [("AAPL", "Technologie", 3500.0),
+                                                                        ("JPM", "Finance", 830.0)]
+    assert [i["s"] for i in tabs["canada"]["items"]] == ["SHOP.TO", "RY.TO"]  # les plus lourdes d'abord
+    assert tabs["canada"]["items"][1]["p"].endswith("\u00a0CAD")
+
+
+def test_l_onglet_europe_reunit_le_monde_et_le_cac_40_par_pays_a_la_meme_echelle():
+    world = [quote("ASML.AS", "ASML", "Pays-Bas"), quote("MC.PA", "LVMH", "France"),
+             quote("NVDA", "Nvidia", "États-Unis"), quote("NESN.SW", "Nestlé", "Suisse")]
+    cac = [quote("MC.PA", "LVMH", "Luxe"), quote("SU.PA", "Schneider Electric", "Industrie"),
+           quote("RMS.PA", "Hermès", "Luxe")]
+    europe = next(tab for tab in panels.market_map_data(world, cac, [], [])["tabs"] if tab["id"] == "europe")
+    items = {item["s"]: item for item in europe["items"]}
+    assert set(items) == {"ASML.AS", "MC.PA", "NESN.SW", "SU.PA", "RMS.PA"}  # NVDA n'est pas européenne ; LVMH une fois
+    assert {symbol: item["g"] for symbol, item in items.items()} == {
+        "ASML.AS": "Pays-Bas", "MC.PA": "France", "NESN.SW": "Suisse", "SU.PA": "France", "RMS.PA": "France"}
+    # LVMH (300) ne doit écraser ni ASML (300) ni Schneider (7 % du CAC 40, soit 140 milliards de dollars)
+    assert items["MC.PA"]["w"] == 300.0 and items["ASML.AS"]["w"] == 300.0
+    assert items["SU.PA"]["w"] == 7.0 * panels.CAC_BILLIONS and items["RMS.PA"]["w"] == 260.0
+    assert items["SU.PA"]["a"] == "Schneider" and items["NESN.SW"]["p"].endswith("\u00a0CHF")
+
+
+@pytest.mark.parametrize("name, symbol, expected", [
+    ("Samsung", "005930.KS", "Samsung"), ("Toyota", "7203.T", "Toyota"), ("Tencent", "0700.HK", "Tencent"),
+    ("LVMH", "MC.PA", "LVMH"), ("Hermès", "RMS.PA", "Hermès"), ("Saudi Aramco", "2222.SR", "Aramco"),
+    ("Berkshire Hathaway", "BRK-B", "Berkshire"), ("EssilorLuxottica", "EL.PA", "Essilor"),
+    ("Schneider Electric", "SU.PA", "Schneider"), ("TotalEnergies", "TTE.PA", "Total"),
+    ("Salesforce", "CRM", "CRM"), ("Hong Kong Exchanges", "0388.HK", "Hong"),
+    ("Hon Hai Precision Industry", "2317.TW", "Hon Hai"), ("Bank of China Limited", "3988.HK", "Bank"),
+    ("Constantinople-Holdings", "1234.HK", "Constant"), ("MTN Nigeria", "NGX:MTNN", "MTNN"),
+])
+def test_le_libelle_court_d_une_tuile_n_est_jamais_un_code_numerique(name, symbol, expected):
+    label = panels.short_label(name, symbol)
+    assert label == expected and not label.isdigit() and len(label) <= 9
+
+
 def test_market_map_data_ignore_les_valeurs_sans_variation_et_les_sources_vides():
     flat = market.Quote("AIR.PA", "Airbus", "Industrie", "%", 100.0, 0.0, HISTORY)  # sans clôture précédente : 0 %
     broken = market.Quote("SU.PA", "Schneider", "Industrie", "%", float("nan"), 100.0, HISTORY)
     rate = market.Quote("^TNX", "Taux 10 ans", "Taux", "pb", 4.2, 4.1, HISTORY)  # en points de base : pas une action
     data = panels.market_map_data([], [flat, broken, rate], [], [])
-    assert [item["s"] for item in data["tabs"][0]["items"]] == ["AIR.PA"]
+    assert [item["s"] for item in data["tabs"][0]["items"]] == ["AIR.PA"] and data["tabs"][0]["id"] == "europe"
     no_move = crypto.Coin(1, "Zéro", "ZZZ", "", 1.0, 5e9, 1.0, None, None, None, None, [], id="zero")
     assert panels.market_map_data([], [], [], [no_move]) == {"tabs": []}
     assert panels.market_map_data([], [], [], []) == {"tabs": []}
@@ -220,8 +269,8 @@ def test_la_carte_respecte_son_cahier_des_charges():
         '"#c62828"',
         '"#8e2424"',
         '"#2b2f36"',
-        '"#1f7a45"',
-        '"#23a55a"',
+        '"#1d6b40"',
+        '"#187f44"',
         "oklab",
         "tabIndex = 0",
         "aria-label",
@@ -298,9 +347,14 @@ def test_l_echelle_de_couleurs_et_le_contraste_du_texte():
           steps: Array.from({ length: 61 }, (_, k) => map.textOn(map.tileColor(-3 + k * 0.1, 3)).ratio),
           texts: [map.percent(1.234), map.percent(-0.5), map.percent(0), map.ticker({ s: "NGX:MTNN" }),
             map.ticker({ s: "MC.PA" })],
+          labels: [map.label({ n: "Samsung Electronics", a: "Samsung", s: "005930.KS" }),
+            map.label({ n: "Toyota", s: "7203.T" }), map.label({ n: "LVMH", a: "LVMH", s: "MC.PA" }),
+            map.label({ agg: true, n: "+3 autres", a: "+3", s: "+3" })],
         }));"""
     )
-    assert colors["ends"] == [[198, 40, 40], [142, 36, 36], [43, 47, 54], [31, 122, 69], [35, 165, 90]]
-    assert colors["clamped"] == [[198, 40, 40], [35, 165, 90]] and colors["crypto"] == [35, 165, 90]
-    assert min(colors["steps"]) >= 4.2  # le texte (blanc à 92 % ou presque noir) reste lisible sur toute l'échelle
+    assert colors["ends"] == [[198, 40, 40], [142, 36, 36], [43, 47, 54], [29, 107, 64], [24, 127, 68]]
+    assert colors["clamped"] == [[198, 40, 40], [24, 127, 68]] and colors["crypto"] == [24, 127, 68]
+    # le texte est toujours blanc (à 92 %) : l'échelle entière lui garde au moins 4,5:1 de contraste (WCAG AA)
+    assert min(colors["steps"]) >= 4.5
     assert colors["texts"] == ["+1,23\u00a0%", "\u22120,50\u00a0%", "0,00\u00a0%", "MTNN", "MC"]
+    assert colors["labels"] == ["Samsung", "Toyota", "LVMH", "+3"]  # jamais « 005930 » ni « 7203 »

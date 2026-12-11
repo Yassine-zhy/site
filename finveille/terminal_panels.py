@@ -6,6 +6,8 @@ directement.
 import hashlib
 import json
 import math
+import re
+from dataclasses import replace
 from datetime import datetime, time, timezone
 from html import escape
 from pathlib import Path
@@ -20,7 +22,7 @@ from theme import esc, safe_url
 from ui import search_companies
 
 STABLES = {"USDT", "USDC", "DAI"}  # des cryptomonnaies dont le cours ne bouge pas : hors du classement des pièces
-INDEX_GROUPS = ("Europe", "Amériques", "Asie")
+INDEX_GROUPS = ("Amériques", "Europe", "Asie")
 NEWS_ROWS = 12
 EMPTY = '<p class="tm-empty">— données indisponibles</p>'
 
@@ -50,7 +52,12 @@ export default async function (component) {
   }
 }
 """
-MAP_TABS = (("monde", "MONDE", 3.0), ("cac40", "CAC 40", 3.0), ("afrique", "AFRIQUE", 3.0), ("crypto", "CRYPTO", 6.0))
+# Les onglets de la carte, le monde d'abord : (clé, titre, borne de couleur en %). Le CAC 40 n'a plus le sien : c'est le
+# groupe « France » de l'onglet Europe.
+MAP_TABS = (
+    ("monde", "MONDE", 3.0), ("usa", "ÉTATS-UNIS", 3.0), ("europe", "EUROPE", 3.0), ("canada", "CANADA", 3.0),
+    ("afrique", "AFRIQUE", 3.0), ("crypto", "CRYPTO", 6.0),
+)
 MAP_MAX = 300  # valeurs par onglet
 # Les deux petites maquettes : un clic fait briller la ligne du tableau de leur panneau (action « reveal »)
 GLOBE_ACT = {
@@ -238,7 +245,11 @@ STYLE = """<style>
 .mm-tip .mm-flat { color: var(--tm-muted); font-weight: 700; }
 @media (prefers-reduced-motion: reduce) { .mm-t { transition: none; } }
 @media (max-width: 699px) {
-  .fv-mm button.mm-tab { padding: 11px 8px 10px; min-height: 40px; font-size: 11px; letter-spacing: .04em; }
+  /* six onglets sur 390 px : serrés, sur une seule ligne (la liste défile s'il le faut), sans le décompte */
+  .mm-tabs { gap: 0; padding: 0 2px; overflow-x: auto; scrollbar-width: none; }
+  .fv-mm button.mm-tab { flex: none; margin: 0; padding: 11px 6px 10px; min-height: 40px; font-size: 10.5px;
+    letter-spacing: .02em; white-space: nowrap; }
+  .mm-count { display: none; }
   .mm-key i { min-width: 0; flex: 1; padding: 3px 1px; font-size: 10px; }
   .mm-key { flex: 1 1 100%; }
   .mm-key-note { display: none; }
@@ -340,13 +351,62 @@ def quote_time(source) -> str | None:
     return (moment.astimezone(theme.DISPLAY_TZ) if moment.tzinfo else moment).strftime("%H:%M")
 
 
+# Le libellé court d'une tuile moyenne ou petite : le nom entier s'il tient en 9 caractères, sinon cette table, sinon le
+# symbole (sans la place : « .PA », « .HK »…) quand ce n'est pas que des chiffres, sinon les premiers mots du nom.
+SHORT_NAMES = {
+    "Saudi Aramco": "Aramco", "Berkshire Hathaway": "Berkshire", "EssilorLuxottica": "Essilor",
+    "Schneider Electric": "Schneider", "TotalEnergies": "Total", "Société Générale": "SocGen",
+    "Crédit Agricole": "Crédit A.", "Dassault Systèmes": "Dassault", "STMicroelectronics": "STMicro",
+    "Unibail-Rodamco-Westfield": "Unibail", "Saint-Gobain": "Gobain", "Pernod Ricard": "Pernod",
+    "Bureau Veritas": "Veritas", "Teleperformance": "Teleperf.", "Air Liquide": "Air Liq.", "BNP Paribas": "BNP",
+    "ArcelorMittal": "Arcelor", "Novo Nordisk": "Novo", "Johnson & Johnson": "J&J", "Procter & Gamble": "P&G",
+    "Goldman Sachs": "Goldman", "American Express": "AmEx", "Sherwin-Williams": "Sherwin", "Stellantis": "STLA",
+    "Pétrolière Impériale": "Impériale", "Wheaton Precious Metals": "Wheaton", "Brookfield": "Brookf.",
+    "Brookfield Asset Management": "BAM", "Financière Sun Life": "Sun Life", "Power Corporation": "Power",
+    "Great-West Lifeco": "Lifeco", "Waste Connections": "Waste Co.", "Thomson Reuters": "Thomson",
+    "Canadian Tire": "Can. Tire", "Banque Scotia": "Scotia", "Banque Nationale": "Nationale", "Banque Royale": "RBC",
+    "Franco-Nevada": "Franco-N.", "Alamos Gold": "Alamos", "First Quantum": "First Q.", "Agnico Eagle": "Agnico",
+    "Couche-Tard": "Couche-T.", "George Weston": "Weston", "Groupe TMX": "TMX", "Tourmaline": "Tourmal.",
+}
+STOP_WORDS = {"de", "du", "des", "la", "le", "of", "the", "and", "&", "et"}
+
+
+def short_label(name: str, symbol: str) -> str:
+    """Le libellé court (9 caractères au plus) d'une valeur, pour une tuile trop petite pour son nom : le nom s'il
+    tient, sinon la table SHORT_NAMES, sinon le symbole sans suffixe de place (« MC.PA » donne « MC ») sauf s'il n'est
+    fait que de chiffres (« 7203 »), sinon les premiers mots du nom, tronqués à 8 caractères."""
+    name = " ".join(name.split())
+    if name in SHORT_NAMES:
+        return SHORT_NAMES[name]
+    if len(name) <= 9:
+        return name
+    code = re.sub(r"\.[A-Z]{1,3}$", "", symbol.split(":")[-1])
+    if code and not code.isdigit() and len(code) <= 8:
+        return code
+    words = name.split()
+    label = ""
+    for word in words:
+        if len(f"{label} {word}".strip()) > 8:
+            break
+        label = f"{label} {word}".strip()
+    while label.split(" ")[-1].lower() in STOP_WORDS and " " in label:
+        label = label.rsplit(" ", 1)[0]
+    if not label:  # un premier mot de plus de 8 caractères : coupé au trait d'union, sinon à 8 caractères
+        first = words[0].split("-")[0]
+        label = first if len(first) >= 3 else words[0]
+        label = label[:8].rstrip("-'’. ")
+    return label
+
+
 def map_item(
     name: str, full: str, symbol: str, group: str, weight: float, change: float, price: str, url: str, source
 ) -> dict:
-    """Une valeur de la carte : {n nom court, f nom complet, s symbole, g groupe, w poids, c variation (brute : le
-    navigateur calcule la couleur), p cours avec sa devise, k fiche, t heure du cours, l 1 si en temps réel}."""
+    """Une valeur de la carte : {n nom court, a libellé court (tuiles moyennes et petites), f nom complet, s symbole,
+    g groupe, w poids, c variation (brute : le navigateur calcule la couleur), p cours avec sa devise, k fiche, t heure
+    du cours, l 1 si en temps réel}."""
     item = {
-        "n": name, "f": full, "s": symbol, "g": group, "w": float(weight), "c": rounded(change), "p": price, "k": url,
+        "n": name, "a": short_label(name, symbol), "f": full, "s": symbol, "g": group, "w": float(weight),
+        "c": rounded(change), "p": price, "k": url,
     }
     if heure := quote_time(source):
         item["t"] = heure
@@ -355,11 +415,12 @@ def map_item(
     return item
 
 
-def map_quote_items(quotes, place: str) -> list[dict]:
+def map_quote_items(quotes, place: str, scale: tuple[dict, float] | None = None) -> list[dict]:
     """Les valeurs d'une liste de cours (en %) qui ont une variation : le groupe est le `group` du cours (le secteur
-    d'une valeur du CAC 40, le pays d'une valeur du monde ou de l'Afrique), le poids vient de scene3d (les mêmes
-    ordres de grandeur que les maquettes de l'accueil)."""
-    weights, default = scene3d.CITY_WEIGHTS[place]
+    d'une place, le pays d'une valeur du monde ou de l'Afrique), le poids vient de scene3d (les mêmes ordres de
+    grandeur que les maquettes de l'accueil). `scale` : (poids par symbole, poids par défaut), à la place de ceux de la
+    place."""
+    weights, default = scale or scene3d.CITY_WEIGHTS[place]
     items = [
         map_item(
             q.name, q.name, q.symbol, q.group or "", weights.get(q.symbol, default), q.change,
@@ -385,12 +446,40 @@ def map_coin_items(coins) -> list[dict]:
     return sorted(items, key=lambda item: -item["w"])[:MAP_MAX]
 
 
-def market_map_data(world, cac40, africa_stocks, coins) -> dict:
-    """Les données de la carte : un onglet par marché qui a des valeurs (Monde, CAC 40, Afrique, Crypto). Chaque onglet
-    a sa borne de couleur (la variation, en %, qui donne le rouge ou le vert le plus vif)."""
+# L'Europe : les géants européens du monde (core.market.WORLD) et le CAC 40, groupés par pays (le CAC 40 devient le
+# groupe « France »). Deux échelles à réunir : les poids du monde sont des capitalisations en milliards de dollars, ceux
+# du CAC 40 des pourcentages de l'indice (LVMH, 10,5) : un point de l'indice vaut environ 20 milliards de dollars.
+EUROPE_COUNTRIES = frozenset({
+    "France", "Pays-Bas", "Allemagne", "Danemark", "Suisse", "Royaume-Uni", "Italie", "Espagne", "Belgique", "Irlande",
+    "Suède", "Norvège", "Finlande",
+})
+CAC_BILLIONS = 20.0
+
+
+def europe_scale() -> tuple[dict, float]:
+    """Les poids de l'onglet Europe, en milliards de dollars : ceux du monde pour les géants, ceux du CAC 40 (convertis)
+    pour les autres ; une valeur inconnue pèse comme une petite valeur du CAC 40."""
+    weights = {symbol: weight * CAC_BILLIONS for symbol, weight in scene3d.WEIGHTS.items()}
+    return weights | scene3d.WORLD_WEIGHTS, 0.5 * CAC_BILLIONS
+
+
+def europe_quotes(world, cac40) -> list:
+    """Les cours de l'onglet Europe : les valeurs européennes du monde, puis celles du CAC 40 qui n'y sont pas, toutes
+    groupées par pays."""
+    found = {q.symbol: q for q in world if q.group in EUROPE_COUNTRIES}
+    for quote in cac40:
+        found.setdefault(quote.symbol, replace(quote, group="France"))
+    return list(found.values())
+
+
+def market_map_data(world, cac40, africa_stocks, coins, usa=(), canada=()) -> dict:
+    """Les données de la carte : un onglet par marché qui a des valeurs (Monde, États-Unis, Europe, Canada, Afrique,
+    Crypto). Chaque onglet a sa borne de couleur (la variation, en %, qui donne le rouge ou le vert le plus vif)."""
     items = {
         "monde": map_quote_items(world, "monde"),
-        "cac40": map_quote_items(cac40, "france"),
+        "usa": map_quote_items(usa, "usa"),
+        "europe": map_quote_items(europe_quotes(world, cac40), "france", europe_scale()),
+        "canada": map_quote_items(canada, "canada"),
         "afrique": map_quote_items(africa_stocks, "afrique"),
         "crypto": map_coin_items(coins),
     }
@@ -403,7 +492,7 @@ def market_map_html(data: dict) -> str:
     transforme en onglets, tuiles et légende. Sans JavaScript, le conteneur reste vide."""
     if not data["tabs"]:
         return EMPTY
-    names = ", ".join(tab["name"].title() if tab["id"] != "cac40" else "CAC 40" for tab in data["tabs"])
+    names = ", ".join(tab["name"].title() for tab in data["tabs"])
     label = (
         f"Carte des marchés ({names}) : chaque valeur est un rectangle, d'autant plus grand que son entreprise est "
         "grosse, vert si elle monte, rouge si elle baisse. Entrée sur une tuile ouvre la fiche de la valeur."
@@ -475,12 +564,14 @@ def tape_html(quotes) -> str:
     )
 
 
-def directory(world, cac40, africa_stocks, coins) -> list[tuple[str, str, str, str]]:
+def directory(world, cac40, africa_stocks, coins, usa=(), canada=()) -> list[tuple[str, str, str, str]]:
     """Les valeurs déjà chargées pour le cosmos : (nom, symbole, adresse de la fiche, place). La recherche les trouve
     sans réseau."""
     found = [
         (q.name, q.symbol, theme.fiche_url(q.symbol), place)
-        for place, quotes in (("Monde", world), ("CAC 40", cac40), ("Afrique", africa_stocks))
+        for place, quotes in (
+            ("Monde", world), ("États-Unis", usa), ("Canada", canada), ("CAC 40", cac40), ("Afrique", africa_stocks)
+        )
         for q in quotes
     ]
     found += [(c.name, c.symbol.upper(), theme.coin_url(c.id), "Crypto") for c in coins if c.id]

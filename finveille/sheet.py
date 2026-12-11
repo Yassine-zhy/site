@@ -27,8 +27,9 @@ from ui import (NO_STATUS, _network, _not_empty, _resilient, ai_count, ai_enable
 CHART_PERIODS = {"1 mois": "1mo", "6 mois": "6mo", "1 an": "1y", "5 ans": "5y"}
 
 # Les raccourcis de la page « Chercher une valeur » : (symbole Yahoo, nom)
-SHORTCUTS = [("^FCHI", "CAC 40"), ("MC.PA", "LVMH"), ("AI.PA", "Air Liquide"), ("RY.TO", "Banque Royale"),
-             ("SHOP.TO", "Shopify"), ("AAPL", "Apple"), ("NVDA", "Nvidia"), ("GC=F", "Or"), ("EURUSD=X", "EUR/USD")]
+SHORTCUTS = [("^GSPC", "S&P 500"), ("AAPL", "Apple"), ("NVDA", "Nvidia"), ("MC.PA", "LVMH"), ("RY.TO", "Banque Royale"),
+             ("SHOP.TO", "Shopify"), ("^FCHI", "CAC 40"), ("AI.PA", "Air Liquide"), ("GC=F", "Or"),
+             ("EURUSD=X", "EUR/USD")]
 
 
 # --- Les chargements en cache --------------------------------------------------------------------
@@ -661,7 +662,7 @@ def search_results(query: str) -> str:
 def search_box(key: str = "fiche_search") -> None:
     """Le champ de recherche d'une valeur (nom ou symbole) et, dessous, les fiches trouvées."""
     query = st.text_input("Chercher une valeur", key=key, icon=":material/search:", label_visibility="collapsed",
-                          placeholder="Nom ou symbole : LVMH, Apple, ^FCHI, EURUSD=X…")
+                          placeholder="Nom ou symbole : Apple, LVMH, Sonatel, ^GSPC, EURUSD=X…")
     if query.strip():
         with st.container(border=True):
             if found := search_results(query):
