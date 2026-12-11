@@ -64,7 +64,8 @@
   }
 
   // --- La couleur : une échelle divergente, interpolée en OKLab (sans bande ni teinte sale entre deux couleurs) ----------
-  const STOPS = ["#c62828", "#8e2424", "#2b2f36", "#1f7a45", "#23a55a"];   // -borne, -borne/2, 0, +borne/2, +borne
+  // -borne, -borne/2, 0, +borne/2, +borne : les deux bouts sont assez sombres pour que le texte blanc garde 4,5:1
+  const STOPS = ["#c62828", "#8e2424", "#2b2f36", "#1d6b40", "#187f44"];
   const hexRgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16));
   const toLinear = (v) => { v /= 255; return v <= 0.04045 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4); };
   const fromLinear = (v) => 255 * (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055);
@@ -94,13 +95,12 @@
     return srgb(LABS[k].map((v, n) => v + (LABS[k + 1][n] - v) * f));
   }
   const luminance = ([r, g, b]) => 0.2126 * toLinear(r) + 0.7152 * toLinear(g) + 0.0722 * toLinear(b);
-  const DARK = "#000000";
-  // Le texte d'une tuile : blanc à 92 %, ou presque noir quand le blanc n'aurait pas 4,5:1 de contraste (le vert vif).
+  // Le texte d'une tuile est toujours blanc à 92 % : l'échelle est assez sombre à ses deux bouts pour garder au moins
+  // 4,5:1 de contraste partout (`ratio`, vérifié par les tests).
+  const TEXT = "rgba(255,255,255,.92)";
   function textOn(rgb) {
     const bg = luminance(rgb), white = luminance(rgb.map((v) => 255 * 0.92 + v * 0.08));
-    const onWhite = (white + 0.05) / (bg + 0.05), onDark = (bg + 0.05) / (luminance(hexRgb(DARK)) + 0.05);
-    return onWhite >= 4.5 || onWhite >= onDark ? { color: "rgba(255,255,255,.92)", ratio: onWhite }
-      : { color: DARK, ratio: onDark };
+    return { color: TEXT, ratio: (white + 0.05) / (bg + 0.05) };
   }
   const css = ([r, g, b]) => `rgb(${r},${g},${b})`;
 
@@ -112,6 +112,12 @@
   }
   // « MC.PA » → « MC », « NGX:MTNN » → « MTNN », « BTC » reste « BTC »
   const ticker = (item) => String(item.s || item.n).split(":").pop().replace(/\.[A-Z]{1,3}$/, "");
+  // Le libellé court d'une tuile moyenne ou petite : celui que Python a calculé (`a`), jamais un code purement
+  // numérique (« 005930 », « 7203 ») : à défaut, le nom
+  const label = (item) => {
+    const short = String(item.a || (item.agg ? item.s : ticker(item)));
+    return !item.agg && /^[\d\s.,]+$/.test(short) ? String(item.n) : short;
+  };
 
   // --- Le calcul de la carte : des groupes, des tuiles, les petites valeurs réunies --------------------------------------
   const GROUP_HEAD = 15;   // l'en-tête d'un groupe, en px
@@ -132,7 +138,7 @@
       const change = small.reduce((sum, item) => sum + item.w * item.c, 0) / weight;
       list = list.filter((item) => !small.includes(item));
       list.push({ agg: true, n: `+${small.length} autres`, f: `${small.length} autres valeurs`, s: `+${small.length}`,
-        g: small[0].g, w: weight, c: change, members: small });
+        a: `+${small.length}`, g: small[0].g, w: weight, c: change, members: small });
     }
     const cells = squarify(list.map((item) => item.w), rect.x, rect.y, rect.w, rect.h).map(round);
     return list.map((item, i) => ({ item, ...cells[i] }));
@@ -186,21 +192,19 @@
   };
 
   // Le texte d'une tuile de w × h px : des lignes {text, size, weight, kind}, ou null si rien n'y tient. Du plus riche au
-  // plus sobre : nom, variation et cours ; code, variation et cours ; code et variation ; code seul. `margin` élargit la
-  // marge de sécurité quand la vérification a trouvé que le texte débordait.
+  // plus sobre : nom, variation et cours (grande tuile) ; libellé court, variation et cours ; libellé et variation ;
+  // libellé seul. `margin` élargit la marge de sécurité quand la vérification a trouvé que le texte débordait.
   function chooseText(item, w, h, margin) {
     const pad = Math.max(2, Math.min(7, Math.round(Math.min(w, h) * 0.07)));
     const innerW = w - 2 * pad, innerH = h - 2 * pad;
     if (innerW < 12 || innerH < 10) return null;
-    // le « code » est le symbole, sauf quand le nom est plus court (« BUA Foods » tient là où « BUAFOODS » déborde)
-    const symbol = ticker(item), change = percent(item.c);
-    const code = measure(item.n, 100, 700) < measure(symbol, 100, 700) ? item.n : symbol;
+    const change = percent(item.c), code = label(item);
     const full = item.agg ? [[item.n, change], [code, change], [code]]
       : [[item.n, change, item.p], [code, change, item.p], [code, change], [code]];
     const base = Math.min(22, Math.max(10, Math.round(Math.sqrt(w * h) / 7)));
-    for (const texts of full) {
+    for (const [form, texts] of full.entries()) {
       if (texts[2] === undefined && texts.length === 3) continue;   // pas de cours connu : on passe à la forme suivante
-      const named = texts[0] === item.n && !item.agg && texts.length === 3;
+      const named = form === 0 && !item.agg && texts.length === 3;
       for (let f = base; f >= (named ? 11 : 10); f--) {
         const lines = texts.map((text, k) => k === 0 ? { text, size: f, weight: 700, kind: "n" }
           : k === 1 ? { text, size: Math.max(10, Math.round(f * 0.92)), weight: 600, kind: "c" }
@@ -405,7 +409,7 @@
       tip.textContent = "";
       tip.appendChild(el("b", "", tile.f || tile.n));
       if (tile.agg) {
-        tip.appendChild(el("span", "", tile.members.slice(0, 6).map((m) => `${ticker(m)} ${percent(m.c)}`).join(" · ")));
+        tip.appendChild(el("span", "", tile.members.slice(0, 6).map((m) => `${label(m)} ${percent(m.c)}`).join(" · ")));
       } else {
         tip.appendChild(el("span", "mm-tip-sub", [tile.g, tile.s].filter(Boolean).join(" · ")));
         if (tile.p) tip.appendChild(el("span", "mm-tip-price", tile.p));
@@ -498,7 +502,7 @@
   }
 
   // Pour les tests (node) : l'algorithme et l'échelle de couleurs
-  const api = { squarify, tileColor, textOn, percent, ticker, groupsOf };
+  const api = { squarify, tileColor, textOn, percent, ticker, label, groupsOf };
   globalThis.fvSquarify = squarify;
   globalThis.fvMarketMap = api;
   if (typeof module !== "undefined" && module.exports) module.exports = api;

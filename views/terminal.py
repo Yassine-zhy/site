@@ -35,7 +35,17 @@ from terminal_panels import (
     news_html,
     tape_html,
 )
-from ui import api_keys, load_africa, load_articles, load_cac40, load_crypto, load_euro_rates, load_quotes, load_world
+from ui import (
+    api_keys,
+    load_africa,
+    load_articles,
+    load_cac40,
+    load_crypto,
+    load_euro_rates,
+    load_place,
+    load_quotes,
+    load_world,
+)
 
 
 @st.fragment(run_every=60)
@@ -66,9 +76,12 @@ def crypto_panel() -> None:
 
 @st.fragment(run_every=60)
 def map_panel() -> None:
-    """La carte des marchés : les cours sont ceux, en cache, des autres panneaux. Le conteneur change, marketmap.js le
-    redessine (même onglet, couleurs en transition)."""
-    st.html(market_map_html(market_map_data(load_world(), load_cac40(), load_africa()[1], load_crypto()[0])))
+    """La carte des marchés : les cours sont ceux, en cache, des autres panneaux. Ses six marchés se chargent ici, dans
+    le fragment, et non plus avant la page : les panneaux de gauche, la barre de commande et les dépêches s'affichent
+    sans les attendre. Le conteneur change, marketmap.js le redessine (même onglet, couleurs en transition)."""
+    st.html(market_map_html(market_map_data(
+        load_world(), load_cac40(), load_africa()[1], load_crypto()[0], load_place("usa")[1], load_place("canada")[1]
+    )))
 
 
 @st.fragment(run_every=60)
@@ -90,15 +103,17 @@ with st.container(key="fvterm"):
             key="tm_query",
             label_visibility="collapsed",
             max_chars=60,
-            placeholder="Rechercher une valeur : LVMH, Sonatel, BTC…",
+            placeholder="Rechercher une valeur : Apple, LVMH, Sonatel, BTC…",
         )
         st.html(clocks_html(datetime.now(timezone.utc)), width="content")
     hits = st.container()  # rempli plus bas, une fois les valeurs chargées (la barre s'affiche sans les attendre)
     tape()
-    # Hors de tout fragment : ces cours alimentent la recherche (les mêmes, en cache, que ceux des panneaux)
-    world, cac40, (_, africa_stocks), (coins, _) = load_world(), load_cac40(), load_africa(), load_crypto()
-    if len(query.strip()) >= 2:
-        hits.html(hits_html(query, directory(world, cac40, africa_stocks, coins)))
+    coins = load_crypto()[0]
+    if len(query.strip()) >= 2:  # hors de tout fragment : la recherche trouve les valeurs de la carte (cours en cache)
+        known = directory(
+            load_world(), load_cac40(), load_africa()[1], coins, load_place("usa")[1], load_place("canada")[1]
+        )
+        hits.html(hits_html(query, known))
 
     with st.container(key="tm_grid"):
         with st.container(key="tm_left"):

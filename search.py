@@ -57,10 +57,10 @@ PAGES: list[tuple[str, str, str]] = [
 ]
 
 # Ce qu'on propose avant que le visiteur ait tapé : (libellé, symbole, place) ou (libellé, identifiant, symbole)
-SHORTCUT_PLACES = [("CAC 40", "^FCHI", "Paris"), ("S&P/TSX 60 (fonds XIU)", "XIU.TO", "Toronto"),
-                   ("Dow Jones", "^DJI", "New York"), ("S&P 500", "^GSPC", "New York")]
-SHORTCUT_VALUES = [("LVMH", "MC.PA"), ("TotalEnergies", "TTE.PA"), ("Shopify", "SHOP.TO"), ("Royal Bank", "RY.TO"),
-                   ("Apple", "AAPL"), ("Nvidia", "NVDA")]
+SHORTCUT_PLACES = [("S&P 500", "^GSPC", "New York"), ("Dow Jones", "^DJI", "New York"),
+                   ("S&P/TSX 60 (fonds XIU)", "XIU.TO", "Toronto"), ("CAC 40", "^FCHI", "Paris")]
+SHORTCUT_VALUES = [("Apple", "AAPL"), ("Nvidia", "NVDA"), ("LVMH", "MC.PA"), ("Shopify", "SHOP.TO"),
+                   ("Royal Bank", "RY.TO"), ("TotalEnergies", "TTE.PA")]
 SHORTCUT_COINS = [("Bitcoin", "bitcoin", "BTC"), ("Ether", "ethereum", "ETH")]
 
 CSS = """<style>
@@ -115,7 +115,7 @@ def page_hits(query: str) -> list[tuple[str, str]]:
 
 
 # Les valeurs que le site connaît : celles des places (CAC 40, S&P/TSX 60, Wall Street) et les cours du bandeau
-CITIES = {"france": "Paris", "canada": "Toronto", "usa": "New York"}
+CITIES = {"usa": "New York", "canada": "Toronto", "france": "Paris"}
 KNOWN = ([{"symbol": symbol, "name": name, "exchange": CITIES[key]}
           for key, (_, _, _, members) in PLACES.items() for symbol, name, _ in members]
          + [{"symbol": symbol, "name": name, "exchange": group} for symbol, name, group, _ in WATCHLIST])

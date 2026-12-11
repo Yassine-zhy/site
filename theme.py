@@ -2281,7 +2281,8 @@ def story_session(index, members, town: str, now: datetime) -> tuple[str, date |
 # La première chose qu'on voit en arrivant : un grand aplat bleu, le nom du site en lettres géantes qui montent, et
 # dessous la séance en chiffres (l'indice de la place choisie, Wall Street ou Paris, le bitcoin) avec la une du moment.
 # Les nombres roulent jusqu'à leur valeur (motion.js, classe fv-odo) ; le reste ne bouge pas.
-POSTER_OTHERS = {"france": ("^GSPC", "BTC-USD"), "canada": ("^GSPC", "BTC-USD"), "usa": ("^FCHI", "BTC-USD")}
+POSTER_OTHERS = {"monde": ("^GSPC", "^STOXX50E"), "afrique": ("^GSPC", "BTC-USD"), "usa": ("^STOXX50E", "BTC-USD"),
+                 "canada": ("^GSPC", "BTC-USD"), "france": ("^GSPC", "BTC-USD")}
 
 
 def poster_spark(values: list[float]) -> str:
@@ -2348,9 +2349,10 @@ def poster_html(index, members=(), others=(), lead=None, echoes: int = 0, now: d
             f'<div class="fv-poster-row">{first}{cells}</div></section>')
 
 
-FILM_ZONES = {"monde": ("Monde", "des géants mondiaux", "du monde"), "afrique": ("Afrique", "des grandes valeurs africaines", "d'Afrique"),
-              "france": ("France", "du CAC 40", "du CAC 40"),
-              "canada": ("Canada", "du S&P/TSX 60", "du S&P/TSX 60"), "usa": ("États-Unis", "du Dow Jones", "des États-Unis")}
+FILM_ZONES = {"monde": ("Monde", "des géants mondiaux", "du monde"),
+              "usa": ("États-Unis", "du Dow Jones", "des États-Unis"),
+              "canada": ("Canada", "du S&P/TSX 60", "du S&P/TSX 60"), "france": ("France", "du CAC 40", "du CAC 40"),
+              "afrique": ("Afrique", "des grandes valeurs africaines", "d'Afrique")}
 FILM_SUBS = {"jour": "{n} entreprises {among} à suivre : les plus grosses, les plus fortes hausses et les plus fortes baisses.",
              "taille": "Les {n} plus grosses entreprises {among}, et leur séance.",
              "hausse": "Les {n} plus fortes hausses {among} sur la séance.",

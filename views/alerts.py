@@ -22,7 +22,7 @@ user = require_user()
 choices = company_choices(user)
 # Arrivée depuis une fiche (alerts?s=MC.PA) : la valeur est déjà choisie dans le formulaire, même si la liste ne la connaît pas
 wanted = company.normalize_symbol(st.query_params.get("s"))
-options, chosen = company.with_symbol(["^FCHI", "^GSPC", *choices], wanted)
+options, chosen = company.with_symbol(["^GSPC", "^FCHI", *choices], wanted)
 if wanted and wanted not in choices and wanted not in ("^FCHI", "^GSPC"):
     choices[wanted] = display_name(wanted)
 
@@ -46,7 +46,8 @@ with st.form("new_alert", clear_on_submit=True):
 alerts = storage.list_alerts(user)
 theme.section("Mes alertes", f"{len(alerts)} alerte{'s' if len(alerts) > 1 else ''}")
 if not alerts:
-    st.caption("Aucune alerte. Exemple : « LVMH en dessous de 370 », ou « CAC 40 : variation du jour d'au moins 2 % ».")
+    st.caption("Aucune alerte. Exemple : « Apple en dessous de 200 », "
+               "ou « S&P 500 : variation du jour d'au moins 2 % ».")
     end_page()
 
 quotes = load_symbol_quotes(tuple(sorted({a["symbol"] for a in alerts})))

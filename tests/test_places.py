@@ -49,6 +49,16 @@ def test_toutes_les_places_ont_un_indice_et_des_valeurs():
         assert len({symbol for symbol, *_ in members}) == len(members)  # pas de doublon
 
 
+def test_la_liste_suivie_va_du_poids_le_plus_lourd_au_plus_leger_wall_street_en_tete():
+    assert market.WATCHLIST[0][0] == "^GSPC"
+    groups = list(dict.fromkeys(group for _, _, group, _ in market.WATCHLIST))
+    assert groups == ["Amériques", "Europe", "Asie", "Devises", "Taux et volatilité", "Matières premières", "Crypto"]
+    americas = [symbol for symbol, _, group, _ in market.WATCHLIST if group == "Amériques"]
+    europe = [symbol for symbol, _, group, _ in market.WATCHLIST if group == "Europe"]
+    assert americas == ["^GSPC", "^IXIC", "^DJI", "^GSPTSX"] and europe == ["^STOXX50E", "^GDAXI", "^FTSE", "^FCHI"]
+    assert list(PLACES) == ["usa", "canada", "france"]  # les places de la page Marchés, dans le même ordre
+
+
 def test_toronto_est_dans_la_liste_suivie_avec_les_devises_canadiennes():
     watched = {symbol: (name, group) for symbol, name, group, _ in market.WATCHLIST}
     assert watched["^GSPTSX"][1] == "Amériques"

@@ -250,7 +250,7 @@ def daily():
     headlines = [("Marchés", "Le CAC 40 grimpe", "Les Échos", "https://example.com/a?x=1&y=2"),
                  ("Macro", "Titre piégé", "Source", "javascript:alert(1)"),
                  ("Crypto", "Bitcoin <stable>", "CoinDesk", "https://example.com/c")]
-    return pages.daily_page(DAY, "Séance de hausse à Paris : le CAC 40 gagne 0,95 %.", headlines, stocks[:2],
+    return pages.daily_page(DAY, "Séance de hausse à Wall Street : le S&P 500 gagne 0,95 %.", headlines, stocks[:2],
                             ("Inflation", "La hausse générale des prix."),
                             [date(2026, 12, d) for d in range(1, 7)] + [DAY])
 
@@ -269,7 +269,7 @@ def test_resume_du_jour():
     assert news["datePublished"] == news["dateModified"] == "2026-12-07" and news["inLanguage"] == "fr"
     assert news["author"] == news["publisher"] == {"@id": "https://finveille.com/#auteur"}
     description = meta(html, "description")
-    assert description.startswith("Séance de hausse à Paris") and len(description) <= 155
+    assert description.startswith("Séance de hausse à Wall Street") and len(description) <= 155
 
 
 def test_au_plus_quatorze_jours_precedents():

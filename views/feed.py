@@ -291,7 +291,7 @@ def tell(place: str, index, quotes) -> None:
         lead = next((a for a in pool if a.id == lead_id), pool[0])
     with story:
         headlines = [a for a in pool if a is not lead][:4] if pool else []  # la une ouvre le fil, juste dessous
-        markets = hero_quotes("^FCHI", "^GSPC", "BTC-USD", "EURUSD=X", "GC=F")
+        markets = hero_quotes("^GSPC", "^STOXX50E", "BTC-USD", "EURUSD=X", "GC=F")
         film = theme.film_html(index, quotes, place=place, sort=sort, headlines=headlines, markets=markets)
         if film:
             st.html(film)

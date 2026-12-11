@@ -130,9 +130,9 @@ def article(title, hours_ago=2, category="macro"):
                    - timedelta(hours=hours_ago), "Résumé.", category)
 
 
-def cac(change=1.0):
+def sp500(change=1.0):
     history = pd.Series([100.0, 100.0 + change], index=pd.date_range("2026-12-08", periods=2, freq="D"))
-    return Quote("^FCHI", "CAC 40", "Europe", "%", 100.0 + change, 100.0, history)
+    return Quote("^GSPC", "S&P 500", "Amériques", "%", 100.0 + change, 100.0, history)
 
 
 @pytest.fixture
@@ -140,7 +140,7 @@ def server(db, monkeypatch):
     """Un serveur qui a déjà des dépêches et des cours en mémoire, un SMTP configuré et un faux envoi."""
     monkeypatch.setattr(ui, "smtp_settings", lambda: SETTINGS)
     monkeypatch.setattr(ui, "LAST_GOOD", capacity.Memory())
-    ui.LAST_GOOD.put("quotes|()", [cac()])
+    ui.LAST_GOOD.put("quotes|()", [sp500()])
     collected = (time.monotonic(), ([article("La Fed reste prudente")], [], WEDNESDAY))
     ui.ARTICLES.put(ui._articles_key(ui.api_keys()), collected)
     monkeypatch.setattr(newsletter, "_failed", {})

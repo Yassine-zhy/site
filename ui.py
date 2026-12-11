@@ -922,10 +922,10 @@ def load_closes(symbols: tuple[str, ...], period: str):
 
 
 def company_choices(user: str | None = None) -> dict[str, str]:
-    """Les entreprises proposées dans les listes : mes suivis d'abord, puis le CAC 40 et les grandes valeurs."""
+    """Les entreprises proposées dans les listes : mes suivis d'abord, puis les grandes valeurs et le CAC 40."""
     choices = {f["value"]: f["label"] for f in storage.list_follows(user, "company")} if user else {}
-    choices |= {symbol: name for symbol, name, _ in market.CAC40 if symbol not in choices}
     choices |= {symbol: name for symbol, (name, _, _) in COMPANIES.items() if symbol not in choices}
+    choices |= {symbol: name for symbol, name, _ in market.CAC40 if symbol not in choices}
     return choices
 
 
