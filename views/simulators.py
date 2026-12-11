@@ -13,10 +13,10 @@ from ui import company_choices, current_user, load_closes, load_macro
 
 BLUE, ORANGE = theme.SERIES_COLORS[0], theme.SERIES_COLORS[1]  # palette validée (couleurs des séries, theme.py)
 DCA_ASSETS = {
-    "^FCHI": "CAC 40",
     "^GSPC": "S&P 500",
     "URTH": "MSCI World (ETF)",
     "^IXIC": "Nasdaq",
+    "^FCHI": "CAC 40",
     "GC=F": "Or",
     "BTC-EUR": "Bitcoin",
 }
@@ -140,7 +140,7 @@ def dca_view() -> None:
     chart(layer, "dca")
     st.caption("Investissement programmé (« DCA ») : on investit la même somme chaque mois, quel que soit le cours. "
                "On achète plus de parts quand c'est bas, moins quand c'est haut, et on évite de devoir choisir le bon "
-               "moment. Les indices (CAC 40, S&P 500, Nasdaq) sont ici hors dividendes : un fonds qui les réinvestit "
+               "moment. Les indices (S&P 500, Nasdaq, CAC 40) sont ici hors dividendes : un fonds qui les réinvestit "
                "aurait fait mieux. Les actifs cotés en dollars sont simulés sans effet de change. Les performances "
                "passées ne préjugent pas des performances futures.")
 

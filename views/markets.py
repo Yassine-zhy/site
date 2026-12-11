@@ -1,4 +1,4 @@
-"""Page « Marchés » : le monde, puis chaque place (France, Canada, États-Unis) valeur par valeur, et un convertisseur
+"""Page « Marchés » : le monde, puis chaque place (États-Unis, Canada, France) valeur par valeur, et un convertisseur
 de devises. Chaque valeur affichée mène à sa fiche."""
 
 import pandas as pd
@@ -8,7 +8,7 @@ import theme
 from core import market
 from core.market import CURRENCIES, PLACES, align_session, convert, mood, resolve_view, top_moves
 from theme import esc
-from ui import hero_quotes, load_africa, load_euro_rates, load_place, load_quotes, search_companies
+from ui import hero_quotes, load_africa, load_euro_rates, load_place, load_quotes, realtime_note, search_companies
 
 THIN = "\u202f"  # espace fine insécable, avant « % »
 
@@ -136,7 +136,7 @@ def world_view() -> None:
     # Une section dont tous les instruments manquent (panne partielle de Yahoo) est simplement sautée :
     # st.html("") lèverait une erreur.
     sections = [
-        ("Indices boursiers", ["Europe", "Amériques", "Asie"]),
+        ("Indices boursiers", ["Amériques", "Europe", "Asie"]),
         ("Devises, taux, matières premières, crypto", ["Devises", "Taux et volatilité", "Matières premières", "Crypto"]),
     ]
     for title, groups in sections:
@@ -146,7 +146,8 @@ def world_view() -> None:
     theme.section("Carte des performances")
     st.html(heatmap(quotes, period_selector("period_world")))
     data_table(quotes)
-    st.caption("Variations en % (en points de base pour le taux à 10 ans). Données fournies à titre informatif.")
+    st.caption("Variations en % (en points de base pour le taux à 10 ans). Données fournies à titre informatif. "
+               + realtime_note())
     with slot:
         theme.section("Les places", "choisis-en une pour voir ses valeurs une à une")
         if row := places_row(quotes):
@@ -231,7 +232,7 @@ def place_view(key: str) -> None:
             theme.section(heading)
             st.html(ranking_html(items))
     data_table(quotes)
-    st.caption(footnote)
+    st.caption(f"{footnote} {realtime_note()}")
 
 
 def currency_view() -> None:
@@ -307,15 +308,15 @@ def africa_view() -> None:
                 st.html(africa_table(members[8:]))
     st.caption("Sources : Yahoo Finance pour Johannesburg et Le Caire (cours différés), la bourse de Lagos (NGX), la "
                "BRVM, la bourse de Nairobi et la bourse de Casablanca pour leurs propres cours (dernière séance "
-               "publiée).")
+               f"publiée). {realtime_note()}")
 
 
 # Les vues : (clé de l'adresse `markets?view=…`, titre du sélecteur, fonction qui dessine la vue)
 VIEWS = {
     "monde": ("Monde", world_view),
-    "france": ("France", lambda: place_view("france")),
-    "canada": ("Canada", lambda: place_view("canada")),
     "usa": ("États-Unis", lambda: place_view("usa")),
+    "canada": ("Canada", lambda: place_view("canada")),
+    "france": ("France", lambda: place_view("france")),
     "afrique": ("Afrique", africa_view),
     "devises": ("Devises", currency_view),
 }
@@ -323,7 +324,7 @@ VIEWS = {
 
 def search_box() -> None:
     """« Chercher une valeur » : chaque résultat est un lien vers sa fiche."""
-    query = st.text_input("Chercher une valeur", placeholder="LVMH, Shopify, Apple, MC.PA…", icon=":material/search:")
+    query = st.text_input("Chercher une valeur", placeholder="Apple, LVMH, Sonatel, MC.PA…", icon=":material/search:")
     if len(query.strip()) < 2:
         return
     results = search_companies(query.strip())
@@ -342,11 +343,11 @@ def search_box() -> None:
 st.html(STYLE)
 theme.page_header(
     "Les marchés mondiaux,",
-    "Paris, Toronto, New York, Johannesburg, Lagos, Abidjan, Casablanca et le reste du monde : indices, devises, taux, "
+    "New York, Toronto, Paris, Johannesburg, Lagos, Abidjan, Casablanca et le reste du monde : indices, devises, taux, "
     "matières premières et crypto. "
     "Dernier cours connu (Yahoo Finance, différé).",
     eyebrow="Marchés", accent="en un coup d'œil.", scene="markets",
-    quotes=hero_quotes("^FCHI", "^GSPTSX", "XIU.TO", "^GSPC"),
+    quotes=hero_quotes("^GSPC", "^STOXX50E", "^N225", "^GSPTSX", "XIU.TO"),
 )
 search_box()
 # Un sélecteur plutôt que des onglets : seule la vue choisie télécharge ses données. Il suit l'adresse

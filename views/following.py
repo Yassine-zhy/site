@@ -44,7 +44,7 @@ user = require_user()
 
 with st.container(horizontal=True, gap="small"):
     with st.popover("Suivre une entreprise", icon=":material/add_business:"):
-        query = st.text_input("Nom ou symbole", placeholder="LVMH, Airbus, Apple, MC.PA…")
+        query = st.text_input("Nom ou symbole", placeholder="Apple, LVMH, Sonatel, MC.PA…")
         if query:
             results = search_companies(query)
             if not results:

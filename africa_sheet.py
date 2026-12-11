@@ -52,7 +52,7 @@ def show(raw: str) -> None:
             f'<div class="fv-kpi"><div class="fv-kpi-label">Séance</div><div class="fv-kpi-value">{theme.change(quote.change, quote.unit)}</div>'
             f'<div class="fv-kpi-sub">veille : {theme.price(quote.previous)}</div></div>'
             f'<div class="fv-kpi"><div class="fv-kpi-label">Date de la séance</div><div class="fv-kpi-value">{session:%d/%m/%Y}</div>'
-            f'<div class="fv-kpi-sub">{esc(exchange)}</div></div></div>')
+            f'<div class="fv-kpi-sub">{esc(exchange)} · cours : {esc(theme.freshness(quote))}</div></div></div>')
 
     days = storage.closes(symbol)
     theme.section("L'évolution", "clôtures enregistrées par FinVeille")

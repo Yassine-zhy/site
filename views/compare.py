@@ -15,7 +15,7 @@ PERIODS = {"6 mois": "6mo", "1 an": "1y", "3 ans": "3y", "5 ans": "5y"}
 TICKS = {"6 mois": ("month", 1), "1 an": ("month", 2), "3 ans": ("month", 6), "5 ans": ("year", 1)}
 RATIOS = ["trailingPE", "enterpriseToEbitda", "dividendYield", "profitMargins", "returnOnEquity", "beta"]
 
-choices = company_choices(current_user())  # mes suivis, puis le CAC 40 et les grandes valeurs connues
+choices = company_choices(current_user())  # mes suivis, puis les grandes valeurs connues et le CAC 40
 
 
 def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[str, str], period: str) -> alt.LayerChart:
@@ -52,8 +52,8 @@ def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[
 theme.page_header("Comparer", "Jusqu'à quatre entreprises côte à côte : performance, risque et valorisation.",
                   eyebrow="Marchés", accent="pour mieux choisir.", art="compare")
 
-# Par défaut, quatre secteurs différents (luxe, énergie, aéronautique, santé) : la diversification se voit mieux
-defaults = [s for s in ["MC.PA", "TTE.PA", "AIR.PA", "SAN.PA"] if s in choices]
+# Par défaut, quatre secteurs différents (technologie, luxe, énergie, aéronautique) : la diversification se voit mieux
+defaults = [s for s in ["AAPL", "MC.PA", "TTE.PA", "AIR.PA"] if s in choices]
 selected = st.multiselect("Entreprises", list(choices), default=defaults, max_selections=4,
                           format_func=lambda s: f"{choices[s]}, {s}", placeholder="Choisis 2 à 4 entreprises")
 period = st.segmented_control("Période", list(PERIODS), default="1 an", label_visibility="collapsed") or "1 an"

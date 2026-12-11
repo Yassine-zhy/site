@@ -11,9 +11,9 @@ GLOSSARY: dict[str, tuple[str, str]] = {
                "bénéfices (dividende) et, en général, à un droit de vote en assemblée générale."),
     "Obligation": ("Marchés", "Titre de dette : l'investisseur prête à un État ou une entreprise, qui verse des "
                    "intérêts (le coupon) puis rembourse le capital à l'échéance."),
-    "Indice boursier": ("Marchés", "Panier d'actions dont la valeur résume l'évolution d'un marché. Le CAC 40 suit "
-                        "40 grandes valeurs de la Bourse de Paris, le S&P 500 les 500 plus grandes entreprises "
-                        "américaines."),
+    "Indice boursier": ("Marchés", "Panier d'actions dont la valeur résume l'évolution d'un marché. Le S&P 500 suit "
+                        "les 500 plus grandes entreprises américaines, le CAC 40 40 grandes valeurs de la Bourse de "
+                        "Paris."),
     "Capitalisation boursière": ("Marchés", "Valeur d'une entreprise en Bourse : cours de l'action × nombre "
                                  "d'actions en circulation."),
     "Dividende": ("Marchés", "Part du bénéfice qu'une entreprise reverse à ses actionnaires, en général une ou deux "
@@ -24,7 +24,7 @@ GLOSSARY: dict[str, tuple[str, str]] = {
                    "souvent annualisé : 20 % de volatilité annuelle signifie des écarts typiques de ±20 % sur un an."),
     "VIX": ("Marchés", "« Indice de la peur » : volatilité attendue du S&P 500 sur 30 jours, calculée à partir du prix "
             "des options. Sous 15, marché serein ; au-dessus de 30, forte inquiétude."),
-    "ETF": ("Marchés", "Fonds coté en Bourse qui réplique un indice (le CAC 40, le S&P 500, l'or…). Il permet "
+    "ETF": ("Marchés", "Fonds coté en Bourse qui réplique un indice (le S&P 500, le CAC 40, l'or…). Il permet "
             "d'investir dans tout un marché en une seule transaction, avec des frais faibles."),
     "Contrat à terme": ("Marchés", "Engagement d'acheter ou de vendre un actif à un prix et une date fixés à "
                         "l'avance. Les cours du pétrole Brent ou de l'or affichés sont souvent ceux de ces contrats "
@@ -42,7 +42,7 @@ GLOSSARY: dict[str, tuple[str, str]] = {
     "Marché baissier": ("Marchés", "Période de baisse durable (bear market), conventionnellement une chute de 20 % ou "
                         "plus depuis un sommet."),
     "Liquidité": ("Marchés", "Facilité à acheter ou vendre un actif rapidement sans faire bouger son prix. Une grande "
-                  "capitalisation du CAC 40 est très liquide, une petite valeur l'est beaucoup moins."),
+                  "capitalisation du S&P 500 est très liquide, une petite valeur l'est beaucoup moins."),
     # --- Valorisation --------------------------------------------------------------------------
     "PER": ("Valorisation", "Price Earnings Ratio : cours ÷ bénéfice par action. Un PER de 20 signifie que le marché "
             "paie 20 années de bénéfices actuels. Élevé : forte croissance attendue (ou survalorisation)."),
@@ -116,7 +116,7 @@ GLOSSARY: dict[str, tuple[str, str]] = {
     "Corrélation": ("Portefeuille", "Mesure, de -1 à +1, de la tendance de deux actifs à varier ensemble. Deux "
                     "actifs peu corrélés se diversifient bien."),
     "Indice de référence": ("Portefeuille", "Benchmark : l'indice auquel on compare la performance d'un portefeuille "
-                            "(le CAC 40 pour des actions françaises, par exemple)."),
+                            "(le S&P 500 pour des actions américaines, par exemple)."),
     "Perte maximale": ("Portefeuille", "Max drawdown : la plus forte baisse entre un sommet et le point bas suivant "
                        "sur une période. Elle répond à la question « combien aurais-je pu perdre au pire moment ? »."),
     "Rendement annualisé": ("Portefeuille", "Rendement ramené à une base annuelle pour comparer des placements sur des "

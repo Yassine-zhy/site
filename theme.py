@@ -2104,6 +2104,46 @@ def time_ago(published: datetime) -> str:
     return f"il y a {minutes // (24 * 60)} j"
 
 
+# un prix « temps réel » plus vieux que 10 minutes (marché fermé, source en panne) n'en est plus un
+LIVE_MAX_AGE = 10 * 60
+
+
+def quotes_note(us_live: bool = True) -> str:
+    """La légende des tableaux de cours : ce qui est en temps réel et ce qui est différé. `us_live` : faux sans la clé
+    Finnhub, les actions américaines sont alors différées comme les autres."""
+    if us_live:
+        return ("Cours : temps réel pour la crypto et les actions américaines, différés d'environ 15 min pour les "
+                "autres places.")
+    return "Cours : temps réel pour la crypto, différés d'environ 15 min pour les actions et les indices."
+
+
+def freshness(quote, now: datetime | None = None) -> str:
+    """La fraîcheur d'un cours (Quote ou Coin), en quelques mots :
+    « temps réel » (source en temps réel, dernier prix de moins de 10 min), « à 15:42 » (heure du dernier cours connu,
+    heure de Paris), « clôture du 9 déc. » (dernier cours d'un autre jour), « différé 15 min » (Yahoo, séance du jour,
+    sans l'heure exacte du cours). `asof`, `live` et `history` sont lus avec getattr : un objet sans eux convient."""
+    now = now or datetime.now(timezone.utc)
+    today = now.astimezone(DISPLAY_TZ).date()
+    asof = getattr(quote, "asof", None)
+    if asof is None:
+        if getattr(quote, "live", False):
+            return "temps réel"
+        history = getattr(quote, "history", None)
+        if history is not None and len(history) and hasattr(history.index[-1], "date"):
+            day = history.index[-1].date()
+            if day < today:
+                return f"clôture du {day.day} {_MONTHS_SHORT[day.month - 1]}"
+        return "différé 15 min"
+    if asof.tzinfo is None:
+        asof = asof.replace(tzinfo=timezone.utc)
+    if getattr(quote, "live", False) and (now - asof).total_seconds() <= LIVE_MAX_AGE:
+        return "temps réel"
+    local = asof.astimezone(DISPLAY_TZ)
+    if local.date() == today:
+        return f"à {local:%H:%M}"
+    return f"clôture du {local.day} {_MONTHS_SHORT[local.month - 1]}"
+
+
 def exchange_status(now: datetime) -> list[tuple[str, str, bool]]:
     """Pour chaque place boursière : (ville, heure locale, séance ouverte ?)."""
     rows = []
@@ -2241,7 +2281,8 @@ def story_session(index, members, town: str, now: datetime) -> tuple[str, date |
 # La première chose qu'on voit en arrivant : un grand aplat bleu, le nom du site en lettres géantes qui montent, et
 # dessous la séance en chiffres (l'indice de la place choisie, Wall Street ou Paris, le bitcoin) avec la une du moment.
 # Les nombres roulent jusqu'à leur valeur (motion.js, classe fv-odo) ; le reste ne bouge pas.
-POSTER_OTHERS = {"france": ("^GSPC", "BTC-USD"), "canada": ("^GSPC", "BTC-USD"), "usa": ("^FCHI", "BTC-USD")}
+POSTER_OTHERS = {"monde": ("^GSPC", "^STOXX50E"), "afrique": ("^GSPC", "BTC-USD"), "usa": ("^STOXX50E", "BTC-USD"),
+                 "canada": ("^GSPC", "BTC-USD"), "france": ("^GSPC", "BTC-USD")}
 
 
 def poster_spark(values: list[float]) -> str:
@@ -2308,9 +2349,10 @@ def poster_html(index, members=(), others=(), lead=None, echoes: int = 0, now: d
             f'<div class="fv-poster-row">{first}{cells}</div></section>')
 
 
-FILM_ZONES = {"monde": ("Monde", "des géants mondiaux", "du monde"), "afrique": ("Afrique", "des grandes valeurs africaines", "d'Afrique"),
-              "france": ("France", "du CAC 40", "du CAC 40"),
-              "canada": ("Canada", "du S&P/TSX 60", "du S&P/TSX 60"), "usa": ("États-Unis", "du Dow Jones", "des États-Unis")}
+FILM_ZONES = {"monde": ("Monde", "des géants mondiaux", "du monde"),
+              "usa": ("États-Unis", "du Dow Jones", "des États-Unis"),
+              "canada": ("Canada", "du S&P/TSX 60", "du S&P/TSX 60"), "france": ("France", "du CAC 40", "du CAC 40"),
+              "afrique": ("Afrique", "des grandes valeurs africaines", "d'Afrique")}
 FILM_SUBS = {"jour": "{n} entreprises {among} à suivre : les plus grosses, les plus fortes hausses et les plus fortes baisses.",
              "taille": "Les {n} plus grosses entreprises {among}, et leur séance.",
              "hausse": "Les {n} plus fortes hausses {among} sur la séance.",

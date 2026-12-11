@@ -9,15 +9,21 @@ from datetime import date, timedelta
 from core import analytics
 from core.models import Article
 
-# Les instruments cités dans le brief : symbole -> (nom dans une phrase, nom court pour un tableau)
+# Les instruments cités dans le brief, dans l'ordre de la phrase : symbole -> (nom dans une phrase, nom court pour un
+# tableau). Wall Street d'abord (le premier marché du monde), l'Europe (l'Euro Stoxx 50), le Japon, puis les matières
+# premières, le bitcoin et le change.
 HEADLINE_INSTRUMENTS = {
-    "^FCHI": ("le CAC 40", "CAC 40"),
     "^GSPC": ("le S&P 500", "S&P 500"),
-    "EURUSD=X": ("l'euro face au dollar", "EUR/USD"),
+    "^STOXX50E": ("l'Euro Stoxx 50", "Euro Stoxx 50"),
+    "^N225": ("le Nikkei", "Nikkei 225"),
     "BZ=F": ("le pétrole Brent", "Pétrole Brent"),
     "GC=F": ("l'or", "Or"),
     "BTC-USD": ("le bitcoin", "Bitcoin"),
+    "EURUSD=X": ("l'euro face au dollar", "EUR/USD"),
 }
+# Les marchés d'actions qui ouvrent la phrase, avec leur lieu : « Séance de baisse à Wall Street : … », puis
+# « En Europe, … ; à Tokyo, … ». Le premier marché connu donne la tonalité de la séance.
+SENTENCE_STOCKS = {"^GSPC": "à Wall Street", "^STOXX50E": "en Europe", "^N225": "à Tokyo"}
 
 
 def fr_pct(value: float) -> str:
@@ -41,7 +47,9 @@ def verb(change: float) -> str:
 def market_sentence(changes: dict[str, float]) -> str:
     """Résume la séance en une ou deux phrases à partir des variations du jour ({symbole: variation en %}).
 
-    Exemple : « Séance de hausse à Paris : le CAC 40 gagne 0,95 %. Ailleurs, le S&P 500 gagne 0,59 %, … »
+    Exemple : « Séance de baisse à Wall Street : le S&P 500 perd 2,91 %. En Europe, l'Euro Stoxx 50 gagne 0,40 % ; à
+    Tokyo, le Nikkei cède 0,30 %. Par ailleurs, le pétrole Brent gagne 1,20 %, l'or … et le bitcoin … »
+    Sans le S&P 500, la phrase commence par le premier marché d'actions connu.
     """
     known = {s: c for s, c in changes.items() if s in HEADLINE_INSTRUMENTS}
     if not known:
@@ -53,15 +61,23 @@ def market_sentence(changes: dict[str, float]) -> str:
         action = verb(change)
         return f"{name} {action}" + ("" if action == "est stable" else f" {fr_pct(change)}")
 
+    def listing(clauses: list[str]) -> str:
+        return ", ".join(clauses[:-1]) + (" et " if len(clauses) > 1 else "") + clauses[-1]
+
+    stocks = [symbol for symbol in SENTENCE_STOCKS if symbol in known]
     parts = []
-    if "^FCHI" in known:
-        cac = known["^FCHI"]
-        mood = "hausse" if cac > 0.05 else "baisse" if cac < -0.05 else "stabilité"
-        parts.append(f"Séance de {mood} à Paris : {clause('^FCHI')}.")
-    others = [clause(symbol) for symbol in HEADLINE_INSTRUMENTS if symbol in known and symbol != "^FCHI"]
+    if stocks:
+        lead, *rest = stocks
+        change = known[lead]
+        mood = "hausse" if change > 0.05 else "baisse" if change < -0.05 else "stabilité"
+        parts.append(f"Séance de {mood} {SENTENCE_STOCKS[lead]} : {clause(lead)}.")
+        if rest:
+            where = {"^STOXX50E": "en Europe", "^N225": "à Tokyo"}
+            second = " ; ".join(f"{where[s]}, {clause(s)}" for s in rest)
+            parts.append(f"{second[0].upper()}{second[1:]}.")
+    others = [clause(symbol) for symbol in HEADLINE_INSTRUMENTS if symbol in known and symbol not in SENTENCE_STOCKS]
     if others:
-        listing = ", ".join(others[:-1]) + (" et " if len(others) > 1 else "") + others[-1]
-        parts.append(f"{'Ailleurs' if parts else 'Sur les marchés'}, {listing}.")
+        parts.append(f"{'Par ailleurs' if parts else 'Sur les marchés'}, {listing(others)}.")
     sentence = " ".join(parts)
     return sentence[0].upper() + sentence[1:]
 

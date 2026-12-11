@@ -20,7 +20,7 @@ from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ct
 import theme
 import requests
 
-from core import accounts, analytics, assistant, capacity, crypto, macro, market, notify, storage
+from core import accounts, analytics, assistant, capacity, crypto, macro, market, notify, realtime, storage
 from core.aggregator import collect_articles, collect_followed
 from core.market import fetch_quotes
 from core.config import AI_KEYS, API_KEYS, CATEGORIES, COMPANIES
@@ -616,14 +616,33 @@ def load_trends(collected: datetime) -> list[tuple[str, int, int]]:
     return analytics.rising_topics(articles, now=datetime.now(timezone.utc))
 
 
-@st.cache_data(ttl=120, max_entries=2, show_spinner=False)
+def realtime_note() -> str:
+    """La légende des cours (temps réel ou différés) : les actions américaines le sont avec la clé Finnhub."""
+    return theme.quotes_note(bool(get_secret("FINNHUB_API_KEY")))
+
+
+def _known(name: str, *args):
+    """Les derniers cours connus d'un chargement (ceux que `_resilient` a rangés dans LAST_GOOD), ou None."""
+    return LAST_GOOD.get(f"{name}|{args!r}")
+
+
+def _realtime(quotes: list) -> list:
+    """Les actions américaines au prix temps réel de Finnhub, si la clé FINNHUB_API_KEY existe (sinon : inchangés)."""
+    try:
+        return realtime.apply_finnhub(quotes, get_secret("FINNHUB_API_KEY"))
+    except Exception:  # Finnhub ne doit jamais priver la page des cours de Yahoo
+        return quotes
+
+
+@st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 @_network
 def _quotes():
-    return _not_empty(market.fetch_quotes_with_fallback(fetch=fetch_quotes))
+    return _not_empty(market.sane_quotes(market.fetch_quotes_with_fallback(fetch=fetch_quotes), _known("quotes")))
 
 
 def load_quotes():
-    """Cours des marchés, rafraîchis au plus toutes les 2 minutes ; les derniers connus si Yahoo ne répond pas."""
+    """Cours des marchés (Yahoo, différés), rafraîchis au plus toutes les 45 secondes ; les derniers connus si Yahoo ne
+    répond pas (ou s'il a répondu 429 il y a moins de 2 minutes : core.market.yahoo_paused)."""
     return _resilient("quotes", _quotes, empty=[])
 
 
@@ -696,7 +715,9 @@ def load_symbol_quotes(symbols: tuple[str, ...], labels: dict[str, str] | None =
                 fetched = fetch_quotes([(s, (labels or {}).get(s, s), group, "%") for s in missing])
         except Exception:
             fetched = []
-        for quote in fetched:
+        for quote in _realtime(fetched):
+            if (quote := market.sanity(quote, LAST_GOOD.get(f"symbol|{group}|{quote.symbol}"))) is None:
+                continue  # cours absurde et rien de connu avant
             SYMBOL_QUOTES.put(f"{group}|{quote.symbol}", quote)
             LAST_GOOD.put(f"symbol|{group}|{quote.symbol}", quote)
             found[quote.symbol] = quote
@@ -713,10 +734,11 @@ def load_followed_quotes(companies: tuple[tuple[str, str], ...]):
     return [quotes[symbol] for symbol in labels if symbol in quotes]
 
 
-@st.cache_data(ttl=300, max_entries=2, show_spinner="Chargement des 40 valeurs du CAC 40…")
+@st.cache_data(ttl=120, max_entries=2, show_spinner="Chargement des 40 valeurs du CAC 40…")
 @_network
 def _cac40():
-    return _not_empty(fetch_quotes([(symbol, name, sector, "%") for symbol, name, sector in market.CAC40]))
+    quotes = fetch_quotes([(symbol, name, sector, "%") for symbol, name, sector in market.CAC40])
+    return _not_empty(market.sane_quotes(quotes, _known("cac40")))
 
 
 def load_cac40():
@@ -728,6 +750,9 @@ def load_cac40():
 def _place(key: str):
     index, members = market.fetch_place(key, fetch=fetch_quotes)
     _not_empty(members)
+    known_index, known_members = _known("place", key) or (None, [])
+    members = market.sane_quotes(_realtime(members), known_members)
+    index = market.sanity(index, known_index) if index else None
     return index, members
 
 
@@ -737,14 +762,16 @@ def load_place(key: str):
     return _resilient("place", _place, key, empty=(None, []))
 
 
-@st.cache_data(ttl=600, max_entries=2, show_spinner=False)
+@st.cache_data(ttl=120, max_entries=2, show_spinner=False)
 @_network
 def _world():
-    return _not_empty(fetch_quotes([(symbol, name, country, "%") for symbol, name, country in market.WORLD]))
+    quotes = fetch_quotes([(symbol, name, country, "%") for symbol, name, country in market.WORLD])
+    return _not_empty(market.sane_quotes(_realtime(quotes), _known("world")))
 
 
 def load_world() -> list:
-    """Les cours des géants mondiaux (le film du jour de l'accueil), gardés 10 minutes."""
+    """Les cours des géants mondiaux (le film du jour de l'accueil), gardés 1 minute : Yahoo (différé), et Finnhub
+    (temps réel) pour les actions américaines si la clé FINNHUB_API_KEY existe."""
     return _resilient("world", _world, empty=[])
 
 
@@ -753,13 +780,15 @@ def known_world() -> list:
     return LAST_GOOD.get("world|()") or []
 
 
-@st.cache_data(ttl=900, max_entries=2, show_spinner=False)
+@st.cache_data(ttl=300, max_entries=2, show_spinner=False)
 @_network
 def _africa():
     from core import africa
 
     indices, stocks = africa.fetch_africa(fetch=fetch_quotes)
     _not_empty(indices + stocks)
+    known_indices, known_stocks = _known("africa") or ([], [])
+    indices, stocks = market.sane_quotes(indices, known_indices), market.sane_quotes(stocks, known_stocks)
     try:  # étape 50 : la clôture du jour des bourses sans historique, pour construire leur courbe jour après jour
         storage.save_closes([(q.symbol, str(q.history.index[-1].date()), q.last) for q in indices + stocks if ":" in q.symbol])
     except Exception:  # la base indisponible ne doit pas priver la page de ses cours
@@ -768,7 +797,8 @@ def _africa():
 
 
 def load_africa() -> tuple[list, list]:
-    """Les bourses africaines (core/africa.py) : (indices, actions), gardés 15 minutes."""
+    """Les bourses africaines (core/africa.py) : (indices, actions), gardés 5 minutes (leurs bourses publient la
+    dernière séance, inutile d'aller plus vite)."""
     return _resilient("africa", _africa, empty=([], []))
 
 
@@ -802,7 +832,23 @@ def load_euro_rates() -> dict[str, float]:
 @st.cache_data(ttl=300, max_entries=2, show_spinner="Cours des cryptomonnaies…")
 @_network
 def _crypto_markets() -> list:
-    return _not_empty(crypto.fetch_markets())
+    return _not_empty(crypto.sane_coins(crypto.fetch_markets(), _known("crypto_markets")))
+
+
+def _usd_eur() -> float:
+    """Combien vaut un dollar en euros : le taux de Yahoo déjà connu du site, sinon celui de Coinbase."""
+    if (rate := load_euro_rates().get("USD")):
+        return 1 / rate
+    return crypto.fetch_usd_eur()
+
+
+@st.cache_data(ttl=20, max_entries=4, show_spinner=False)
+@_network
+def _crypto_spot(symbols: tuple[str, ...]) -> dict:
+    spot = realtime.crypto_spot(symbols, usd_eur=_usd_eur)
+    if not spot:  # ni LookupError (retenu 5 minutes comme « inconnu ») ni cache : on réessaie à l'affichage suivant
+        raise RuntimeError("aucun prix temps réel")
+    return spot
 
 
 @st.cache_data(ttl=300, max_entries=2, show_spinner=False)
@@ -812,14 +858,19 @@ def _crypto_overview() -> dict:
 
 
 def load_crypto() -> tuple[list, dict]:
-    """Les 20 premières cryptomonnaies et les chiffres du marché, gardés 5 minutes (quota gratuit de CoinGecko ;
-    CoinPaprika et CoinLore prennent le relais s'il refuse, voir core/crypto.py).
+    """Les 20 premières cryptomonnaies et les chiffres du marché. Le classement, la capitalisation et les logos sont
+    gardés 5 minutes (quota gratuit de CoinGecko ; CoinPaprika et CoinLore prennent le relais s'il refuse, voir
+    core/crypto.py) ; le prix et la variation sur 24 h viennent en temps réel de Coinbase (Binance en secours), gardés
+    20 secondes (`live`). Sans temps réel, le prix de la liste reste.
 
     Une erreur n'est jamais mise en cache : on réessaiera à l'affichage suivant. En attendant, on montre les
     derniers chiffres obtenus, s'il y en a.
     """
-    return _resilient("crypto_markets", _crypto_markets, empty=[]), _resilient("crypto_overview", _crypto_overview,
-                                                                               empty={})
+    coins = _resilient("crypto_markets", _crypto_markets, empty=[])
+    if coins:
+        spot = _resilient("crypto_spot", _crypto_spot, tuple(coin.symbol for coin in coins), empty={})
+        coins = crypto.with_spot(coins, spot)
+    return coins, _resilient("crypto_overview", _crypto_overview, empty={})
 
 
 @st.cache_data(ttl=3600, max_entries=2, show_spinner=False)
@@ -871,10 +922,10 @@ def load_closes(symbols: tuple[str, ...], period: str):
 
 
 def company_choices(user: str | None = None) -> dict[str, str]:
-    """Les entreprises proposées dans les listes : mes suivis d'abord, puis le CAC 40 et les grandes valeurs."""
+    """Les entreprises proposées dans les listes : mes suivis d'abord, puis les grandes valeurs et le CAC 40."""
     choices = {f["value"]: f["label"] for f in storage.list_follows(user, "company")} if user else {}
-    choices |= {symbol: name for symbol, name, _ in market.CAC40 if symbol not in choices}
     choices |= {symbol: name for symbol, (name, _, _) in COMPANIES.items() if symbol not in choices}
+    choices |= {symbol: name for symbol, name, _ in market.CAC40 if symbol not in choices}
     return choices
 
 

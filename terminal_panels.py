@@ -1,10 +1,16 @@
-"""Le poste de marché de la page « Terminal » (views/terminal.py) : son style, les données du cosmos des marchés et le
-HTML de chaque panneau. Des fonctions pures (aucun appel à Streamlit ni au réseau) : les tests les appellent
+"""Le poste de marché de la page « Terminal » (views/terminal.py) : son style, les données de la carte des marchés et
+le HTML de chaque panneau. Des fonctions pures (aucun appel à Streamlit ni au réseau) : les tests les appellent
 directement.
 """
 
+import hashlib
+import json
 import math
+import re
+from dataclasses import replace
 from datetime import datetime, time, timezone
+from html import escape
+from pathlib import Path
 from zoneinfo import ZoneInfo
 
 import scene3d
@@ -15,9 +21,8 @@ from core.market import top_moves
 from theme import esc, safe_url
 from ui import search_companies
 
-MAX_PLANETS = 14  # par système : le cosmos en garde 10 sur téléphone (cosmos.js)
-STABLES = {"USDT", "USDC", "DAI"}  # des cryptomonnaies dont le cours ne bouge pas : pas de planète
-INDEX_GROUPS = ("Europe", "Amériques", "Asie")
+STABLES = {"USDT", "USDC", "DAI"}  # des cryptomonnaies dont le cours ne bouge pas : hors du classement des pièces
+INDEX_GROUPS = ("Amériques", "Europe", "Asie")
 NEWS_ROWS = 12
 EMPTY = '<p class="tm-empty">— données indisponibles</p>'
 
@@ -30,7 +35,30 @@ CLOCKS = (
     ("JNB", "Africa/Johannesburg", time(9, 0), time(17, 0)),
 )
 
-COSMOS_ACT = {"type": "link", "keyed": True, "hint": "Cliquer : ouvrir la fiche", "hintAll": "Cliquer sur une planète"}
+# La carte des marchés (static/fv3d/marketmap.js) : le fichier, sa version (le navigateur recharge quand il change) et
+# le petit chargeur du composant. Le moteur 3D n'y est pour rien : la carte est du DOM.
+MAP_JS = Path(__file__).parent / "static" / "fv3d" / "marketmap.js"
+MAP_VERSION = hashlib.sha256(MAP_JS.read_bytes()).hexdigest()[:12]
+MAP_LOADER = """
+export default async function (component) {
+  const { data } = component;
+  // L'adresse du site : la même que dans le chargeur de scene3d.py (aussi dans un sous-dossier)
+  const script = document.querySelector('script[src*="static/js/index"]');
+  const base = script ? script.src.split("static/js/")[0] : location.origin + "/";
+  try {
+    await import(`${base}app/static/fv3d/marketmap.js?v=${data.v}`);
+  } catch (error) {
+    console.warn("FinVeille : carte des marchés indisponible", error);
+  }
+}
+"""
+# Les onglets de la carte, le monde d'abord : (clé, titre, borne de couleur en %). Le CAC 40 n'a plus le sien : c'est le
+# groupe « France » de l'onglet Europe.
+MAP_TABS = (
+    ("monde", "MONDE", 3.0), ("usa", "ÉTATS-UNIS", 3.0), ("europe", "EUROPE", 3.0), ("canada", "CANADA", 3.0),
+    ("afrique", "AFRIQUE", 3.0), ("crypto", "CRYPTO", 6.0),
+)
+MAP_MAX = 300  # valeurs par onglet
 # Les deux petites maquettes : un clic fait briller la ligne du tableau de leur panneau (action « reveal »)
 GLOBE_ACT = {
     "type": "reveal",
@@ -58,7 +86,7 @@ STYLE = """<style>
 .st-key-fvterm * { box-shadow: none !important; }
 /* la page est large : le poste de marché a besoin de place (les autres pages gardent leur colonne de 1240 px) */
 .stApp:has(.st-key-fvterm) [data-testid="stMainBlockContainer"] { max-width: 1760px; }
-/* la grille : trois colonnes à partir de 1100 px, sinon tout s'empile (le cosmos d'abord) */
+/* la grille : trois colonnes à partir de 1100 px, sinon tout s'empile (la carte d'abord) */
 .st-key-tm_grid { display: grid !important; grid-template-columns: minmax(0, 1fr); gap: 10px;
   grid-template-areas: "center" "left" "right"; align-items: stretch; }
 .st-key-tm_grid > :has(> .st-key-tm_left) { grid-area: left; }
@@ -68,17 +96,19 @@ STYLE = """<style>
   .st-key-tm_grid { grid-template-columns: minmax(240px, 1fr) minmax(0, 2.8fr) minmax(240px, 1fr);
   grid-template-areas: "left center right"; }
 }
-/* le cosmos prend toute la hauteur que lui laissent les colonnes voisines (560 px au moins) */
+/* la carte prend toute la hauteur que lui laissent les colonnes voisines (560 px au moins sur ordinateur) */
 .st-key-tm_center { flex: 1; display: flex !important; flex-direction: column; }
-.st-key-tm_center > :has(> .st-key-tm_p_orb) { flex: 1; display: flex; flex-direction: column; }
-.st-key-tm_p_orb { flex: 1; display: flex !important; flex-direction: column; }
-.st-key-tm_p_orb > [data-testid="stElementContainer"]:has(.tm-cosmos) { position: relative; flex: 1 1 560px;
-  min-height: 560px; }
-.st-key-tm_p_orb [data-testid="stHtml"]:has(.tm-cosmos) { position: absolute; inset: 0; }
-.st-key-fvterm .tm-cosmos, .st-key-fvterm .tm-cosmos .fv-obj { height: 100%; }
-@media (max-width: 1099px) {  /* tablette et téléphone : le cosmos en premier, sur 340 px */
-  .st-key-tm_p_orb > [data-testid="stElementContainer"]:has(.tm-cosmos) { flex: none; height: 340px; min-height:
-  340px; }
+.st-key-tm_center > :has(> .st-key-tm_p_map) { flex: 1; display: flex; flex-direction: column; }
+.st-key-tm_p_map { flex: 1; display: flex !important; flex-direction: column; }
+/* (le fragment ajoute un bloc autour de la carte : c'est l'enfant direct du panneau qui prend la hauteur) */
+.st-key-tm_p_map > :has(.fv-mm) { position: relative; flex: 1 1 560px; min-height: 560px; }
+.st-key-tm_p_map [data-testid="stElementContainer"]:has(.fv-mm) { position: static; }
+.st-key-tm_p_map [data-testid="stHtml"]:has(.fv-mm) { position: absolute; inset: 0; }
+@media (max-width: 1099px) {  /* tablette : la carte en premier, sur 520 px */
+  .st-key-tm_p_map > :has(.fv-mm) { flex: none; height: 520px; min-height: 520px; }
+}
+@media (max-width: 699px) {  /* téléphone : 420 px */
+  .st-key-tm_p_map > :has(.fv-mm) { height: 420px; min-height: 420px; }
 }
 .st-key-tm_left, .st-key-tm_center, .st-key-tm_right { gap: 10px !important; min-width: 0; }
 /* un panneau : fond #0b0b0c, filet de 1 px, coins presque carrés */
@@ -157,10 +187,9 @@ STYLE = """<style>
 .tm-tick b { font-weight: 700; color: var(--tm-text); }
 @keyframes tm-tape { from { transform: translateX(0); } to { transform: translateX(-50%); } }
 @media (prefers-reduced-motion: reduce) { .tm-tape-track { animation: none; } .tm-tape-window { overflow-x: auto; } }
-/* le cosmos et les deux petites maquettes */
+/* les deux petites maquettes (le globe et les pièces) */
 .st-key-fvterm .fv-obj-wrap { margin: 0; }
-.st-key-fvterm .fv-obj { aspect-ratio: auto; height: 540px; background: transparent; }
-.st-key-fvterm .tm-mini .fv-obj { height: 180px; }
+.st-key-fvterm .fv-obj { aspect-ratio: auto; height: 180px; background: transparent; }
 .tm-mini .fv-obj-label { display: none; }
 .st-key-fvterm .fv-obj-canvas { -webkit-mask-image: none; mask-image: none; }
 .st-key-fvterm .fv-obj-tip, .st-key-fvterm .fv-obj-label { border-radius: 2px !important; backdrop-filter: none; }
@@ -168,20 +197,63 @@ STYLE = """<style>
   12px/1.4 var(--tm-mono);
   color: var(--tm-text); }
 .st-key-fvterm .fv-obj-tip small { color: var(--tm-amber); font: 400 11px/1.4 var(--tm-mono); }
-.st-key-fvterm .fv-obj-label { padding: 0 !important; border: 0 !important; background: transparent !important;
-  font: 700 12px/1.3 var(--tm-mono); letter-spacing: .14em; color: var(--tm-amber); text-shadow: 0 0 3px #000, 0 0
-  6px #000; }
-.st-key-fvterm .fv-obj-label[data-tone="planet"] { font-weight: 400; font-size: 11px; letter-spacing: .02em; color:
-  var(--tm-text);
-  text-shadow: 0 0 2px #000, 0 0 4px #000, 0 0 8px #000; }
 .st-key-fvterm .fv-obj-wrap figcaption { display: none; }
-.tm-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 18px; padding: 7px 10px; border-top: 1px
-  solid var(--tm-line);
-  font: 400 11.5px/1.5 var(--tm-mono); color: var(--tm-muted); }
-.tm-legend i { display: inline-block; width: 9px; height: 9px; margin: 0 4px 0 0; vertical-align: -1px;
-  border-radius: 1px;
-  background: var(--c); }
-.tm-legend span { white-space: nowrap; }
+/* la carte des marchés (static/fv3d/marketmap.js dessine les onglets, les tuiles et la légende dans .fv-mm) */
+.fv-mm { position: relative; display: flex; flex-direction: column; height: 100%; background: #050505;
+  font-family: Inter, system-ui, sans-serif; }
+.fv-mm .mm-wait { margin: 0; padding: 14px 10px; font: 400 12px/1.4 var(--tm-mono); color: var(--tm-muted); }
+.mm-tabs { display: flex; flex: none; align-items: stretch; gap: 2px; padding: 0 6px; border-bottom: 1px solid
+  var(--tm-line); }
+.fv-mm button.mm-tab { appearance: none; margin: 0 0 -1px; padding: 7px 10px 6px; font: 600 12px/1.3 var(--tm-mono);
+  letter-spacing: .08em; text-transform: uppercase; color: var(--tm-muted); background: transparent; border: 0;
+  border-bottom: 2px solid transparent; border-radius: 0; cursor: pointer; }
+.fv-mm button.mm-tab:hover { color: var(--tm-text); }
+.fv-mm button.mm-tab[aria-pressed="true"] { color: var(--tm-amber); border-bottom-color: var(--tm-amber); }
+.fv-mm button.mm-tab:focus-visible { outline: 1px solid var(--tm-amber); outline-offset: -1px; }
+.mm-count { margin-left: auto; align-self: center; padding-right: 4px; font: 400 11px/1.3 var(--tm-mono);
+  color: var(--tm-muted); white-space: nowrap; }
+.mm-stage { position: relative; flex: 1; min-height: 0; overflow: hidden; background: #050505; }
+.mm-g { position: absolute; height: 14px; overflow: hidden; white-space: nowrap; padding-left: 1px;
+  font: 600 11px/14px Inter, system-ui, sans-serif; letter-spacing: .04em; color: #9aa0a6; pointer-events: none; }
+.mm-t { position: absolute; box-sizing: border-box; overflow: hidden; background: #2b2f36; cursor: default;
+  transition: background-color 400ms linear; font-family: Inter, system-ui, sans-serif;
+  font-variant-numeric: tabular-nums; font-feature-settings: "tnum"; }
+.mm-t[role="link"] { cursor: pointer; }
+.mm-t:hover, .mm-t:focus-visible { outline: 1px solid var(--tm-amber); outline-offset: -1px; z-index: 2; }
+.mm-t:focus { outline: none; }
+.mm-t:focus-visible { outline: 1px solid var(--tm-amber); }
+.mm-x { display: flex; flex-direction: column; align-items: center; justify-content: center; box-sizing: border-box;
+  width: 100%; height: 100%; text-align: center; pointer-events: none; }
+.mm-x span { display: block; max-width: none; white-space: nowrap; }
+.mm-p { opacity: .85; }
+.mm-legend { display: flex; flex: none; flex-wrap: wrap; align-items: center; gap: 4px 14px; padding: 6px 10px;
+  border-top: 1px solid var(--tm-line); font: 400 11px/1.3 var(--tm-mono); color: var(--tm-muted); }
+.mm-key { display: inline-flex; gap: 1px; }
+.mm-key i { box-sizing: border-box; min-width: 46px; padding: 3px 4px; font: 600 10.5px/1.2 var(--tm-mono);
+  font-style: normal; text-align: center; white-space: nowrap; }
+.mm-key-note { margin-left: auto; white-space: nowrap; }
+.mm-tip { position: absolute; z-index: 5; display: none; max-width: 260px; padding: 6px 9px; pointer-events: none;
+  background: #000; border: 1px solid var(--tm-amber); border-radius: 2px; font: 400 12px/1.45 var(--tm-mono);
+  color: var(--tm-text); }
+.mm-tip b { display: block; font: 700 13px/1.4 Inter, system-ui, sans-serif; }
+.mm-tip span { display: block; }
+.mm-tip .mm-tip-sub { color: var(--tm-muted); font-size: 11px; }
+.mm-tip .mm-tip-price { font-variant-numeric: tabular-nums; }
+.mm-tip .mm-tip-open { margin-top: 3px; color: var(--tm-amber); font-size: 11px; }
+.mm-tip .mm-up { color: var(--tm-up); font-weight: 700; }
+.mm-tip .mm-down { color: var(--tm-down); font-weight: 700; }
+.mm-tip .mm-flat { color: var(--tm-muted); font-weight: 700; }
+@media (prefers-reduced-motion: reduce) { .mm-t { transition: none; } }
+@media (max-width: 699px) {
+  /* six onglets sur 390 px : serrés, sur une seule ligne (la liste défile s'il le faut), sans le décompte */
+  .mm-tabs { gap: 0; padding: 0 2px; overflow-x: auto; scrollbar-width: none; }
+  .fv-mm button.mm-tab { flex: none; margin: 0; padding: 11px 6px 10px; min-height: 40px; font-size: 10.5px;
+    letter-spacing: .02em; white-space: nowrap; }
+  .mm-count { display: none; }
+  .mm-key i { min-width: 0; flex: 1; padding: 3px 1px; font-size: 10px; }
+  .mm-key { flex: 1 1 100%; }
+  .mm-key-note { display: none; }
+}
 @media (max-width: 699px) { .tm-mini { display: none !important; } }
 /* les dépêches */
 .tm-news td.tm-time { width: 1%; white-space: nowrap; color: var(--tm-muted); font-variant-numeric: tabular-nums; }
@@ -247,63 +319,189 @@ def quote_row(quote) -> list[str]:
     return [link(quote), theme.price(quote.last), delta(quote.change, quote.unit)]
 
 
-# --- Le cosmos : les données de la scène ----------------------------------------------------------------------------
+# --- La carte des marchés : les données de la page ------------------------------------------------------------------
+
+# La devise des cours d'une place, d'après le suffixe Yahoo du symbole (ou le préfixe d'une bourse africaine)
+CURRENCY_SUFFIXES = {
+    ".PA": "€", ".AS": "€", ".DE": "€", ".SW": "CHF", ".CO": "DKK", ".T": "JPY", ".TO": "CAD", ".HK": "HKD",
+    ".KS": "KRW", ".SR": "SAR", ".JO": "ZAc", ".CA": "EGP",
+}
+CURRENCY_PREFIXES = {"NGX:": "NGN", "BRVM:": "FCFA", "CSE:": "MAD", "NSE:": "KES"}
+NBSP = "\u00a0"
 
 
 def rounded(value) -> float | None:
+    """Une variation arrondie à 0,01, ou None si elle est inconnue ou n'est pas un nombre fini."""
     return round(float(value), 2) if value is not None and math.isfinite(float(value)) else None
 
 
-def quote_members(quotes, place: str, limit: int = MAX_PLANETS) -> list[dict]:
-    """Les plus grosses entreprises d'une liste de cours : {n, s, w, c, k}. Le poids vient de scene3d (les mêmes
-    ordres de grandeur que les maquettes de l'accueil), la fiche de `theme.fiche_url`."""
-    weights, default = scene3d.CITY_WEIGHTS[place]
-    members = [
-        {
-            "n": q.name,
-            "s": q.symbol,
-            "w": weights.get(q.symbol, default),
-            "c": rounded(q.change),
-            "k": theme.fiche_url(q.symbol),
-        }
+def currency(symbol: str) -> str:
+    """La devise d'un cours : « € » pour Paris, « CAD » pour Toronto…, le dollar américain sans suffixe."""
+    for prefix, code in CURRENCY_PREFIXES.items():
+        if symbol.startswith(prefix):
+            return code
+    return next((code for suffix, code in CURRENCY_SUFFIXES.items() if symbol.endswith(suffix)), "$")
+
+
+def quote_time(source) -> str | None:
+    """L'heure (« 15:42 », à Paris) du cours d'un objet qui a un attribut `asof` (un datetime), sinon None."""
+    moment = getattr(source, "asof", None)
+    if not isinstance(moment, datetime):
+        return None
+    return (moment.astimezone(theme.DISPLAY_TZ) if moment.tzinfo else moment).strftime("%H:%M")
+
+
+# Le libellé court d'une tuile moyenne ou petite : le nom entier s'il tient en 9 caractères, sinon cette table, sinon le
+# symbole (sans la place : « .PA », « .HK »…) quand ce n'est pas que des chiffres, sinon les premiers mots du nom.
+SHORT_NAMES = {
+    "Saudi Aramco": "Aramco", "Berkshire Hathaway": "Berkshire", "EssilorLuxottica": "Essilor",
+    "Schneider Electric": "Schneider", "TotalEnergies": "Total", "Société Générale": "SocGen",
+    "Crédit Agricole": "Crédit A.", "Dassault Systèmes": "Dassault", "STMicroelectronics": "STMicro",
+    "Unibail-Rodamco-Westfield": "Unibail", "Saint-Gobain": "Gobain", "Pernod Ricard": "Pernod",
+    "Bureau Veritas": "Veritas", "Teleperformance": "Teleperf.", "Air Liquide": "Air Liq.", "BNP Paribas": "BNP",
+    "ArcelorMittal": "Arcelor", "Novo Nordisk": "Novo", "Johnson & Johnson": "J&J", "Procter & Gamble": "P&G",
+    "Goldman Sachs": "Goldman", "American Express": "AmEx", "Sherwin-Williams": "Sherwin", "Stellantis": "STLA",
+    "Pétrolière Impériale": "Impériale", "Wheaton Precious Metals": "Wheaton", "Brookfield": "Brookf.",
+    "Brookfield Asset Management": "BAM", "Financière Sun Life": "Sun Life", "Power Corporation": "Power",
+    "Great-West Lifeco": "Lifeco", "Waste Connections": "Waste Co.", "Thomson Reuters": "Thomson",
+    "Canadian Tire": "Can. Tire", "Banque Scotia": "Scotia", "Banque Nationale": "Nationale", "Banque Royale": "RBC",
+    "Franco-Nevada": "Franco-N.", "Alamos Gold": "Alamos", "First Quantum": "First Q.", "Agnico Eagle": "Agnico",
+    "Couche-Tard": "Couche-T.", "George Weston": "Weston", "Groupe TMX": "TMX", "Tourmaline": "Tourmal.",
+}
+STOP_WORDS = {"de", "du", "des", "la", "le", "of", "the", "and", "&", "et"}
+
+
+def short_label(name: str, symbol: str) -> str:
+    """Le libellé court (9 caractères au plus) d'une valeur, pour une tuile trop petite pour son nom : le nom s'il
+    tient, sinon la table SHORT_NAMES, sinon le symbole sans suffixe de place (« MC.PA » donne « MC ») sauf s'il n'est
+    fait que de chiffres (« 7203 »), sinon les premiers mots du nom, tronqués à 8 caractères."""
+    name = " ".join(name.split())
+    if name in SHORT_NAMES:
+        return SHORT_NAMES[name]
+    if len(name) <= 9:
+        return name
+    code = re.sub(r"\.[A-Z]{1,3}$", "", symbol.split(":")[-1])
+    if code and not code.isdigit() and len(code) <= 8:
+        return code
+    words = name.split()
+    label = ""
+    for word in words:
+        if len(f"{label} {word}".strip()) > 8:
+            break
+        label = f"{label} {word}".strip()
+    while label.split(" ")[-1].lower() in STOP_WORDS and " " in label:
+        label = label.rsplit(" ", 1)[0]
+    if not label:  # un premier mot de plus de 8 caractères : coupé au trait d'union, sinon à 8 caractères
+        first = words[0].split("-")[0]
+        label = first if len(first) >= 3 else words[0]
+        label = label[:8].rstrip("-'’. ")
+    return label
+
+
+def map_item(
+    name: str, full: str, symbol: str, group: str, weight: float, change: float, price: str, url: str, source
+) -> dict:
+    """Une valeur de la carte : {n nom court, a libellé court (tuiles moyennes et petites), f nom complet, s symbole,
+    g groupe, w poids, c variation (brute : le navigateur calcule la couleur), p cours avec sa devise, k fiche, t heure
+    du cours, l 1 si en temps réel}."""
+    item = {
+        "n": name, "a": short_label(name, symbol), "f": full, "s": symbol, "g": group, "w": float(weight),
+        "c": rounded(change), "p": price, "k": url,
+    }
+    if heure := quote_time(source):
+        item["t"] = heure
+    if getattr(source, "live", None) is True:
+        item["l"] = 1
+    return item
+
+
+def map_quote_items(quotes, place: str, scale: tuple[dict, float] | None = None) -> list[dict]:
+    """Les valeurs d'une liste de cours (en %) qui ont une variation : le groupe est le `group` du cours (le secteur
+    d'une place, le pays d'une valeur du monde ou de l'Afrique), le poids vient de scene3d (les mêmes ordres de
+    grandeur que les maquettes de l'accueil). `scale` : (poids par symbole, poids par défaut), à la place de ceux de la
+    place."""
+    weights, default = scale or scene3d.CITY_WEIGHTS[place]
+    items = [
+        map_item(
+            q.name, q.name, q.symbol, q.group or "", weights.get(q.symbol, default), q.change,
+            f"{theme.price(q.last)}{NBSP}{currency(q.symbol)}", theme.fiche_url(q.symbol), q,
+        )
         for q in quotes
-        if q.unit == "%"
+        if q.unit == "%" and rounded(q.change) is not None and math.isfinite(q.last)
     ]
-    return sorted(members, key=lambda member: -member["w"])[:limit]
+    return sorted(items, key=lambda item: -item["w"])[:MAP_MAX]
 
 
-def coin_members(coins, limit: int = MAX_PLANETS) -> list[dict]:
-    """Les cryptomonnaies les plus capitalisées (hors pièces stables) : le poids est la capitalisation."""
-    members = [
-        {"n": c.name, "s": c.symbol.upper(), "w": c.market_cap, "c": rounded(c.change_24h), "k": theme.coin_url(c.id)}
+def map_coin_items(coins) -> list[dict]:
+    """Les cryptomonnaies qui ont une capitalisation et une variation sur 24 h, à plat : le poids est la capitalisation
+    (en euros, comme le cours)."""
+    items = [
+        map_item(
+            c.name, c.name, c.symbol.upper(), "", c.market_cap, c.change_24h, f"{theme.price(c.price)}{NBSP}€",
+            theme.coin_url(c.id), c,
+        )
         for c in coins
-        if c.id and c.market_cap and c.market_cap > 0 and c.symbol.upper() not in STABLES
+        if c.id and c.market_cap and c.market_cap > 0 and rounded(c.change_24h) is not None
     ]
-    return sorted(members, key=lambda member: -member["w"])[:limit]
+    return sorted(items, key=lambda item: -item["w"])[:MAP_MAX]
 
 
-def cosmos_data(world, cac40, africa_stocks, coins) -> dict:
-    """Les données du modèle `cosmos` : un système par marché qui a des données (quatre au plus)."""
-    systems = [
-        {"id": "monde", "name": "Monde", "members": quote_members(world, "monde")},
-        {"id": "cac40", "name": "CAC 40", "members": quote_members(cac40, "france")},
-        {"id": "afrique", "name": "Afrique", "members": quote_members(africa_stocks, "afrique")},
-        {"id": "crypto", "name": "Crypto", "members": coin_members(coins)},
-    ]
-    return {"systems": [system for system in systems if system["members"]], "act": COSMOS_ACT}
+# L'Europe : les géants européens du monde (core.market.WORLD) et le CAC 40, groupés par pays (le CAC 40 devient le
+# groupe « France »). Deux échelles à réunir : les poids du monde sont des capitalisations en milliards de dollars, ceux
+# du CAC 40 des pourcentages de l'indice (LVMH, 10,5) : un point de l'indice vaut environ 20 milliards de dollars.
+EUROPE_COUNTRIES = frozenset({
+    "France", "Pays-Bas", "Allemagne", "Danemark", "Suisse", "Royaume-Uni", "Italie", "Espagne", "Belgique", "Irlande",
+    "Suède", "Norvège", "Finlande",
+})
+CAC_BILLIONS = 20.0
 
 
-def cosmos_html(data: dict) -> str:
-    """La scène 3D (ou « données indisponibles » sans aucun marché), avec sa description pour les lecteurs d'écran."""
-    if not data["systems"]:
+def europe_scale() -> tuple[dict, float]:
+    """Les poids de l'onglet Europe, en milliards de dollars : ceux du monde pour les géants, ceux du CAC 40 (convertis)
+    pour les autres ; une valeur inconnue pèse comme une petite valeur du CAC 40."""
+    weights = {symbol: weight * CAC_BILLIONS for symbol, weight in scene3d.WEIGHTS.items()}
+    return weights | scene3d.WORLD_WEIGHTS, 0.5 * CAC_BILLIONS
+
+
+def europe_quotes(world, cac40) -> list:
+    """Les cours de l'onglet Europe : les valeurs européennes du monde, puis celles du CAC 40 qui n'y sont pas, toutes
+    groupées par pays."""
+    found = {q.symbol: q for q in world if q.group in EUROPE_COUNTRIES}
+    for quote in cac40:
+        found.setdefault(quote.symbol, replace(quote, group="France"))
+    return list(found.values())
+
+
+def market_map_data(world, cac40, africa_stocks, coins, usa=(), canada=()) -> dict:
+    """Les données de la carte : un onglet par marché qui a des valeurs (Monde, États-Unis, Europe, Canada, Afrique,
+    Crypto). Chaque onglet a sa borne de couleur (la variation, en %, qui donne le rouge ou le vert le plus vif)."""
+    items = {
+        "monde": map_quote_items(world, "monde"),
+        "usa": map_quote_items(usa, "usa"),
+        "europe": map_quote_items(europe_quotes(world, cac40), "france", europe_scale()),
+        "canada": map_quote_items(canada, "canada"),
+        "afrique": map_quote_items(africa_stocks, "afrique"),
+        "crypto": map_coin_items(coins),
+    }
+    tabs = [{"id": key, "name": name, "bound": bound, "items": items[key]} for key, name, bound in MAP_TABS]
+    return {"tabs": [tab for tab in tabs if tab["items"]]}
+
+
+def market_map_html(data: dict) -> str:
+    """La carte (ou « données indisponibles » sans aucun marché) : un conteneur et ses données en JSON, que marketmap.js
+    transforme en onglets, tuiles et légende. Sans JavaScript, le conteneur reste vide."""
+    if not data["tabs"]:
         return EMPTY
-    names = ", ".join(system["name"] for system in data["systems"])
+    names = ", ".join(tab["name"].title() for tab in data["tabs"])
     label = (
-        f"Le cosmos des marchés, en 3D : {len(data['systems'])} étoiles ({names}), chacune entourée de ses plus "
-        "grosses entreprises en orbite. La taille d'une planète suit le poids de l'entreprise, sa couleur la séance du jour. "
-        "Cliquer sur une planète ouvre la fiche de l'entreprise."
+        f"Carte des marchés ({names}) : chaque valeur est un rectangle, d'autant plus grand que son entreprise est "
+        "grosse, vert si elle monte, rouge si elle baisse. Entrée sur une tuile ouvre la fiche de la valeur."
     )
-    return scene3d.vitrine("cosmos", data, label=label, classes="tm-cosmos")
+    payload = escape(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    return (
+        f'<div class="fv-mm" data-mm="{payload}" role="region" aria-label="{escape(label)}">'
+        '<p class="mm-wait">Chargement de la carte…</p></div>'
+    )
 
 
 def globe_html(markers: list[dict]) -> str:
@@ -324,15 +522,6 @@ def coins_html(coins) -> str:
         "de rouge si elles baissent."
     )
     return scene3d.vitrine("coins", {"act": COINS_ACT, "coins": top}, label=label, classes="tm-mini")
-
-
-LEGEND = (
-    '<div class="tm-legend"><span>taille = poids de l\'entreprise</span><span>couleur = séance du jour</span>'
-    '<span><i style="--c:#ff4d4d"></i>−3 % ou moins <i style="--c:#8a8f98"></i>0 '
-    '<i style="--c:#3ddc84"></i>+3 % ou plus</span>'
-    '<span><i style="--c:#ffb347"></i>Monde <i style="--c:#6f95ff"></i>CAC 40 <i style="--c:#e8c15a"></i>Afrique '
-    '<i style="--c:#b48cff"></i>Crypto</span></div>'
-)
 
 
 # --- Barre de commande, bandeau -------------------------------------------------------------------------------------
@@ -375,12 +564,14 @@ def tape_html(quotes) -> str:
     )
 
 
-def directory(world, cac40, africa_stocks, coins) -> list[tuple[str, str, str, str]]:
+def directory(world, cac40, africa_stocks, coins, usa=(), canada=()) -> list[tuple[str, str, str, str]]:
     """Les valeurs déjà chargées pour le cosmos : (nom, symbole, adresse de la fiche, place). La recherche les trouve
     sans réseau."""
     found = [
         (q.name, q.symbol, theme.fiche_url(q.symbol), place)
-        for place, quotes in (("Monde", world), ("CAC 40", cac40), ("Afrique", africa_stocks))
+        for place, quotes in (
+            ("Monde", world), ("États-Unis", usa), ("Canada", canada), ("CAC 40", cac40), ("Afrique", africa_stocks)
+        )
         for q in quotes
     ]
     found += [(c.name, c.symbol.upper(), theme.coin_url(c.id), "Crypto") for c in coins if c.id]

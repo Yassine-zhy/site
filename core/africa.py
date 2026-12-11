@@ -26,7 +26,7 @@ import threading
 import unicodedata
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import date, datetime, timedelta
+from datetime import date, datetime, time, timedelta, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
@@ -34,6 +34,7 @@ import certifi
 import pandas as pd
 import requests
 
+from core import market
 from core.market import Quote, fetch_quotes
 
 NGX_URL = ("https://doclib.ngxgroup.com/REST/api/statistics/equities/"
@@ -165,11 +166,31 @@ def _price(value) -> float | None:
     return number if number is not None and number > 0 else None
 
 
+# L'heure de clôture de chaque bourse (fuseau, heure locale) : préfixe du symbole -> (fuseau, heure de clôture)
+CLOSES = {"BRVM": ("Africa/Abidjan", time(15, 30)), "NGX": ("Africa/Lagos", time(14, 30)),
+          "NSE": ("Africa/Nairobi", time(15, 0)), "CSE": ("Africa/Casablanca", time(15, 30))}
+
+
+def session_close(symbol: str, day: date, now: datetime | None = None) -> datetime | None:
+    """La clôture (UTC) de la séance `day` de la bourse du symbole (« BRVM:SNTS »), ou None si on ne la connaît pas ou
+    si elle n'a pas encore eu lieu (séance en cours : l'heure du cours n'est pas connue). Un samedi ou un dimanche
+    reporte à la séance du vendredi : la BRVM et Nairobi n'indiquent pas la date de leur page, on prend celle du
+    jour."""
+    zone, closing = CLOSES.get(symbol.split(":", 1)[0], (None, None))
+    if zone is None:
+        return None
+    while day.weekday() >= 5:  # les bourses sont fermées le week-end : la dernière séance est celle du vendredi
+        day -= timedelta(days=1)
+    moment = datetime.combine(day, closing, tzinfo=ZoneInfo(zone)).astimezone(timezone.utc)
+    return moment if moment <= (now or datetime.now(timezone.utc)) else None
+
+
 def _one_day(symbol: str, name: str, group: str, last: float, previous: float, day: date) -> Quote:
-    """Le cours d'une source qui ne donne qu'une séance : l'historique compte la veille et le jour."""
+    """Le cours d'une source qui ne donne qu'une séance : l'historique compte la veille et le jour. `asof` est la
+    clôture de la séance, une fois passée."""
     history = pd.Series([previous, last], index=[pd.Timestamp(day - timedelta(days=1)), pd.Timestamp(day)],
                         dtype=float)
-    return Quote(symbol, name, group, "%", last, previous, history)
+    return Quote(symbol, name, group, "%", last, previous, history, asof=session_close(symbol, day))
 
 
 def _live_market(page: str) -> dict:
@@ -404,7 +425,8 @@ def _single(row: tuple[str, str, str, str]) -> list[Quote]:
     import yfinance as yf
 
     symbol, name, group, unit = row
-    closes = yf.Ticker(symbol).history(period="3mo", auto_adjust=False)["Close"].dropna()
+    with market.yahoo_call():
+        closes = yf.Ticker(symbol).history(period="3mo", auto_adjust=False)["Close"].dropna()
     if len(closes) < 2:
         return []
     closes.index = closes.index.tz_localize(None) if closes.index.tz is not None else closes.index
