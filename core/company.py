@@ -299,7 +299,8 @@ def movers(changes: list[tuple[str, str, float]], count: int = 5) -> tuple[list,
 def _from_metadata(symbol: str) -> dict:
     """La fiche minimale d'une valeur d'après les métadonnées de son historique (servie par une autre route de Yahoo
     que `info`, qui refuse parfois de répondre) : nom, devise, type, Bourse, fourchette sur 52 semaines."""
-    meta = yf.Ticker(symbol).history_metadata or {}
+    with market.yahoo_call():
+        meta = yf.Ticker(symbol).history_metadata or {}
     if not meta.get("symbol"):
         return {}
     kind = str(meta.get("instrumentType") or "").upper()
@@ -324,18 +325,23 @@ def fetch_overview(symbol: str) -> dict:
 
 def fetch_income(symbol: str) -> list[dict]:
     """Les résultats annuels (voir `yearly_results`)."""
-    return yearly_results(yf.Ticker(symbol).income_stmt)
+    with market.yahoo_call():
+        income = yf.Ticker(symbol).income_stmt
+    return yearly_results(income)
 
 
 def fetch_dividends(symbol: str) -> list[tuple[str, float]]:
     """Tous les dividendes versés : [("2025-12-02", 5.5), …], du plus ancien au plus récent."""
-    series = yf.Ticker(symbol).dividends
+    with market.yahoo_call():
+        series = yf.Ticker(symbol).dividends
     return [(moment.strftime("%Y-%m-%d"), float(amount)) for moment, amount in series.items() if amount]
 
 
 def fetch_analysts(symbol: str) -> dict:
     """Les avis des analystes quand `info` n'en donne pas : {"counts": {...}, "targets": {...}}. Chaque morceau est
     facultatif : Yahoo n'a rien pour la plupart des indices et des petites valeurs."""
+    if market.yahoo_paused():  # Yahoo a répondu 429 il y a peu : on ne l'interroge pas, la fiche s'en passe
+        return {}
     ticker, found = yf.Ticker(symbol), {}
     try:
         targets = ticker.analyst_price_targets

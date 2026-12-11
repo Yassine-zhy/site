@@ -17,11 +17,13 @@ from __future__ import annotations
 
 import html
 import re
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date, datetime, timezone
 from urllib.parse import quote
 
 import requests
+
+from core import market
 
 COINGECKO = "https://api.coingecko.com/api/v3"
 COINPAPRIKA = "https://api.coinpaprika.com/v1"
@@ -58,6 +60,40 @@ class Coin:
     sparkline: list[float]  # cours horaires sur 7 jours
     id: str = ""  # identifiant CoinGecko (« bitcoin ») : il sert aux liens vers la fiche
     source: str = "CoinGecko"  # d'où viennent les cours : CoinGecko, ou l'un des secours
+    asof: datetime | None = None  # l'heure (UTC) du prix, quand la source la donne
+    live: bool = False  # vrai si le prix et la variation 24 h viennent d'une source en temps réel (core/realtime.py)
+
+
+def sanity_coin(new: Coin, old: Coin | None) -> Coin | None:
+    """Le cours à garder : `new` s'il est plausible (pas ≤ 0, NaN, ni à plus de 40 % du dernier cours connu sans que la
+    variation sur 24 h l'explique), sinon `old` ; une ligne « cours rejeté » part dans les journaux."""
+    if market.sane_price(new.price, old.price if old else None, new.change_24h, market.CRYPTO_LIMIT):
+        return new
+    print(f"cours rejeté : {new.symbol} {old.price if old else None} -> {new.price}", flush=True)
+    return old
+
+
+def sane_coins(coins: list[Coin], known: list[Coin] | None) -> list[Coin]:
+    """`sanity_coin` pour chaque cryptomonnaie, comparée à la même dans `known` (les derniers chiffres connus)."""
+    before = {coin.symbol: coin for coin in known or []}
+    kept = (sanity_coin(coin, before.get(coin.symbol)) for coin in coins)
+    return [coin for coin in kept if coin is not None]
+
+
+def with_spot(coins: list[Coin], spot: dict) -> list[Coin]:
+    """Les cryptomonnaies avec le prix et la variation sur 24 h en temps réel de `spot` (core.realtime.crypto_spot)
+    quand il en donne un : le reste (capitalisation, rang, logo, courbe) ne change pas. Un prix temps réel
+    invraisemblable (voir `sanity_coin`) laisse le chiffre de la liste."""
+    result = []
+    for coin in coins:
+        found = spot.get(coin.symbol.upper())
+        if found:
+            price, change, asof = found
+            candidate = replace(coin, price=price, change_24h=coin.change_24h if change is None else change,
+                                asof=asof, live=True)
+            coin = sanity_coin(candidate, coin)
+        result.append(coin)
+    return result
 
 
 def _get(url: str, params: dict | None = None, timeout: float = TIMEOUT):
@@ -140,6 +176,7 @@ def parse_markets(rows: list[dict]) -> list[Coin]:
             from_ath=row.get("ath_change_percentage"),
             sparkline=[float(p) for p in (row.get("sparkline_in_7d") or {}).get("price", []) if p is not None],
             id=row.get("id") or "",
+            asof=_moment(row.get("last_updated")),
         ))
     return coins
 
@@ -170,6 +207,7 @@ def parse_paprika_markets(rows: list[dict]) -> list[Coin]:
             sparkline=[],
             id=_gecko_id(row.get("id")),
             source="CoinPaprika",
+            asof=_moment(row.get("last_updated")),
         ))
     return coins
 
@@ -557,7 +595,8 @@ def _yahoo_chart(symbol: str, days: str) -> list[tuple[datetime, float]]:
     import yfinance as yf
 
     period, interval = CHART_DAYS[days]
-    closes = yf.Ticker(f"{symbol.upper()}-EUR").history(period=period, interval=interval)["Close"].dropna()
+    with market.yahoo_call():
+        closes = yf.Ticker(f"{symbol.upper()}-EUR").history(period=period, interval=interval)["Close"].dropna()
     return [(moment.to_pydatetime().astimezone(timezone.utc), float(value)) for moment, value in closes.items()]
 
 

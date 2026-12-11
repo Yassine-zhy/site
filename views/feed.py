@@ -318,7 +318,7 @@ body(region, query, categories, sources, hide_read, show_hidden, compact, pictur
 
 # Une fois la page affichée, les cours de la place, frais : le récit et les couleurs des tours suivent les séances.
 # Avant, les cours déjà en mémoire étaient repris tels quels pendant 24 h (LAST_GOOD) : le récit donnait le
-# pourcentage de la veille. load_cac40 et load_place sont en cache (5 et 15 minutes) : le réseau n'est appelé qu'à
+# pourcentage de la veille. load_cac40 et load_place sont en cache (1 et 15 minutes) : le réseau n'est appelé qu'à
 # leur expiration, et le récit n'est redessiné que si les cours ont changé.
 def _sessions(quotes) -> list:
     return [(q.symbol, q.last, q.previous, str(q.history.index[-1])) for q in quotes or [] if q is not None]
