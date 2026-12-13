@@ -49,3 +49,12 @@ avec `down-skilling`) :
   la ligne s'arrête de part et d'autre du logo, sans cache derrière. Regarder chaque rendu avant de l'envoyer.
 - Photos libres seulement (Wikimedia Commons, photos officielles, Unsplash/Pexels), créditées sur l'image ; pas de
   célébrité qui aurait l'air de recommander FinVeille.
+
+## Publication sur les réseaux (Buffer)
+
+- Instagram `finveille` est relié par le connecteur Buffer (espace « My organization », fuseau America/Toronto).
+- **L'auteur autorise la publication sans lui redemander** : quand un carrousel est prêt et vérifié, le programmer ou
+  le publier directement, puis lui envoyer les images, la légende et l'heure de passage.
+- Garde-fous qui restent : ne jamais publier deux fois le même sujet (vérifier `list_posts` et demander ce qui est
+  déjà en ligne), données du jour tirées de finveille.com, aucun chiffre inventé, toutes les règles « Visuels » ci-dessus.
+  Supprimer un post déjà en ligne ou répondre à quelqu'un : toujours demander avant.
