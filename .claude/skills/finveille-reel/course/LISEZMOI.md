@@ -17,3 +17,5 @@ multiplicateurs. Fond bleu nuit, Inter, surlignage bleu `#3b6cff`, logo `logo-da
 Rendu : `FPS=60 JPG=1 REEL_DIR=<dossier> python rendre.py` (~2 min 30), images rendues **dans l'ordre** : les
 étiquettes sont des ressorts amortis avec hystérésis (permutation seulement à 4 % d'écart), l'étiquette doublée
 s'efface. Pour vérifier un passage, rendre une fenêtre continue, pas des images isolées.
+Contrôle avant rendu : aucun point actif hors du cadre (`x ≤ CX1`, `CY0 ≤ y ≤ CY1`) sur toute la timeline, et pas de
+saut de caméra (variation d'échelle < 15 % par image à 60 i/s). Le bord droit du graphique est calé sur le point actuel.
