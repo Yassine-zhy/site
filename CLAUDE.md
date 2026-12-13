@@ -45,6 +45,7 @@ avec `down-skilling`) :
   « Abonne-toi à FinVeille », une phrase, les 4 icônes, finveille.com, un téléphone qui montre le profil.
 - **Finition sans défaut** : aucun mot coupé ni retour à la ligne bizarre (`white-space:nowrap`, espaces insécables),
   rien de rogné, pas de bloc blanc qui casse le fond sombre (une maquette de téléphone reste entièrement sombre).
-  Regarder chaque rendu avant de l'envoyer.
+  Logo : toujours `logo-dark.svg` (fond transparent), jamais le PNG à fond opaque qui fait un rectangle sur la photo ;
+  la ligne s'arrête de part et d'autre du logo, sans cache derrière. Regarder chaque rendu avant de l'envoyer.
 - Photos libres seulement (Wikimedia Commons, photos officielles, Unsplash/Pexels), créditées sur l'image ; pas de
   célébrité qui aurait l'air de recommander FinVeille.
