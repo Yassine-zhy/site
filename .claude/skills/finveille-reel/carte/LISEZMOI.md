@@ -1,6 +1,7 @@
 # Reel « Où vendent vraiment les géants ? » (carte du monde)
 
-Format court (~31 s, 1080×1920) : pour chaque entreprise, son logo, son chiffre d'affaires, puis les régions de vente
+Format court (~36 s, 1080×1920) : pour chaque entreprise, son logo, son chiffre d’affaires, puis la caméra zoome sur
+chaque région (table `ZM` : point et niveau de zoom), qui s’allume avec son pourcentage ; vue d’ensemble ensuite. Les régions
 qui s'allument une à une sur une carte du monde (de la plus petite part à la plus grande, couronne sur la n°1), avec la
 liste des parts en dessous. Récap final « Le marché n°1 de chacun ». Sans voix ni musique.
 

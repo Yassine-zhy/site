@@ -48,19 +48,44 @@ const CO=[
   {l:'Europe, Inde, Moyen-Orient, Afrique',e:'🌍',v:26.7,f:c=>c.c==='Europe'||c.c==='Africa'||c.s==='Western Asia'||c.a==='IND',b:at('other',-40,0)},
   {l:'Amériques',e:'🌎',v:42.9,f:AMS,b:at('americas',0,0)}]}
 ];
-const INTRO=2.6, SEG=6.4, STEP=0.72, OUT=2.8, D=INTRO+CO.length*SEG+OUT;
-CO.forEach(co=>{ const mx=Math.max(...co.R.map(r=>r.v)); co.R.forEach(r=>{ r.cs=C.filter(r.f); r.top=r.v===mx; }); });
+const ZM={'France':['france',3.4],'Japon':['japan',3.2],'Autres marchés':[[520,300],1.05],'Europe hors France':['europe',2.4],'Asie hors Japon':['asia',1.8],'États-Unis':['usa',2.4],'Moyen-Orient':['mideast',3.0],'Amériques':['americas',1.4],'Asie-Pacifique hors Japon':[[830,270],1.5],'Amérique latine':['latam',2.1],'Asie du Sud, Moyen-Orient, Afrique':[[690,290],1.4],'Asie du Nord':['nasia',2.4],'Amérique du Nord':['namerica',1.9],'Europe':['europe',2.1],'Reste Asie-Pacifique':['rapac',1.7],'Grande Chine':['china',2.4],'Europe, Inde, Moyen-Orient, Afrique':[[600,250],1.3]};
+const VX=540, VY=880, VW=1080, VH=580, WIDE={x:520,y:280,s:1};
+const ccl=c=>{ const hw=VW/2/c.s, hh=VH/2/c.s; return {x:Math.max(Math.min(c.x,1060-hw),hw-20), y:Math.max(Math.min(c.y,570-hh),hh-10), s:c.s, px:c.x, py:c.y}; };
+const INTRO=2.6, T0=0.7, Z=0.92, OV=1.8, OUT=2.8, MV=0.55;
+CO.forEach(co=>{ const mx=Math.max(...co.R.map(r=>r.v)); co.R.forEach(r=>{ r.cs=C.filter(r.f); r.top=r.v===mx; const z=ZM[r.l]; const p=typeof z[0]==='string'?A[z[0]]:z[0]; r.cam=ccl({x:p[0],y:p[1],s:z[1]}); });
+ co.L=T0+co.R.length*Z+OV; });
+const ST=[]; { let t=INTRO; CO.forEach(co=>{ ST.push(t); t+=co.L; }); }
+const D=ST[ST.length-1]+CO[CO.length-1].L+OUT;
 const cl=x=>Math.max(0,Math.min(1,x)), eo=x=>1-Math.pow(1-cl(x),3), eb=x=>{x=cl(x);const c1=1.7,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const eio=x=>{x=cl(x); return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+function lerpCam(a,b,e){ const d=Math.hypot(b.x-a.x,b.y-a.y), dip=Math.min(0.5,d/900);
+ return {x:a.x+(b.x-a.x)*e, y:a.y+(b.y-a.y)*e, s:a.s*Math.pow(b.s/a.s,e)/(1+dip*Math.sin(Math.PI*e))}; }
+function camAt(co,lt){ const n=co.R.length, tov=T0+n*Z;
+ if(lt<T0) return WIDE;
+ if(lt<tov){ const i=Math.floor((lt-T0)/Z), prev=i===0?WIDE:co.R[i-1].cam; return lerpCam(prev,co.R[i].cam,eio((lt-T0-i*Z)/MV)); }
+ return lerpCam(co.R[n-1].cam,WIDE,eio((lt-tov)/0.7)); }
+const proj=(cam,x,y)=>[VX+(x-cam.x)*cam.s, VY+(y-cam.y)*cam.s];
 function rr(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r); }
 function bgPaint(){ g.fillStyle=BG; g.fillRect(0,0,1080,1920);
  let gr=g.createRadialGradient(540,880,50,540,880,900); gr.addColorStop(0,'#101a36'); gr.addColorStop(1,'#070b1600'); g.fillStyle=gr; g.fillRect(0,0,1080,1920); }
 function hl(parts,y,size,HB){ g.font=`900 ${size}px "Inter Display"`; let W=0; parts.forEach(p=>W+=g.measureText(p[0]).width); let x=(1080-W)/2;
  parts.forEach(p=>{ const w=g.measureText(p[0]).width; if(p[1]&&HB>0){ g.fillStyle=p[1]===2?MINT:BLUE; rr(x-9,y-size*0.88,(w+18)*HB,size*1.18,13); g.fill(); } g.fillStyle=p[1]===2?'#04140c':'#fff'; g.fillText(p[0],x,y); x+=w; }); }
 function pct(v,d){ return fr(v,d)+NB+'%'; }
-function drawMap(fillFor){ g.save(); g.translate(MX,MY);
- for(const c of C){ const f=fillFor(c); g.fillStyle=f||'#1b2440'; g.fill(c.p); g.strokeStyle='#070b16'; g.lineWidth=0.8; g.stroke(c.p); }
- g.restore(); }
-function bubble(r,d,k,hot){ if(k<=0) return; const [bx,by]=[MX+r.b[0],MY+r.b[1]]; const s=eb(k);
+function drawMap(cam,fillFor){ g.save(); g.beginPath(); g.rect(0,VY-VH/2,VW,VH); g.clip();
+ g.translate(VX,VY); g.scale(cam.s,cam.s); g.translate(-cam.x,-cam.y);
+ for(const c of C){ const f=fillFor(c); g.fillStyle=f||'#1b2440'; g.fill(c.p); g.strokeStyle='#070b16'; g.lineWidth=0.9/cam.s; g.stroke(c.p); }
+ g.restore();
+ // fondu haut et bas
+ for(const [y0,y1] of [[VY-VH/2,VY-VH/2+50],[VY+VH/2,VY+VH/2-50]]){ const gr=g.createLinearGradient(0,y0,0,y1); gr.addColorStop(0,'#0a1124'); gr.addColorStop(1,'#0a112400'); g.fillStyle=gr; g.fillRect(0,Math.min(y0,y1),VW,50); } }
+function bigBubble(r,d,x,y,k,a){ if(k<=0||a<=0) return; const s=eb(k); g.save(); g.globalAlpha*=a; g.translate(x,y); g.scale(s,s);
+ g.font='900 72px "Inter Display"'; const t=pct(r.v,d); const w=g.measureText(t).width+60;
+ g.shadowColor='#000c'; g.shadowBlur=24; g.fillStyle=MINT; rr(-w/2,-52,w,104,52); g.fill();
+ g.font='800 30px Inter'; const l=r.e+NB+r.l; const lw=g.measureText(l).width+40; g.fillStyle='#fff'; rr(-lw/2,62,lw,54,27); g.fill(); g.shadowBlur=0;
+ g.textAlign='center'; g.textBaseline='middle'; g.fillStyle='#04140c'; g.font='900 72px "Inter Display"'; g.fillText(t,0,4);
+ g.fillStyle='#0a0f1e'; g.font='800 30px Inter, "Noto Color Emoji"'; g.fillText(l,0,91);
+ if(r.top){ g.font='64px "Noto Color Emoji"'; g.fillText('👑',w/2-10,-58); }
+ g.restore(); g.textAlign='left'; g.textBaseline='alphabetic'; }
+function bubble(r,d,k,hot,cam){ if(k<=0) return; const [bx,by]=proj(cam,r.b[0],r.b[1]); const s=eb(k);
  g.save(); g.translate(bx,by); g.scale(s,s); g.font='900 46px "Inter Display"'; const t=pct(r.v,d); const w=g.measureText(t).width+44;
  g.shadowColor='#000c'; g.shadowBlur=18; g.fillStyle=hot?MINT:'#fff'; rr(-w/2,-34,w,68,34); g.fill(); g.shadowBlur=0;
  g.fillStyle='#04140c'; g.textAlign='center'; g.textBaseline='middle'; g.fillText(t,0,3);
@@ -74,32 +99,33 @@ function render(tt){
  g.font='600 36px Inter'; g.fillStyle='#c9cfdb'; g.textAlign='center'; g.fillText('Part du chiffre d’affaires 2025 par région',540,350); g.textAlign='left';
  g.restore();
  // segment courant
- let si=Math.floor((tt-INTRO)/SEG), lt=tt-INTRO-si*SEG; const inSeg=tt>=INTRO&&si<CO.length;
- if(!inSeg){ // carte neutre (intro / fin)
+ let si=-1; for(let i=0;i<CO.length;i++) if(tt>=ST[i]&&tt<ST[i]+CO[i].L) si=i;
+ if(si<0){
    const k=tt<INTRO? eo((tt-0.4)/0.8) : 1;
-   g.globalAlpha=k; drawMap(()=>null); g.globalAlpha=1;
-   if(tt<INTRO){ // pastilles des 4 marques
-     CO.forEach((co,i)=>{ const kk=eb((tt-0.9-i*0.15)/0.45); if(kk<=0) return; const x=135+i*270, y=1330; g.save(); g.translate(x,y); g.scale(kk,kk); card(co,0,0,230,110); g.restore(); });
-   } else outro(tt-INTRO-CO.length*SEG);
+   g.globalAlpha=k; drawMap(WIDE,()=>null); g.globalAlpha=1;
+   if(tt<INTRO){ CO.forEach((co,i)=>{ const kk=eb((tt-0.9-i*0.15)/0.45); if(kk<=0) return; const x=135+i*270, y=1330; g.save(); g.translate(x,y); g.scale(kk,kk); card(co,0,0,230,110); g.restore(); }); }
+   else outro(tt-ST[CO.length-1]-CO[CO.length-1].L);
  } else {
-   const co=CO[si], n=co.R.length, fadeIn=eo(lt/0.35), fadeOut=1-eo((lt-(SEG-0.35))/0.35), A0=Math.min(fadeIn,fadeOut);
-   const T0=0.75; const shown=r=>cl((lt-T0-r*STEP)/0.35);
-   const mx=Math.max(...co.R.map(r=>r.v));
-   const fills=new Map(); co.R.forEach((r,i)=>{ const k=shown(i)*A0; if(k<=0) return; const cur=i===Math.min(n-1,Math.floor((lt-T0)/STEP));
-     const a=0.25+0.75*r.v/mx; const col=cur||(r.top&&lt>T0+n*STEP)?`rgba(110,231,168,${(0.35+0.65*a)*k})`:`rgba(59,108,255,${a*k})`; r.cs.forEach(c=>fills.set(c,col)); });
-   drawMap(c=>{ const f=fills.get(c); if(!f) return null; return f; });
-   // re-peindre au-dessus du gris : drawMap applique déjà la couleur
+   const co=CO[si], n=co.R.length, lt=tt-ST[si], L=co.L, tov=T0+n*Z;
+   const A0=Math.min(eo(lt/0.35),1-eo((lt-(L-0.35))/0.35));
+   const cam=camAt(co,lt), mx=Math.max(...co.R.map(r=>r.v));
+   const shown=i=>cl((lt-T0-i*Z-0.3)/0.3), cur=lt<tov?Math.floor((lt-T0)/Z):-1;
+   const fills=new Map(); co.R.forEach((r,i)=>{ const k=shown(i)*A0; if(k<=0) return;
+     const a=0.3+0.7*r.v/mx, hot=i===cur||(cur<0&&r.top); const col=hot?`rgba(110,231,168,${(0.45+0.55*a)*k})`:`rgba(59,108,255,${a*k})`; r.cs.forEach(c=>fills.set(c,col)); });
+   drawMap(cam,c=>fills.get(c)||null);
    g.globalAlpha=A0;
-   // carte marque
    g.save(); g.translate(540,470); const ck=eb(lt/0.45); g.scale(ck,ck); card(co,0,0,330,120); g.restore();
-   g.font='700 34px Inter'; g.fillStyle='#c9cfdb'; g.textAlign='center'; g.fillText('Chiffre d’affaires 2025 : '+co.ca,540,580+0*eo(lt/0.5)); g.textAlign='left';
-   // bulles
-   co.R.forEach((r,i)=>{ const cur=i===Math.min(n-1,Math.floor((lt-T0)/STEP)); bubble(r,co.d,shown(i),cur||(r.top&&lt>T0+n*STEP)); });
+   g.font='700 34px Inter'; g.fillStyle='#c9cfdb'; g.textAlign='center'; g.fillText('Chiffre d’affaires 2025 : '+co.ca,540,568); g.textAlign='left';
+   // bulle du zoom
+   co.R.forEach((r,i)=>{ const t0=T0+i*Z; if(lt<t0||lt>t0+Z+0.25) return; const [x,y]=proj(cam,r.cam.px,r.cam.py);
+     const out=i<n-1? 1-cl((lt-(t0+Z))/0.2) : 1-cl((lt-tov)/0.25); bigBubble(r,co.d,Math.max(200,Math.min(880,x)),Math.max(VY-205,Math.min(VY+60,y-150)),cl((lt-t0-0.3)/0.35),out); });
+   // vue d'ensemble
+   if(lt>tov) co.R.forEach((r,i)=>bubble(r,co.d,cl((lt-tov-0.45-i*0.07)/0.3),r.top,cam));
    // liste
    const y0=1210, H=66; co.R.slice().reverse().forEach((r,j)=>{ const i=n-1-j, k=shown(i); if(k<=0) return; const y=y0+j*H;
      g.globalAlpha=A0*k; g.fillStyle='#fff'; g.font='40px "Noto Color Emoji"'; g.fillText(r.e,64,y+14);
-     g.font='700 29px Inter'; g.fillStyle='#fff'; g.fillText(r.l,124,y+12);
-     const bw=140*r.v/mx*eo((lt-T0-i*STEP)/0.5); g.fillStyle=r.top?MINT:BLUE; rr(720,y-14,Math.max(4,bw),26,8); g.fill();
+     g.font='700 29px Inter'; g.fillStyle=i===cur?MINT:'#fff'; g.fillText(r.l,124,y+12);
+     const bw=140*r.v/mx*eo((lt-T0-i*Z-0.3)/0.5); g.fillStyle=r.top?MINT:BLUE; rr(720,y-14,Math.max(4,bw),26,8); g.fill();
      g.font='800 32px "JetBrains Mono", monospace'; g.fillStyle=r.top?MINT:'#fff'; g.textAlign='right'; g.fillText(pct(r.v,co.d),1016,y+12); g.textAlign='left'; });
    g.globalAlpha=1;
    g.font='400 22px Inter'; g.fillStyle='#8a93a6'; g.textAlign='center'; g.fillText('Source : '+co.src,540,1650); g.textAlign='left';
