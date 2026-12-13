@@ -1,0 +1,76 @@
+<html><head><meta charset=utf-8><style>
+body{margin:0;background:transparent}#f{width:1080px;height:1920px;position:relative;overflow:hidden;font-family:Inter,'Noto Color Emoji';color:#fff}
+.a{position:absolute}.wm{left:56px;top:96px;height:54px;filter:drop-shadow(0 0 3px #000) drop-shadow(0 2px 14px #000)}
+#bar{left:0;top:0;height:10px;background:linear-gradient(90deg,#3b6cff,#6ee7a8)}
+#tick{left:0;right:0;bottom:0;height:86px;background:#060b1ae6;border-top:2px solid #3b6cff;overflow:hidden}
+#tick div{position:absolute;top:22px;white-space:nowrap;font:800 36px 'JetBrains Mono'}
+.g{color:#6ee7a8}.r{color:#ff6b81}
+#capbg{left:0;right:0;top:0;height:720px;background:linear-gradient(180deg,#060b1ad0,#060b1a80 60%,transparent)}
+#cap{left:60px;right:60px;top:250px;text-align:center;font:900 96px/1.12 'Inter Display';letter-spacing:-.03em;text-shadow:0 4px 24px #000}
+#cap span{display:inline-block;margin:0 10px;transform-origin:50% 70%}
+.h1{background:#3b6cff;padding:0 16px;border-radius:10px}.h2{background:#6ee7a8;color:#04140c;padding:0 16px;border-radius:10px}.h3{background:#ff5470;padding:0 16px;border-radius:10px}
+.big{left:0;right:0;text-align:center;font:900 220px 'Inter Display';letter-spacing:-.05em;text-shadow:0 8px 40px #000}
+.lab{left:0;right:0;text-align:center;font:800 64px 'Inter Display';text-shadow:0 4px 20px #000}
+.card{background:#060b1ae6;border:2px solid #ffffff40;border-radius:24px;padding:20px 30px;font:700 40px Inter,'Noto Color Emoji';box-shadow:0 12px 30px #000a;white-space:nowrap}
+.card b{font:800 44px 'JetBrains Mono'}
+.emo{font-family:'Noto Color Emoji';font-size:160px;filter:drop-shadow(0 10px 20px #000a)}
+#flash{inset:0;background:#fff}
+</style></head><body><div id=f></div>
+<script>
+const D=24.488666666666667, CUTS=[0.0, 1.288, 2.576, 3.865, 5.48, 7.095, 9.073, 11.051, 13.087, 14.577, 16.066, 17.555, 19.416, 21.277, 22.883];
+const C=[
+[["Vendredi,",.371],["la",.812],["Bourse",.893],["de",1.114],["Tokyo",1.174,3]],
+[["a perdu",1.515],["près de",1.877],["4 %",2.158,3]],
+[["en une seule",2.962],["journée.",3.424,1]],
+[["Et",3.905],["l'Europe",4.065,1],["a suivi",4.346]],
+[["Francfort,",4.888],["Paris",5.49],["et Londres,",5.731]],
+[["tous dans le",6.233],["rouge.",6.674,3]],
+[["Deuxième",7.216],["coup :",7.557,1]],
+[["le",7.959],["pétrole",8.059,1],["s'effondre",8.381]],
+[["de",8.843],["6 %",8.963,3]],
+[["et les",9.606],["pétrolières",9.827],["dégringolent.",10.369,3]],
+[["Mais un",11.072],["marché",11.414],["a",11.677],["tenu bon :",11.778,2]],
+[["New York.",12.423,1]],
+[["La",13.167],["tech",13.268,2],["a porté",13.488],["le Nasdaq.",13.809]],
+[["Broadcom",14.65,2],["gagne près de",15.111],["9 %",15.592,2]],
+[["Shopify",16.273,2],["presque",16.754],["10 %",17.055,2]],
+[["Le",17.656],["même jour,",17.777,1]],
+[["la Bourse",18.541],["peut",18.903],["plonger",19.064,3]],
+[["d'un côté",19.366],["du monde…",19.769]],
+[["et",20.252],["tenir",20.392,2],["de l'autre.",20.714]],
+[["Tout est",21.397],["en direct",21.638],["sur",22.061]],
+[["finveille.com",22.181,1]],
+[["Abonne-toi !",23.246,2]]];
+const eob=x=>{x=Math.min(Math.max(x,0),1);const c=1.7;return 1+(c+1)*Math.pow(x-1,3)+c*Math.pow(x-1,2)};
+const eo=x=>1-Math.pow(1-Math.min(Math.max(x,0),1),3);
+const fr=n=>(n<0?'−':'+')+Math.abs(n).toFixed(2).replace('.',',')+' %';
+const TICK="NIKKEI <span class=r>−3,76%</span> · DAX <span class=r>−1,13%</span> · CAC 40 <span class=r>−0,37%</span> · FTSE <span class=r>−0,79%</span> · NASDAQ <span class=g>+1,09%</span> · S&amp;P 500 <span class=g>+0,28%</span> · BRENT <span class=r>−6,00%</span> · BTC <span class=g>+0,64%</span> · BROADCOM <span class=g>+8,72%</span> · META <span class=g>+5,85%</span> · SHOPIFY <span class=g>+9,74%</span> · ";
+function sc(t,t0,d=.26){const k=t-t0;return k<0?null:{s:.55+.45*eob(k/d),o:Math.min(1,k/.08)}}
+function pop(h,cls,st,t0,t,t1=1e9){if(t>=t1)return'';const p=sc(t,t0);if(!p)return'';return `<div class="a ${cls}" style="${st};transform:scale(${p.s});opacity:${p.o}">${h}</div>`}
+function slide(h,cls,st,t0,t,from,t1=1e9){const k=t-t0;if(k<0||t>=t1)return'';return `<div class="a ${cls}" style="${st};transform:translateX(${(1-eo(k/.32))*from}px);opacity:${Math.min(1,k/.12)}">${h}</div>`}
+function count(v,t0,t,t1,lab,col){if(t<t0||t>=t1)return'';const x=v*eo((t-t0)/.55);return pop(`<span class=${col}>${fr(x)}</span>`,'big','top:780px',t0,t)+(lab?pop(lab,'lab','top:1030px',t0+.08,t):'')}
+function render(t){let h='';if(t>=21.277)h+=`<div class=a style="inset:0;background:#060b1a;opacity:${Math.min(.72,(t-21.277)/.3*.72)}"></div>`;
+ h+=`<div class=a id=capbg></div>`;
+ let ci=-1;for(let i=0;i<C.length;i++)if(t>=C[i][0][1]-.02)ci=i;
+ if(ci>=0){let s='';for(const [w,t0,hl] of C[ci]){const p=sc(t,t0,.2);if(!p)continue;s+=`<span class="${hl?'h'+hl:''}" style="transform:scale(${p.s});opacity:${p.o}">${w}</span>`}h+=`<div class=a id=cap>${s}</div>`}
+ // milieu
+ h+=pop('🇯🇵','emo','left:820px;top:900px',.6,t,2.1);
+ h+=count(-3.76,2.158,t,3.86,'Nikkei','r')+pop('📉','emo','left:830px;top:640px',2.4,t,3.86);
+ h+=slide(`🇩🇪 DAX <b class=r>−1,13%</b>`,'card','left:70px;top:900px',4.888,t,-800,7.1);
+ h+=slide(`🇫🇷 CAC 40 <b class=r>−0,37%</b>`,'card','right:70px;top:1040px',5.49,t,800,7.1);
+ h+=slide(`🇬🇧 FTSE <b class=r>−0,79%</b>`,'card','left:70px;top:1180px',5.852,t,-800,7.1);
+ h+=pop('🛢️','emo','left:820px;top:640px',8.059,t,11.05)+count(-6,8.963,t,11.05,'Brent','r');
+ h+=slide(`🇿🇦 Sasol <b class=r>−10,9%</b>`,'card','left:240px;top:1180px',9.827,t,-800,11.05);
+ h+=pop('🗽','emo','left:460px;top:880px',12.423,t,13.09);
+ h+=count(1.09,13.809,t,14.65,'Nasdaq','g')+count(8.72,14.65,t,16.27,'Broadcom','g')+count(9.74,16.273,t,17.56,'Shopify','g');
+ h+=pop('🚀','emo','left:830px;top:640px',14.65,t,17.56);
+ h+=pop(`🇯🇵 Tokyo <b class=r>−3,76%</b>`,'card','left:70px;top:960px',19.064,t,21.28)+pop(`🇺🇸 Nasdaq <b class=g>+1,09%</b>`,'card','right:70px;top:1120px',20.392,t,21.28);
+ h+=pop(`<img src=logo-dark.svg style="height:120px">`,'','left:0;right:0;text-align:center;top:900px',21.4,t);
+ h+=pop(`<div style="font:800 54px Inter,'Noto Color Emoji';background:#fff;color:#060b1a;border-radius:50px;padding:20px 50px;display:inline-block">➕ Abonne-toi</div>`,'','left:0;right:0;text-align:center;top:1120px',23.246,t);
+ h+=`<img class="a wm" src=logo-dark.svg>`;
+ h+=`<div class=a id=bar style="width:${1080*t/D}px"></div>`;
+ h+=`<div class=a id=tick><div style="left:${-(t*240)%2900}px">${TICK+TICK+TICK}</div></div>`;
+ for(const c of CUTS){const k=t-c;if(c>0&&k>=0&&k<.1)h+=`<div class=a id=flash style="opacity:${.5*(1-k/.1)}"></div>`}
+ document.getElementById('f').innerHTML=h;}
+window.D=D;
+</script></body></html>

@@ -62,7 +62,6 @@ avec `down-skilling`) :
   Buffer ne peut pas ajouter de son Instagram : pour un carrousel, proposer un titre de ce style que l'auteur ajoute
   dans l'appli (compte Créateur). Dans les Reels que l'on fabrique, seulement des musiques libres de droits de ce style
   (Pixabay Music, bibliothèque audio YouTube), jamais les vrais morceaux.
-- Reels (modèle : Reels de pea.fr) : 9:16, 15 à 20 s, vidéos libres de droits (Mixkit) recadrées, plans de 2 à 3 s,
-  logo FinVeille en filigrane en haut à gauche tout du long, bloc titre les 4 premières secondes (logo sur une ligne,
-  titre surligné, crédit « Vidéos : Mixkit · Données : … »), puis sous-titres courts centrés, fin sur finveille.com.
-  Sans musique : envoyé dans les brouillons Buffer en mode rappel, l'auteur choisit le son dans l'appli.
+- Reels : suivre le skill `finveille-reel` (voix off française Chatterbox, sous-titres mot par mot calés par WhisperX,
+  plans vifs de ~1,3 s, chiffres qui comptent, histoire en 7 phrases, ~25 s, SANS musique), puis brouillon Buffer en
+  mode rappel : l'auteur choisit le son dans l'appli. Modèle validé : `.claude/skills/finveille-reel/exemple-tokyo/`.
