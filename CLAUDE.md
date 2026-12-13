@@ -58,3 +58,7 @@ avec `down-skilling`) :
 - Garde-fous qui restent : ne jamais publier deux fois le même sujet (vérifier `list_posts` et demander ce qui est
   déjà en ligne), données du jour tirées de finveille.com, aucun chiffre inventé, toutes les règles « Visuels » ci-dessus.
   Supprimer un post déjà en ligne ou répondre à quelqu'un : toujours demander avant.
+- Musique : style French touch, nu-disco, psyché (Daft Punk, Justice, Tame Impala, Kavinsky, Polo & Pan, Theodora).
+  Buffer ne peut pas ajouter de son Instagram : pour un carrousel, proposer un titre de ce style que l'auteur ajoute
+  dans l'appli (compte Créateur). Dans les Reels que l'on fabrique, seulement des musiques libres de droits de ce style
+  (Pixabay Music, bibliothèque audio YouTube), jamais les vrais morceaux.
