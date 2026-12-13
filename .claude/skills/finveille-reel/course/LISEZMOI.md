@@ -13,3 +13,7 @@ multiplicateurs. Fond bleu nuit, Inter, surlignage bleu `#3b6cff`, logo `logo-da
    `__DATA__` par le JSON → `race.html` à côté de `logo-dark.svg` et du dossier `logos/` (logos Wikimedia Commons recadrés en pastille).
 4. `REEL_DIR=<dossier> python rendre.py 5 20 46` pour vérifier, puis sans argument (30 i/s), puis
    `ffmpeg -framerate 30 -i fr/%05d.png -f lavfi -i anullsrc=r=48000:cl=stereo -shortest -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac reel.mp4`.
+
+Rendu : `FPS=60 JPG=1 REEL_DIR=<dossier> python rendre.py` (~2 min 30), images rendues **dans l'ordre** : les
+étiquettes sont des ressorts amortis avec hystérésis (permutation seulement à 4 % d'écart), l'étiquette doublée
+s'efface. Pour vérifier un passage, rendre une fenêtre continue, pas des images isolées.
