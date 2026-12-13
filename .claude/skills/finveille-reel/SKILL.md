@@ -12,8 +12,10 @@ Repartir de ce dossier à chaque fois : on change l'histoire, les chiffres et le
 
 - **Une histoire, pas une liste de chiffres** : accroche (0-3 s) → ça se propage → deuxième coup → retournement
   (« Mais… ») → les gagnants → ce qu'il faut retenir → « Tout est en direct sur finveille point com. Abonne-toi ! ».
-  7 phrases courtes, 20 à 28 s au total, ~200 mots/min (débit de sa vidéo de référence).
-- **Voix off** française posée, générée avec Chatterbox (gratuit, local). **Aucune musique** dans le fichier :
+  7 phrases courtes, 20 à 26 s au total, ~220 mots/min : du rythme, peu de silence entre les phrases (0,10 s).
+- **Voix off** française **grave et sérieuse, sans en faire trop** (≈ 105-115 Hz), générée avec Chatterbox (gratuit,
+  local) en imitant `voix-ref-grave.wav` : voix synthétique abaissée (rubberband `pitch=0.80`), pas une vraie
+  personne — ne jamais cloner la voix de quelqu'un d'autre que l'auteur. **Aucune musique** dans le fichier :
   l'auteur ajoute son son dans Instagram (style French touch : Justice, Daft Punk, Kavinsky…).
 - **Vif** : un plan toutes les ~1,2 à 1,6 s, zoom lent sur chaque plan, petit flash blanc à chaque coupe.
 - **Sous-titres mot par mot** en haut (style de sa référence « 5 repos GitHub ») : chaque mot apparaît quand il est
@@ -34,17 +36,22 @@ Repartir de ce dossier à chaque fois : on change l'histoire, les chiffres et le
 3. **Texte** : écrire les 7 phrases dans `script.json` (liste de chaînes). Écrire les nombres en lettres
    (« quatre pour cent ») et les noms difficiles phonétiquement (« fine veille point com », « Francfort » plutôt
    qu'« l'Allemagne »).
-4. **Voix** : `HF_HUB_OFFLINE=1 /home/user/ext/cbvenv/bin/python scripts/voix_generer.py <dossier>` (une phrase par
-   fichier `l<i>.wav`, `exaggeration=0.6`, `cfg_weight=0.4`).
-5. **Contrôle de la voix** : `/home/user/ext/wxvenv/bin/python scripts/voix_verifier.py <dossier>/l*.wav`. Toute
-   phrase mal comprise est régénérée (graines 1, 2, 3) et on garde la plus fidèle.
+4. **Voix** : `HF_HUB_OFFLINE=1 /home/user/ext/cbvenv/bin/python scripts/voix_generer.py <dossier>` → deux prises
+   par phrase `l<i>_1.wav`, `l<i>_2.wav` (référence `voix-ref-grave.wav`, `exaggeration=0.45`, `cfg_weight=0.55`,
+   `temperature=0.7`). Puis rythmer chaque prise retenue : `bash scripts/voix_rythmer.sh l0_1.wav g0.wav`
+   (tempo 1.22 sans changer la hauteur + EQ + compresseur ; 1.18 si un mot devient flou).
+5. **Contrôle de la voix** : `/home/user/ext/wxvenv/bin/python scripts/voix_verifier.py <dossier>/g*.wav` (après
+   rythme). On garde la prise la plus fidèle ; si aucune ne l'est, reformuler ou régénérer avec d'autres graines.
 6. **Assemblage + calage** : lister `[fichier, texte]` dans `lines.json`, puis
    `/home/user/ext/wxvenv/bin/python scripts/voix_assembler.py <dossier>` → `voice.wav` et `timing.json`
    (début et fin de chaque mot, par WhisperX).
 7. **Plans** : choisir 2 ou 3 vidéos Mixkit par phrase (`https://assets.mixkit.co/videos/<id>/<id>-1080.mp4`, sinon
    `-720.mp4`), répartir la durée de chaque phrase entre ses plans → `plans.json` `[id, début_dans_la_source, durée]`.
-8. **Calques** : copier `exemple-tokyo/calques.html` en `ov.html`, remplacer les blocs de sous-titres (`C`), les
-   chiffres, cartes et emojis avec les temps de `timing.json`, et `__D__`/`__CUTS__` (durée, début de chaque plan).
+8. **Calques** : copier `exemple-tokyo/calques.html` en `<dossier>/calques.html` et n'y changer que le contenu :
+   blocs de sous-titres `C` (`[mot, indice_du_mot, surlignage]`), chiffres, cartes et emojis. Les temps ne s'écrivent
+   jamais à la main : `W(i)` = début du mot n° i de `timing.json`, `S(j)` = début de la phrase j, `D` = durée. Une
+   nouvelle voix recale donc tout seule. Puis `python3 scripts/calques_preparer.py <dossier> <dossier>/calques.html`
+   (injecte `timing.json` et les coupes de `plans.json`).
    Vérifier 8 images clés avec `REEL_DIR=<dossier> python scripts/calques_rendre.py 1.0 2.6 …`, puis tout rendre
    sans argument (30 i/s).
 9. **Montage** : `REEL_DIR=<dossier> CLIPS=<dossier des vidéos> bash scripts/monter.sh` → `reel.mp4`

@@ -1,5 +1,5 @@
 import json, numpy as np, soundfile as sf, librosa, whisperx
-O=__import__('sys').argv[1]; L=json.load(open(O+'/lines.json')); sr=24000; gap=0.18
+O=__import__('sys').argv[1]; L=json.load(open(O+'/lines.json')); sr=24000; gap=0.10
 out=[]; segs=[]; t=0.25; out.append(np.zeros(int(0.25*sr)))
 for f,txt in L:
     a,_=librosa.load(f"{O}/{f}",sr=sr); a,_i=librosa.effects.trim(a,top_db=35)

@@ -62,6 +62,6 @@ avec `down-skilling`) :
   Buffer ne peut pas ajouter de son Instagram : pour un carrousel, proposer un titre de ce style que l'auteur ajoute
   dans l'appli (compte Créateur). Dans les Reels que l'on fabrique, seulement des musiques libres de droits de ce style
   (Pixabay Music, bibliothèque audio YouTube), jamais les vrais morceaux.
-- Reels : suivre le skill `finveille-reel` (voix off française Chatterbox, sous-titres mot par mot calés par WhisperX,
+- Reels : suivre le skill `finveille-reel` (voix off française grave et sérieuse, Chatterbox imitant `voix-ref-grave.wav`, débit rapide ~220 mots/min, sous-titres mot par mot calés par WhisperX,
   plans vifs de ~1,3 s, chiffres qui comptent, histoire en 7 phrases, ~25 s, SANS musique), puis brouillon Buffer en
   mode rappel : l'auteur choisit le son dans l'appli. Modèle validé : `.claude/skills/finveille-reel/exemple-tokyo/`.
