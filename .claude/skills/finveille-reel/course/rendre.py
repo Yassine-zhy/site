@@ -1,6 +1,6 @@
 import sys,os,base64
 from playwright.sync_api import sync_playwright
-D=os.environ.get("REEL_DIR",".").rstrip("/")+"/"; fps=30; only=[float(x) for x in sys.argv[1:]]
+D=os.environ.get("REEL_DIR",".").rstrip("/")+"/"; fps=int(os.environ.get("FPS","30")); only=[float(x) for x in sys.argv[1:]]
 os.makedirs(D+"fr",exist_ok=True)
 with sync_playwright() as p:
     b=p.chromium.launch(executable_path="/opt/pw-browsers/chromium",args=["--allow-file-access-from-files"]); pg=b.new_page(viewport={"width":1080,"height":1920})

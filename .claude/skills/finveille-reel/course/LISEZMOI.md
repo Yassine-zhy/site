@@ -10,6 +10,6 @@ multiplicateurs. Fond bleu nuit, Inter, surlignage bleu `#3b6cff`, logo `logo-da
 2. Valeur de 100 € investis le dernier jour de chaque mois → `{"dates":[…],"series":{nom:[valeurs]}}`
    (voir `exemple-10ans.json`). Événements : variations calculées sur ces mêmes données, jamais de cause inventée.
 3. Dans `course.html`, adapter `SER` (couleurs, pastilles) et `EV` (mois, début du zoom, texte, chiffre) ; remplacer
-   `__DATA__` par le JSON → `race.html` à côté de `logo-dark.svg`.
+   `__DATA__` par le JSON → `race.html` à côté de `logo-dark.svg` et du dossier `logos/` (logos Wikimedia Commons recadrés en pastille).
 4. `REEL_DIR=<dossier> python rendre.py 5 20 46` pour vérifier, puis sans argument (30 i/s), puis
    `ffmpeg -framerate 30 -i fr/%05d.png -f lavfi -i anullsrc=r=48000:cl=stereo -shortest -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac reel.mp4`.
