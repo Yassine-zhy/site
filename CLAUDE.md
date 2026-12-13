@@ -32,3 +32,19 @@ avec `down-skilling`) :
   sans modèle ni jetons, en une minute : `pip install graphifyy`, puis depuis la racine
   `mkdir -p graphify-out && pwd > graphify-out/.graphify_root && python tools/graph_build.py`.
 - Après de gros changements de code, la reconstruire et committer le nouveau `GRAPH_REPORT.md`.
+
+## Visuels pour les réseaux (préférences de l'auteur)
+
+- Carrousels de **4 pages**, format 1080×1350, modèle visé : le compte pea.fr, avec l'identité FinVeille (bleu nuit,
+  bleu `#3b6cff`, menthe `#6ee7a8`, Inter), jamais le vert citron ni le serif de pea.fr.
+- **Une vraie photo sur chaque page**, en fond plein cadre assombri, et des montages un peu drôles (personnes détourées,
+  lunettes, emojis). Pas de pages « classiques » sur fond uni : ça fait IA.
+- Page type : titre avec un mot surligné, encadré blanc qui explique avec les mots clés en couleur, graphique posé sur la
+  photo, source en bas et logo centré sur une ligne.
+- **Simple et efficace** : pas de listes d'appels à l'action (« like si… », « partage à un pote… »). Dernière page :
+  « Abonne-toi à FinVeille », une phrase, les 4 icônes, finveille.com, un téléphone qui montre le profil.
+- **Finition sans défaut** : aucun mot coupé ni retour à la ligne bizarre (`white-space:nowrap`, espaces insécables),
+  rien de rogné, pas de bloc blanc qui casse le fond sombre (une maquette de téléphone reste entièrement sombre).
+  Regarder chaque rendu avant de l'envoyer.
+- Photos libres seulement (Wikimedia Commons, photos officielles, Unsplash/Pexels), créditées sur l'image ; pas de
+  célébrité qui aurait l'air de recommander FinVeille.
