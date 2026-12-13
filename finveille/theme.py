@@ -2016,7 +2016,7 @@ def inject_css() -> None:
     st.html((CSS_LINK if CSS_LINKED else CSS) + THEME_SYNC_JS + CHART_TIP_JS + '<span id="fv-top"></span><div class="fv-progress" aria-hidden="true"></div>'
             f'<div class="fv-intro" aria-hidden="true"><div class="fv-intro-inner"><img src="{LOGO_URI}" alt="">'
             '<span class="fv-intro-word">Fin<em>Veille</em></span><i class="fv-intro-line"></i>'
-            f'<span class="fv-intro-by">Un projet étudiant de {esc(AUTHOR)}</span></div></div>',
+            f'<span class="fv-intro-by">{esc(SLOGAN)}</span></div></div>',
             unsafe_allow_javascript=True)
 
 
@@ -2972,6 +2972,7 @@ FOOTER_LINKS = [("Le fil", ""), ("Le brief", "brief"), ("Assistant IA", "assista
                 ("Économie", "economy"), ("Crypto", "crypto"), ("Glossaire", "glossary"), ("À propos", "about")]
 LEGAL_LINKS = [("Mentions légales", "mentions-legales"), ("Confidentialité", "confidentialite"),
                ("Cookies", "cookies"), ("Conditions d'utilisation", "conditions")]  # pages de views/legal.py
+SLOGAN = "Les marchés, en clair."  # l'accroche de l'écran de chargement (guide 60)
 AUTHOR = "Yassine Zouhair"  # l'auteur du site : pied de page et page « À propos »
 
 
