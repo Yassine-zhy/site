@@ -1,0 +1,15 @@
+# Reel « course de courbes » (format validé par l'auteur, 13 déc. 2026)
+
+« Tu investis 100 € par mois pendant N ans dans… » : courbes qui avancent mois par mois, compteur « Total versé »,
+pauses de 2,8 s sur de vrais événements (zoom sur un actif, les autres s'effacent), puis classement final avec les
+multiplicateurs. Fond bleu nuit, Inter, surlignage bleu `#3b6cff`, logo `logo-dark.svg` entre deux lignes.
+**Aucune voix, aucune musique** : l'auteur ajoute le son dans Instagram.
+
+1. Cours mensuels ajustés (dividendes réinvestis) avec yfinance ; actions US divisées par `EURUSD=X` ; indices via
+   des ETF capitalisants (SXR8.DE, C40.PA). Livret A : taux officiels par semestre, vérifiés en ligne.
+2. Valeur de 100 € investis le dernier jour de chaque mois → `{"dates":[…],"series":{nom:[valeurs]}}`
+   (voir `exemple-10ans.json`). Événements : variations calculées sur ces mêmes données, jamais de cause inventée.
+3. Dans `course.html`, adapter `SER` (couleurs, pastilles) et `EV` (mois, début du zoom, texte, chiffre) ; remplacer
+   `__DATA__` par le JSON → `race.html` à côté de `logo-dark.svg`.
+4. `REEL_DIR=<dossier> python rendre.py 5 20 46` pour vérifier, puis sans argument (30 i/s), puis
+   `ffmpeg -framerate 30 -i fr/%05d.png -f lavfi -i anullsrc=r=48000:cl=stereo -shortest -c:v libx264 -crf 18 -pix_fmt yuv420p -c:a aac reel.mp4`.

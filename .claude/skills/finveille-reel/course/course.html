@@ -1,0 +1,120 @@
+<html><head><meta charset=utf-8><style>
+body{margin:0;background:#070b16}#f{width:1080px;height:1920px;display:block}
+</style></head><body><canvas id=f width=1080 height=1920></canvas><script>
+const DATA=__DATA__;
+const cv=document.getElementById('f'), g=cv.getContext('2d');
+const logo=new Image(); logo.src='logo-dark.svg';
+const BG='#070b16', BLUE='#3b6cff', MINT='#6ee7a8', RED='#ff5470', GREY='#8a93a6';
+const SER=[
+ {k:'Nvidia',c:'#6ee7a8',b:'N'},{k:'Apple',c:'#e8ecf4',b:'A'},{k:'S&P 500',c:'#3b6cff',b:'🇺🇸'},
+ {k:'CAC 40',c:'#a78bfa',b:'🇫🇷'},{k:'LVMH',c:'#f2c46d',b:'LV'},{k:'Livret A',c:'#ff8a4c',b:'LA'},{k:'Versé',c:'#6b7385',b:'€',dash:1}];
+SER.forEach(s=>s.v=DATA.series[s.k]);
+const N=DATA.dates.length, SPM=0.2, PAUSE=2.8, INTRO=0.9;
+const EV=[
+ {m:24,a:21,t:'Chute des marchés, fin 2018',s:'Nvidia',p:'−52 %',w:'en trois mois',neg:1},
+ {m:39,a:37,t:'Covid, mars 2020',s:'CAC 40',p:'−24 %',w:'en deux mois',neg:1},
+ {m:69,a:60,t:'Année noire de la tech, 2022',s:'Nvidia',p:'−52 %',w:'en neuf mois',neg:1},
+ {m:78,a:72,t:"Boom de l'IA, début 2023",s:'Nvidia',p:'+186 %',w:'en six mois'},
+ {m:119,a:76,t:'Le luxe décroche',s:'LVMH',p:'−51 %',w:'depuis avril 2023',neg:1}];
+// timeline: list of [t0,t1,type,payload]
+const TL=[]; let t=INTRO, m=0;
+for(const e of EV){ const d=(e.m-m)*SPM; TL.push([t,t+d,'run',m,e.m]); t+=d; m=e.m; TL.push([t,t+PAUSE,'ev',e]); t+=PAUSE; }
+const T_RANK=t, D=t+8.5;
+function state(tt){ if(tt<INTRO) return {m:0,ev:null,k:0};
+ for(const s of TL){ if(tt<s[1]){ if(s[2]=='run') return {m:s[3]+(s[4]-s[3])*(tt-s[0])/(s[1]-s[0]),ev:null,k:0};
+   const u=tt-s[0]; return {m:s[2+0]&&s[3].m,ev:s[3],k:Math.min(1,u/0.45,(PAUSE-u)/0.45)}; } }
+ return {m:N-1,ev:null,k:0,rank:tt-T_RANK}; }
+const ease=x=>x<0?0:x>1?1:x*x*(3-2*x);
+function val(s,mm){ const i=Math.floor(mm), f=mm-i; if(i>=N-1) return s.v[N-1]; return s.v[i]+(s.v[i+1]-s.v[i])*f; }
+function ymaxAt(tt){ let a=0,n=0; for(let j=0;j<12;j++){ const st=state(Math.max(0,tt-j*0.08)); let mx=0; for(const s of SER){ for(let i=0;i<=Math.floor(st.m);i++) mx=Math.max(mx,s.v[i]); mx=Math.max(mx,val(s,st.m)); } a+=mx*1.08; n++; } return a/n; }
+const fr=n=>Math.round(n).toLocaleString('fr-FR').replace(/ | /g,' ');
+function tick(v){ return v>=1000? (v/1000).toLocaleString('fr-FR')+'k' : String(v); }
+function niceStep(r){ const raw=r/4, p=Math.pow(10,Math.floor(Math.log10(raw))), q=raw/p; return (q<1.5?1:q<3?2.5:q<7?5:10)*p; }
+const CX0=110, CX1=700, CY0=800, CY1=1470;
+function hl(text,x,y,font,fill,pad){ g.font=font; const w=g.measureText(text).width; g.fillStyle=fill; rr(x-pad,y-62,w+pad*2,84,12); g.fill(); return w; }
+function rr(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r); }
+function render(tt){
+ g.fillStyle=BG; g.fillRect(0,0,1080,1920);
+ const st=state(tt); const mm=st.m;
+ // title
+ g.textBaseline='alphabetic'; g.textAlign='left';
+ const F='900 78px "Inter Display"'; g.font=F;
+ const p1='Tu investis  ', p2='100 € par mois', l2='pendant 10 ans dans…';
+ const w1=g.measureText(p1).width, w2=g.measureText(p2).width, x0=(1080-w1-w2)/2;
+ g.fillStyle='#fff'; g.fillText(p1,x0,300); g.fillStyle=BLUE; rr(x0+w1-12,300-68,w2+24,90,14); g.fill(); g.fillStyle='#fff'; g.fillText(p2,x0+w1,300);
+ g.textAlign='center'; g.fillText(l2,540,396);
+ // total versé
+ const nv=st.rank!=null?N:Math.floor(mm)+1;
+ g.font='500 44px Inter'; g.fillStyle=GREY; const tv='Total versé ', tn=fr(nv*100)+' €';
+ const a1=g.measureText(tv).width; g.font='800 52px Inter'; const a2=g.measureText(tn).width;
+ g.textAlign='left'; g.font='500 44px Inter'; g.fillText(tv,540-(a1+a2)/2,500); g.font='800 52px Inter'; g.fillStyle='#fff'; g.fillText(tn,540-(a1+a2)/2+a1,500);
+ // event text
+ if(st.ev){ const e=st.ev, k=ease(st.k*1.4); g.globalAlpha=k; g.textAlign='center'; g.font='700 46px Inter'; g.fillStyle='#d6dbe6'; g.fillText(e.t,540,600);
+   const s=SER.find(x=>x.k==e.s); g.font='800 50px Inter'; const parts=[[e.s+'  ',s.c,'800 50px Inter'],[e.p+'  ',e.neg?RED:MINT,'900 50px Inter'],[e.w,GREY,'500 44px Inter']];
+   let W=0; parts.forEach(p=>{g.font=p[2];W+=g.measureText(p[0]).width}); let x=540-W/2; g.textAlign='left';
+   parts.forEach(p=>{g.font=p[2];g.fillStyle=p[1];g.fillText(p[0],x,672);x+=g.measureText(p[0]).width}); g.globalAlpha=1; }
+ const rk=st.rank; const chartA= rk==null?1:1-ease(rk/0.6);
+ if(chartA>0){ g.globalAlpha=chartA; drawChart(tt,st); g.globalAlpha=1; }
+ if(rk!=null) drawRank(rk);
+ // footer
+ g.textAlign='left'; g.fillStyle='#c9cfdb'; g.font='600 23px Inter'; g.fillText('100 € versés le dernier jour de chaque mois, dividendes réinvestis.',60,1585);
+ g.fillStyle=GREY; g.font='400 22px Inter';
+ g.fillText('Actions US converties en euros ; S&P 500 et CAC 40 via des ETF capitalisants.',60,1620);
+ g.fillText('Sources : Yahoo Finance (cours au 30 nov. 2026), taux officiels du Livret A.',60,1652);
+ g.fillText('Les performances passées ne préjugent pas des performances futures.',60,1684);
+ // logo + lines
+ const lw=246*1.1, lh=64*1.1, ly=1760; if(logo.complete) g.drawImage(logo,540-lw/2,ly,lw,lh);
+ g.strokeStyle='#ffffff38'; g.lineWidth=2; g.beginPath(); g.moveTo(60,ly+lh/2); g.lineTo(540-lw/2-30,ly+lh/2); g.moveTo(540+lw/2+30,ly+lh/2); g.lineTo(1020,ly+lh/2); g.stroke();
+}
+function drawChart(tt,st){
+ const mm=st.m, e=st.ev, k=e?ease(st.k):0;
+ // normal camera
+ let xa=0, xb=Math.max(mm,10), ya=0, yb=ymaxAt(tt);
+ if(e){ const s=SER.find(x=>x.k==e.s); let lo=1e12,hi=0; for(let i=e.a;i<=e.m;i++){lo=Math.min(lo,s.v[i]);hi=Math.max(hi,s.v[i]);}
+   const pad=(hi-lo)*0.25; const fa=Math.max(0,e.a-2), fb=e.m+0.5;
+   xa+= (fa-xa)*k; xb+=(fb-xb)*k; ya+=(Math.max(0,lo-pad)-ya)*k; yb+=(hi+pad-yb)*k; }
+ const X=i=>CX0+(i-xa)/(xb-xa)*(CX1-CX0), Y=v=>CY1-(v-ya)/(yb-ya)*(CY1-CY0);
+ // grid
+ const step=niceStep(yb-ya); g.font='500 26px Inter'; g.textAlign='right'; g.textBaseline='middle';
+ for(let v=Math.ceil(ya/step)*step; v<=yb; v+=step){ const y=Y(v); if(y<CY0-5) continue; g.strokeStyle='#ffffff14'; g.lineWidth=1.5; g.beginPath(); g.moveTo(CX0,y); g.lineTo(CX1,y); g.stroke(); g.fillStyle='#6b7385'; g.fillText(tick(Math.round(v)),CX0-14,y); }
+ g.textAlign='center'; g.textBaseline='alphabetic';
+ const yrStep=(xb-xa)>60?24:12; for(let i=1;i<N;i+=1){ if((i-1)%12) continue; const yr=2017+(i-1)/12; if((yr-2017)%(yrStep/12)) continue; const x=X(i); if(x<CX0-5||x>CX1+5) continue; g.fillStyle='#6b7385'; g.fillText(String(yr),x,CY1+48); }
+ g.save(); g.beginPath(); g.rect(CX0-4,CY0-60,CX1-CX0+16,CY1-CY0+64); g.clip();
+ const ends=[];
+ for(const s of [...SER].reverse()){ const foc=!e||s.k==e.s; const a= foc?1:1-0.8*k;
+   g.globalAlpha*=1; g.strokeStyle=s.c; g.lineWidth=s.dash?4:(e&&foc?8:6); g.lineJoin='round'; g.lineCap='round'; g.setLineDash(s.dash?[14,12]:[]);
+   const ga=g.globalAlpha; g.globalAlpha=ga*a; g.beginPath(); const i0=Math.max(0,Math.floor(xa)); for(let i=i0;i<=Math.floor(mm);i++){ const x=X(i),y=Y(s.v[i]); i==i0?g.moveTo(x,y):g.lineTo(x,y);} g.lineTo(X(mm),Y(val(s,mm))); g.stroke(); g.setLineDash([]);
+   g.fillStyle=s.c; g.beginPath(); g.arc(X(mm),Y(val(s,mm)),s.dash?7:11,0,7); g.fill(); g.globalAlpha=ga;
+   ends.push({s,y:Y(val(s,mm)),v:val(s,mm),a}); }
+ g.restore();
+ // labels with spacing
+ ends.sort((p,q)=>q.v-p.v); const GAP=92, top=CY0-10, bot=CY1-20;
+ ends.forEach((p,i)=>p.ly=Math.min(Math.max(p.y,top+i*GAP),bot-(ends.length-1-i)*GAP));
+ for(let i=1;i<ends.length;i++) if(ends[i].ly<ends[i-1].ly+GAP) ends[i].ly=ends[i-1].ly+GAP;
+ for(let i=ends.length-1;i>=0;i--){ const lim=bot-(ends.length-1-i)*GAP; if(ends[i].ly>lim) ends[i].ly=lim; if(i<ends.length-1&&ends[i].ly>ends[i+1].ly-GAP) ends[i].ly=ends[i+1].ly-GAP; }
+ const ex=X(mm);
+ for(const p of ends){ const ga=g.globalAlpha; g.globalAlpha=ga*p.a; const bx=780;
+   g.strokeStyle=p.s.c+'80'; g.lineWidth=2; g.beginPath(); g.moveTo(ex+12,Math.min(Math.max(p.y,CY0-50),CY1)); g.lineTo(bx-34,p.ly); g.stroke();
+   badge(p.s,bx,p.ly,30);
+   g.textAlign='left'; g.font='700 28px Inter'; g.fillStyle=p.s.c; g.fillText(p.s.k,bx+44,p.ly-8);
+   g.font='800 38px Inter'; g.fillStyle=p.s.dash?'#aab1c0':'#fff'; g.fillText(fr(p.v)+' €',bx+44,p.ly+32); g.globalAlpha=ga; }
+}
+function badge(s,x,y,r){ g.fillStyle='#0f1526'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); g.strokeStyle=s.c; g.lineWidth=4; g.stroke();
+ g.textAlign='center'; g.textBaseline='middle'; const emo=/\p{Extended_Pictographic}|\p{Regional_Indicator}/u.test(s.b);
+ g.font=emo?`${r*1.1}px "Noto Color Emoji"`:`900 ${s.b.length>1?r*0.8:r}px Inter`; g.fillStyle=s.c; g.fillText(s.b,x,y+2); g.textBaseline='alphabetic'; g.textAlign='left'; }
+function drawRank(rk){
+ const L=SER.filter(s=>!s.dash).map(s=>({s,v:s.v[N-1]})).sort((a,b)=>b.v-a.v);
+ const y0=760, H=124;
+ L.forEach((it,i)=>{ const appear=0.7+(L.length-1-i)*0.32; const a=ease((rk-appear)/0.35); if(a<=0) return;
+   const y=y0+i*H+(1-a)*30; g.globalAlpha=a;
+   g.textAlign='left'; g.font='800 46px Inter'; g.fillStyle=i==0?MINT:'#c9cfdb'; g.fillText(String(i+1),90,y+16);
+   badge(it.s,190,y,40);
+   g.font='700 30px Inter'; g.fillStyle=it.s.c; g.fillText(it.s.k,252,y-14);
+   g.font='800 48px Inter'; g.fillStyle='#fff'; g.fillText(fr(it.v)+' €',252,y+36);
+   const am=ease((rk-appear-0.25)/0.35); g.globalAlpha=a*am; g.textAlign='right'; g.font='900 50px Inter'; const x=it.v/(N*100);
+   g.fillStyle=x>=1.05?MINT:'#c9cfdb'; g.fillText('×'+x.toLocaleString('fr-FR',{minimumFractionDigits:1,maximumFractionDigits:1}),1000,y+18); g.globalAlpha=1; });
+ const a=ease((rk-0.7-L.length*0.32-0.3)/0.4); if(a>0){ g.globalAlpha=a; g.strokeStyle='#ffffff26'; g.lineWidth=2; g.beginPath(); g.moveTo(90,y0+L.length*H-40); g.lineTo(1000,y0+L.length*H-40); g.stroke();
+   g.textAlign='center'; g.font='600 40px Inter'; g.fillStyle=GREY; g.fillText('Total versé '+fr(N*100)+' €',540,y0+L.length*H+20); g.globalAlpha=1; }
+}
+window.D=D;
+</script></body></html>
