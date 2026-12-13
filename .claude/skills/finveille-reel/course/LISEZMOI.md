@@ -19,3 +19,9 @@ Rendu : `FPS=60 JPG=1 REEL_DIR=<dossier> python rendre.py` (~2 min 30), images r
 s'efface. Pour vérifier un passage, rendre une fenêtre continue, pas des images isolées.
 Contrôle avant rendu : aucun point actif hors du cadre (`x ≤ CX1`, `CY0 ≤ y ≤ CY1`) sur toute la timeline, et pas de
 saut de caméra (variation d'échelle < 15 % par image à 60 i/s). Le bord droit du graphique est calé sur le point actuel.
+
+## Variante « 1 000 € depuis janvier : X ou Y ? » (`depuis-janvier.html`)
+
+Format court (~35 s) repris des Reels les plus vus de pea.fr : 1 000 € placés le 1er jour de bourse de l'année, cours
+quotidiens, le mois en cours sous le titre, 4 pauses sur des mois réels, classement final en %. Ligne pointillée
+« Mise » à 1 000 €. Premier sujet : or / Bitcoin / MSCI World (13 déc. 2026).
