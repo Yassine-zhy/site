@@ -1,9 +1,523 @@
 {
-  "drive": {
-    "dossier": "FinVeille – clips mèmes",
-    "racine": "1wh1vrj1tMTNy38pwJeYFoQQwBre72DOm",
-    "bruts": "1EUmSxsGr3oglRc0rd6d7m-K4izLV7or0",
-    "clips": "1ZWgTGMiUrrBzMLsXhqMQbRX_sOL4OZ6C"
+ "drive": {
+  "dossier": "FinVeille – clips mèmes",
+  "racine": "1wh1vrj1tMTNy38pwJeYFoQQwBre72DOm",
+  "bruts": "1EUmSxsGr3oglRc0rd6d7m-K4izLV7or0",
+  "clips": "1ZWgTGMiUrrBzMLsXhqMQbRX_sOL4OZ6C"
+ },
+ "clips": [
+  {
+   "id": "loup-01-regard-sceptique",
+   "fichier": "loup-01-regard-sceptique.mp4",
+   "drive_id": "1ke8qGI4JD9y2-XMo9eLxYYFdof3KRfnU",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 0.04,
+   "duree": 1.23,
+   "format": "1920×1080",
+   "scene": "Jordan au déjeuner, regard en coin en mangeant",
+   "emotion": [
+    "doute",
+    "scepticisme"
+   ],
+   "chutes": [
+    "quand on te vend un placement « sans risque »",
+    "quand ton pote te parle de sa crypto"
+   ]
   },
-  "clips": []
+  {
+   "id": "loup-02-mentor-explique",
+   "fichier": "loup-02-mentor-explique.mp4",
+   "drive_id": "1tlbXUJC00pKgMA8kNrPN6dLAfMsr7U38",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 1.34,
+   "duree": 3.4,
+   "format": "1920×1080",
+   "scene": "le mentor (Mark Hanna) explique, sûr de lui",
+   "emotion": [
+    "assurance",
+    "condescendance"
+   ],
+   "chutes": [
+    "l'« expert » qui t'explique la Bourse",
+    "ton oncle au repas de Noël"
+   ]
+  },
+  {
+   "id": "loup-03-poitrine-duo",
+   "fichier": "loup-03-poitrine-duo.mp4",
+   "drive_id": "1FPtF-WNwIOLoyKFELq9UdlKzJsTbOzDW",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 4.8067,
+   "duree": 3.53,
+   "format": "1920×1080",
+   "scene": "les deux se tapent la poitrine au déjeuner (« hum hum »)",
+   "emotion": [
+    "rituel",
+    "complicité",
+    "délire"
+   ],
+   "chutes": [
+    "ce que ça fait d'investir dans…",
+    "la stratégie : acheter et tenir"
+   ]
+  },
+  {
+   "id": "loup-04-jus-tranquille",
+   "fichier": "loup-04-jus-tranquille.mp4",
+   "drive_id": "1BiSbPDFqpk9U8qQgG6wagOtHix4ZUvbR",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 8.406699999999999,
+   "duree": 1.07,
+   "format": "1920×1080",
+   "scene": "Jordan boit son jus puis jette le verre, détendu",
+   "emotion": [
+    "insouciance",
+    "victoire tranquille"
+   ],
+   "chutes": [
+    "quand ton ETF fait +1 % sans rien faire"
+   ]
+  },
+  {
+   "id": "loup-05-regard-fenetre",
+   "fichier": "loup-05-regard-fenetre.mp4",
+   "drive_id": "1CneC2u8ke9ypSWVHFCi_oMBXMTDWoQpv",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 9.54,
+   "duree": 0.4,
+   "format": "1920×1080",
+   "scene": "Jordan au bureau, regard vers la caméra (insert)",
+   "emotion": [
+    "calme"
+   ],
+   "chutes": [
+    "insert rapide"
+   ]
+  },
+  {
+   "id": "loup-06-mains-qui-frottent",
+   "fichier": "loup-06-mains-qui-frottent.mp4",
+   "drive_id": "1Ow-bpfmtlf8rD-vkoNQO50sic1S59Duy",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 10.006699999999999,
+   "duree": 0.47,
+   "format": "1920×1080",
+   "scene": "Jordan se frotte les mains derrière son bureau",
+   "emotion": [
+    "avidité",
+    "impatience"
+   ],
+   "chutes": [
+    "la veille des résultats",
+    "quand le marché ouvre"
+   ]
+  },
+  {
+   "id": "loup-07-open-space-euphorie",
+   "fichier": "loup-07-open-space-euphorie.mp4",
+   "drive_id": "1Cu1NJn90KTgor9NK2ex_wyr01KaBeRwT",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 10.54,
+   "duree": 0.4,
+   "format": "1920×1080",
+   "scene": "open space en délire, bras levés (insert)",
+   "emotion": [
+    "euphorie"
+   ],
+   "chutes": [
+    "quand le CAC fait +2 %"
+   ]
+  },
+  {
+   "id": "loup-08-voiture-complices",
+   "fichier": "loup-08-voiture-complices.mp4",
+   "drive_id": "11YblIHhhy5jimXk11o8j8lJAWLzfz5RG",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 11.006699999999999,
+   "duree": 0.47,
+   "format": "1920×1080",
+   "scene": "dans la voiture avec Donnie, complices",
+   "emotion": [
+    "complot"
+   ],
+   "chutes": [
+    "les initiés",
+    "quand t'as une « info »"
+   ]
+  },
+  {
+   "id": "loup-09-lunettes-de-soleil",
+   "fichier": "loup-09-lunettes-de-soleil.mp4",
+   "drive_id": "1urw-wEWt8G9vC2kvBmA5-odd9ySnGx55",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 11.54,
+   "duree": 0.43,
+   "format": "1920×1080",
+   "scene": "lunettes de soleil, visage impassible",
+   "emotion": [
+    "cool",
+    "indifférence"
+   ],
+   "chutes": [
+    "quand le marché baisse mais t'es investi pour 20 ans"
+   ]
+  },
+  {
+   "id": "loup-10-mains-jointes",
+   "fichier": "loup-10-mains-jointes.mp4",
+   "drive_id": "1aQdKpyO9W46qqiQzmnFHxYP6PA2fhs6p",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 12.34,
+   "duree": 0.73,
+   "format": "1920×1080",
+   "scene": "mains jointes, prière devant l'équipe",
+   "emotion": [
+    "supplication",
+    "espoir"
+   ],
+   "chutes": [
+    "prier pour que ça remonte",
+    "avant l'annonce de la Fed"
+   ]
+  },
+  {
+   "id": "loup-11-discours-bras-ouverts",
+   "fichier": "loup-11-discours-bras-ouverts.mp4",
+   "drive_id": "13-EKsOmMuRPHkQHIAAElIb9xUFf9bimr",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 13.139999999999999,
+   "duree": 0.4,
+   "format": "1920×1080",
+   "scene": "discours bras ouverts au micro",
+   "emotion": [
+    "triomphe",
+    "showman"
+   ],
+   "chutes": [
+    "quand t'annonces ton premier dividende"
+   ]
+  },
+  {
+   "id": "loup-12-piscine-boit",
+   "fichier": "loup-12-piscine-boit.mp4",
+   "drive_id": "170aVgXr0GIHNyK_etJX90ZFxDClAtf65",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 13.6067,
+   "duree": 0.47,
+   "format": "1920×1080",
+   "scene": "boit à la bouteille devant la piscine pleine",
+   "emotion": [
+    "excès",
+    "fête"
+   ],
+   "chutes": [
+    "quand le portefeuille est au plus haut"
+   ]
+  },
+  {
+   "id": "loup-13-telephone-allonge",
+   "fichier": "loup-13-telephone-allonge.mp4",
+   "drive_id": "1Iy5yE0R14__7alLnmRlO__UbtAc516mX",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 14.139999999999999,
+   "duree": 0.47,
+   "format": "1920×1080",
+   "scene": "allongé, au téléphone, pieds sur le bureau",
+   "emotion": [
+    "arrogance",
+    "décontraction"
+   ],
+   "chutes": [
+    "moi qui appelle mon courtier"
+   ]
+  },
+  {
+   "id": "loup-14-sourire-open-space",
+   "fichier": "loup-14-sourire-open-space.mp4",
+   "drive_id": "1hcmN9MN0eqEQFq7FuMxI-ujprH_MVMA1",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 14.6733,
+   "duree": 0.5,
+   "format": "1920×1080",
+   "scene": "sourire au téléphone dans l'open space",
+   "emotion": [
+    "satisfaction"
+   ],
+   "chutes": [
+    "quand t'as vendu au bon moment"
+   ]
+  },
+  {
+   "id": "loup-15-fete-danse",
+   "fichier": "loup-15-fete-danse.mp4",
+   "drive_id": "1CvyRy1_5Hd2aO0dVzpPwEki7LCbn9xim",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 15.239999999999998,
+   "duree": 0.83,
+   "format": "1920×1080",
+   "scene": "danse en smoking au milieu de la fête",
+   "emotion": [
+    "euphorie",
+    "célébration"
+   ],
+   "chutes": [
+    "quand ton action fait +10 %",
+    "record historique"
+   ]
+  },
+  {
+   "id": "loup-17-grimace-courte",
+   "fichier": "loup-17-grimace-courte.mp4",
+   "drive_id": "1jTFq5KnararGSmxWU7tT2KKeRWiYpzzM",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 16.706699999999998,
+   "duree": 0.47,
+   "format": "1920×1080",
+   "scene": "grimace de rage, mains sur les épaules (court)",
+   "emotion": [
+    "rage",
+    "motivation"
+   ],
+   "chutes": [
+    "version courte de la grimace cave"
+   ]
+  },
+  {
+   "id": "loup-18-yacht-drapeau",
+   "fichier": "loup-18-yacht-drapeau.mp4",
+   "drive_id": "14ausxqc7-fp8_uentOfN8A_TCKsAQ4FE",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 17.24,
+   "duree": 0.47,
+   "format": "1920×1080",
+   "scene": "Jordan sur le yacht, drapeau américain, verre à la main",
+   "emotion": [
+    "richesse",
+    "fierté"
+   ],
+   "chutes": [
+    "la vie après 30 ans d'intérêts composés"
+   ]
+  },
+  {
+   "id": "loup-19-billets-jetes",
+   "fichier": "loup-19-billets-jetes.mp4",
+   "drive_id": "1RQCPeAlG3SkBobN6vAmPB6F_bDGhqnoZ",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 17.7733,
+   "duree": 0.93,
+   "format": "1920×1080",
+   "scene": "jette des billets par-dessus le bastingage",
+   "emotion": [
+    "gaspillage",
+    "provocation"
+   ],
+   "chutes": [
+    "quand tu paies 2 % de frais",
+    "acheter au plus haut"
+   ]
+  },
+  {
+   "id": "loup-20-tete-dans-les-mains",
+   "fichier": "loup-20-tete-dans-les-mains.mp4",
+   "drive_id": "11HLOoY0yZ6c2_rSbxEJmeBb1dOczVNEY",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 18.7733,
+   "duree": 0.5,
+   "format": "1920×1080",
+   "scene": "tête dans les mains au téléphone, la catastrophe",
+   "emotion": [
+    "désespoir",
+    "stress"
+   ],
+   "chutes": [
+    "quand tu regardes ton portefeuille",
+    "−70 % depuis janvier"
+   ]
+  },
+  {
+   "id": "loup-21-photo-identite-judiciaire",
+   "fichier": "loup-21-photo-identite-judiciaire.mp4",
+   "drive_id": "1DieZw8BbFBdQeO8l1cSfINBcPK3d3lH_",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 19.34,
+   "duree": 0.43,
+   "format": "1920×1080",
+   "scene": "photo d'identité judiciaire (toise, panneau FBI)",
+   "emotion": [
+    "coupable",
+    "fin de partie"
+   ],
+   "chutes": [
+    "quand le régulateur passe",
+    "les arnaques crypto"
+   ]
+  },
+  {
+   "id": "loup-22-sourire-en-coin",
+   "fichier": "loup-22-sourire-en-coin.mp4",
+   "drive_id": "1GhPfxUx45FmplnquXj7lseDANngqipko",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-montage-carre.mp4",
+   "debut_brut": 19.84,
+   "duree": 0.5,
+   "format": "1920×1080",
+   "scene": "sourire en coin, sûr de lui",
+   "emotion": [
+    "malice",
+    "assurance"
+   ],
+   "chutes": [
+    "quand t'as acheté au plus bas"
+   ]
+  },
+  {
+   "id": "loup-23-entree-applaudie",
+   "fichier": "loup-23-entree-applaudie.mp4",
+   "drive_id": null,
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-entree-bureau.mp4",
+   "debut_brut": 0.04,
+   "duree": 8.23,
+   "format": "1920×1080",
+   "scene": "entrée triomphale dans l'open space sous les applaudissements (long)",
+   "emotion": [
+    "gloire",
+    "célébrité"
+   ],
+   "chutes": [
+    "quand t'arrives au bureau après +20 %"
+   ],
+   "note": "trop lourd pour l'envoi sur Drive (8,5 Mo) : à recréer depuis le brut avec ffmpeg (crop=576:324:0:350, scale=1920:1080)"
+  },
+  {
+   "id": "loup-24-sourire-camera",
+   "fichier": "loup-24-sourire-camera.mp4",
+   "drive_id": "1SakNX1nYJDW2P7AL0LKvlFOGAbQmSFsS",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-entree-bureau.mp4",
+   "debut_brut": 8.34,
+   "duree": 1.17,
+   "format": "1920×1080",
+   "scene": "grand sourire, regard caméra au milieu du bureau",
+   "emotion": [
+    "fierté",
+    "complicité avec le spectateur"
+   ],
+   "chutes": [
+    "quand t'as vendu juste avant la chute"
+   ]
+  },
+  {
+   "id": "loup-25-poing-foule",
+   "fichier": "loup-25-poing-foule.mp4",
+   "drive_id": "1v-28Z0KsPaa-vqFo1OX27_P3FFMiXnr8",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-cave-face.mp4",
+   "debut_brut": 0.04,
+   "duree": 1.73,
+   "format": "1080×1096",
+   "scene": "poing levé qui frappe, foule hurlante",
+   "emotion": [
+    "rage de vaincre",
+    "hype"
+   ],
+   "chutes": [
+    "quand le marché ouvre",
+    "acheter la baisse"
+   ]
+  },
+  {
+   "id": "loup-26-foule-qui-crie",
+   "fichier": "loup-26-foule-qui-crie.mp4",
+   "drive_id": "1gR7Ugn8q7NKqu4Pssz6OhSnw2bkiZ5Xl",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-cave-face.mp4",
+   "debut_brut": 1.84,
+   "duree": 0.67,
+   "format": "1080×1096",
+   "scene": "traders qui hurlent (pas Jordan)",
+   "emotion": [
+    "hystérie collective"
+   ],
+   "chutes": [
+    "la foule qui achète au plus haut"
+   ]
+  },
+  {
+   "id": "loup-27-cri-micro",
+   "fichier": "loup-27-cri-micro.mp4",
+   "drive_id": "1i1dCeYQTLCiRCq-v5JtOilCVcqprvDDH",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-cave-face.mp4",
+   "debut_brut": 2.64,
+   "duree": 0.47,
+   "format": "1080×1096",
+   "scene": "cri dans le micro, gros plan",
+   "emotion": [
+    "cri",
+    "hype"
+   ],
+   "chutes": [
+    "« ACHETEZ ! »"
+   ]
+  },
+  {
+   "id": "loup-28-grimace-cave",
+   "fichier": "loup-28-grimace-cave.mp4",
+   "drive_id": "1FL2BHrxOa-yyYDT5y8E2C5aGMzv9x2w-",
+   "source": "Le Loup de Wall Street (2013), fourni par l'auteur",
+   "brut": "loup-cave-face.mp4",
+   "debut_brut": 3.24,
+   "duree": 3.1,
+   "format": "1080×1096",
+   "scene": "la grimace « cave », mâchoire serrée, regard fou (celle de ta référence)",
+   "emotion": [
+    "rage",
+    "détermination",
+    "folie"
+   ],
+   "chutes": [
+    "ce que ça fait de faire un don à une asso nommée…",
+    "moi après −5 % en une séance"
+   ]
+  }
+ ],
+ "bruts": [
+  {
+   "fichier": "loup-montage-carre.mp4",
+   "drive_id": "122x3oO_3JEefGctDnI0je8qFlQHbG5wl",
+   "note": "720×720 écrasé : remettre en 16:9 (scale=1920:1080)"
+  },
+  {
+   "fichier": "loup-entree-bureau.mp4",
+   "drive_id": "1GNVE5qni1OATXGSltKOqKMjFNtSfafg9",
+   "note": "bandes noires : crop=576:324:0:350"
+  },
+  {
+   "fichier": "loup-cave-face.mp4",
+   "drive_id": "1IVvF_diDtPp1wl7CznfLvk-FNyVhSF4D",
+   "note": "texte incrusté en haut et en bas : crop=576:584:0:219"
+  }
+ ]
 }
