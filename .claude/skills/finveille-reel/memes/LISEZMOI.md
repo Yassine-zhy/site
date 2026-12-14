@@ -17,3 +17,7 @@ Fiche d'un clip dans `catalogue.json` :
 
 Mème type (modèle : une phrase ironique fixe, coupes franches, 6 à 10 s, sans musique ni bruitage) : plan d'accroche sur
 photo libre → clip de réaction → carte chiffrée (vraies données du jour) → une seule question en fin.
+
+## Modèle réalisé : `stellantis/` (14/12/2026)
+Clips 03 → 28 (légende ironique fixe) → carte chiffrée animée → 20 (ralenti ×2) → 19 → sondage 🟢/🔴. 12 s, muet.
+`data.json` (yfinance STLAM.MI depuis le 2 janvier) → `python build.py` (calques + cartes) → `C=… bash monter.sh`.
