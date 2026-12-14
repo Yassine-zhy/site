@@ -1,0 +1,137 @@
+<html><head><meta charset=utf-8><style>
+body{margin:0;background:#070b16}#f{width:1080px;height:1920px;display:block}
+</style></head><body><canvas id=f width=1080 height=1920></canvas><script>
+// « Le ticket de caisse de la Bourse » : un ticket qui s'imprime (une ligne par marché), le total (CAC 40) avec un
+// tampon, puis la mosaïque des 40 valeurs du CAC 40 et un sondage pour demain. Données : DATA (yfinance).
+const DATA=__DATA__;
+const cv=document.getElementById('f'), g=cv.getContext('2d');
+const logo=new Image(); logo.src='logo-dark.svg';
+const BG='#070b16', BLUE='#3b6cff', MINT='#6ee7a8', NB=' ', INK='#0a0f1e', UP='#0b8a4f', DN='#d23b3b';
+const MONO='"JetBrains Mono", monospace';
+const cl=x=>Math.max(0,Math.min(1,x)), eo=x=>1-Math.pow(1-cl(x),3), eio=x=>{x=cl(x); return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+const eb=x=>{x=cl(x);const c1=1.7,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const pct=v=>(v>=0?'+':'−')+Math.abs(v).toFixed(2).replace('.',',')+NB+'%';
+function rr(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r); }
+function ctext(s,x,y,font,col){ g.font=font; g.fillStyle=col; g.textAlign='center'; g.fillText(s,x,y); g.textAlign='left'; }
+function fit(s,w,size,max,fam){ g.font=`${w} ${size}px ${fam}`; const m=g.measureText(s).width; return m>max?`${w} ${Math.floor(size*max/m)}px ${fam}`:`${w} ${size}px ${fam}`; }
+// ——— minutage (exposé à sfx : EV) ———
+const L=DATA.lines, T_PRINT0=1.0, DL=0.5, T_TOTAL=T_PRINT0+0.9+L.length*DL+0.25, T_STAMP=T_TOTAL+0.9;
+const T_MOS=T_STAMP+1.6, NT=DATA.tiles.length, DT=0.05, T_ZB=T_MOS+0.9+NT*DT+0.3, T_ZW=T_ZB+1.9, T_POLL=T_ZW+2.0, D=T_POLL+5.2;
+const EV=[]; EV.push({s:'print',t:T_PRINT0,g:0.9}); EV.push({s:'print',t:T_PRINT0+0.45,g:0.9});
+L.forEach((_,i)=>EV.push({s:'print',t:T_PRINT0+0.9+i*DL})); EV.push({s:'print',t:T_TOTAL-0.35,g:0.9});
+EV.push({s:'kaching',t:T_TOTAL,g:0.9}); EV.push({s:'thud',t:T_STAMP}); EV.push({s:'whoosh',t:T_MOS-0.1,g:0.8});
+// ordre d'apparition des tuiles : pseudo-aléatoire stable
+const ORD=[...Array(NT).keys()]; { let s=5; const r=()=>(s=(s*16807)%2147483647)/2147483647; for(let i=NT-1;i>0;i--){ const j=Math.floor(r()*(i+1)); [ORD[i],ORD[j]]=[ORD[j],ORD[i]]; } }
+const REV=new Array(NT); ORD.forEach((ti,k)=>REV[ti]=k);
+ORD.forEach((_,k)=>EV.push({s:'tic',t:T_MOS+0.9+k*DT,g:0.7}));
+EV.push({s:'whoosh',t:T_ZB-0.15,g:0.7}); EV.push({s:'whoosh',t:T_ZW-0.15,g:0.7}); EV.push({s:'whoosh',t:T_POLL-0.15,g:0.8});
+EV.push({s:'pop',t:T_POLL+0.9}); EV.push({s:'pop',t:T_POLL+1.1});
+// ——— décor ———
+function bg(t){ g.fillStyle=BG; g.fillRect(0,0,1080,1920);
+ const gr=g.createRadialGradient(540,700,50,540,700,1100); gr.addColorStop(0,'#16245a'); gr.addColorStop(1,'#070b1600'); g.fillStyle=gr; g.fillRect(0,0,1080,1920);
+ g.strokeStyle='#ffffff08'; g.lineWidth=1; for(let x=0;x<=1080;x+=60){ g.beginPath(); g.moveTo(x,0); g.lineTo(x,1920); g.stroke(); } for(let y=0;y<=1920;y+=60){ g.beginPath(); g.moveTo(0,y); g.lineTo(1080,y); g.stroke(); } }
+// ——— le ticket ———
+const PX=170, PW=740, SLOT=1330, LH=64;
+// contenu du ticket, du bas (imprimé en premier) vers le haut
+const ROWS=[]; // {kind, txt..., p: position depuis le bord d'attaque, ti: instant d'impression}
+{ let p=40;
+  const add=(o,h,ti)=>{ p+=h; ROWS.push({...o,p,ti}); };
+  add({k:'c',s:'***  FINVEILLE  ***',f:`800 34px ${MONO}`},50,T_PRINT0+0.1);
+  add({k:'c',s:'TICKET DE LA BOURSE',f:`700 30px ${MONO}`},46,T_PRINT0+0.3);
+  add({k:'c',s:DATA.stampLine,f:`500 24px ${MONO}`},40,T_PRINT0+0.5);
+  add({k:'dash'},34,T_PRINT0+0.6);
+  L.forEach((l,i)=>add({k:'l',l},LH,T_PRINT0+0.9+i*DL));
+  add({k:'dash'},40,T_TOTAL-0.3);
+  add({k:'total'},96,T_TOTAL-0.15);
+  add({k:'c',s:DATA.note,f:`500 21px ${MONO}`},44,T_TOTAL);
+}
+const PEND=ROWS[ROWS.length-1].p+60;
+function paperLen(t){ // longueur sortie de l'imprimante
+ let len=0; for(const r of ROWS){ const e=eo((t-r.ti)/0.3); if(t>=r.ti) len=Math.max(len,(r.p-(ROWS[ROWS.indexOf(r)-1]?.p||0))*e+(ROWS[ROWS.indexOf(r)-1]?.p||0)); }
+ if(t>=T_TOTAL) len=ROWS[ROWS.length-2].p+(PEND-ROWS[ROWS.length-2].p)*eo((t-T_TOTAL)/0.5);
+ return len+30; }
+function printer(t,dy){ g.save(); g.translate(0,dy);
+ g.shadowColor='#000a'; g.shadowBlur=40; g.fillStyle='#1b2236'; rr(110,1310,860,190,40); g.fill(); g.shadowColor='transparent';
+ g.fillStyle='#232c45'; rr(110,1400,860,100,40); g.fill(); g.fillStyle='#0b0f1c'; rr(150,1320,780,20,10); g.fill();
+ const led=Math.sin(t*14)>0&&t<T_TOTAL+0.6; g.fillStyle=led?MINT:'#2f3a55'; g.beginPath(); g.arc(900,1440,12,0,7); g.fill();
+ if(logo.complete) g.drawImage(logo,150,1418,190,49);
+ g.font=`700 22px ${MONO}`; g.fillStyle='#8a93a6'; g.textAlign='right'; g.fillText('CAISSE N°1',860,1448); g.textAlign='left'; g.restore(); }
+function ticket(t,dy){ const len=paperLen(t); if(len<=30) return;
+ g.save(); g.translate(0,dy);
+ g.save(); g.beginPath(); g.rect(PX-30,0,PW+60,SLOT+10); g.clip();
+ // papier qui monte, bord déchiré en haut
+ const yt=SLOT-len; g.shadowColor='#0009'; g.shadowBlur=30; g.shadowOffsetY=12; g.fillStyle='#f7f5ef';
+ g.beginPath(); g.moveTo(PX,SLOT+10); g.lineTo(PX+PW,SLOT+10); g.lineTo(PX+PW,yt); for(let x=PX+PW;x>PX;x-=20){ g.lineTo(x-10,yt-12); g.lineTo(x-20,yt); } g.closePath(); g.fill(); g.shadowColor='transparent';
+ const gs=g.createLinearGradient(0,SLOT-40,0,SLOT+10); gs.addColorStop(0,'#0000'); gs.addColorStop(1,'#0006'); g.fillStyle=gs; g.fillRect(PX,SLOT-40,PW,50);
+ const prevP=i=>i>0?ROWS[i-1].p:40; for(const [ri,r] of ROWS.entries()){ if(t<r.ti) continue; const y=yt+prevP(ri)+(r.k==='total'?70:(r.k==='dash'?30:40)); if(y>SLOT+40) continue;
+   if(r.k==='c'){ g.font=r.f; g.fillStyle=INK; g.textAlign='center'; g.fillText(r.s,540,y); g.textAlign='left'; }
+   else if(r.k==='dash'){ g.strokeStyle='#0a0f1e88'; g.setLineDash([10,8]); g.lineWidth=2; g.beginPath(); g.moveTo(PX+30,y-14); g.lineTo(PX+PW-30,y-14); g.stroke(); g.setLineDash([]); }
+   else if(r.k==='l'){ const l=r.l, a=cl((t-r.ti)/0.15); g.globalAlpha=a; g.font=`700 32px ${MONO}`; g.fillStyle=INK; g.fillText(l.n+(l.live?'*':''),PX+34,y);
+     const v=pct(l.c); g.font=`800 32px ${MONO}`; const vw=g.measureText(v).width; g.fillStyle=l.c>=0?UP:DN; g.textAlign='right'; g.fillText(v,PX+PW-34,y); g.textAlign='left';
+     g.font=`700 32px ${MONO}`; const nw=g.measureText(l.n+(l.live?'*':'')).width; g.fillStyle='#0a0f1e55'; let dots=''; const dw=g.measureText('.').width; const nd=Math.floor((PW-68-nw-vw-24)/dw); g.fillText('.'.repeat(Math.max(0,nd)),PX+34+nw+12,y); g.globalAlpha=1; }
+   else if(r.k==='total'){ g.font=`800 30px ${MONO}`; g.fillStyle=INK; g.fillText('TOTAL DU JOUR'+(DATA.totalLive?'*':''),PX+34,y-36); g.font=`700 24px ${MONO}`; g.fillStyle='#555'; g.fillText('CAC 40 · '+DATA.cacLast,PX+34,y);
+     g.font=`900 56px ${MONO}`; g.fillStyle=DATA.total>=0?UP:DN; g.textAlign='right'; g.fillText(pct(DATA.total),PX+PW-34,y-8); g.textAlign='left'; }
+ }
+ g.restore();
+ // tampon
+ const sk=cl((t-T_STAMP)/0.18); if(sk>0){ const ti=ROWS.findIndex(r=>r.k==='total'); const yT=yt+ROWS[ti-1].p+40; g.save(); g.translate(560,yT-175); g.rotate(-0.22); const s=1+2.2*(1-eo(sk)); g.scale(s,s); g.globalAlpha=cl(sk*2)*0.92;
+  const col=DATA.total>=0?UP:DN; g.strokeStyle=col; g.lineWidth=9; g.font=`900 74px "Inter Display"`; const w=g.measureText(DATA.stamp).width+70; rr(-w/2,-62,w,124,16); g.stroke(); rr(-w/2+12,-50,w-24,100,10); g.lineWidth=3; g.stroke();
+  g.fillStyle=col; g.textAlign='center'; g.fillText(DATA.stamp,0,27); g.restore(); }
+ g.restore(); }
+// ——— la mosaïque ———
+const COLS=5, TW=184, TH=118, GAP=8, GX=(1080-COLS*TW-(COLS-1)*GAP)/2, GY=440;
+function tileCol(c){ const k=cl(Math.abs(c)/3); const base=[34,42,62]; const tgt=c>=0?[18,170,96]:[214,52,52]; return `rgb(${base.map((b,i)=>Math.round(b+(tgt[i]-b)*(0.25+0.75*k))).join(',')})`; }
+function tilePos(i){ return [GX+(i%COLS)*(TW+GAP), GY+Math.floor(i/COLS)*(TH+GAP)]; }
+function mosaic(t){ const lt=t-T_MOS; const ain=eo(lt/0.5);
+ // caméra : zoom sur la meilleure puis la pire
+ const cam=(i)=>{ const [x,y]=tilePos(i); return [x+TW/2,y+TH/2]; };
+ let cx=540, cy=GY+4*(TH+GAP), z=1;
+ const zb=eio((t-T_ZB)/0.55)*(1-eio((t-(T_ZW-0.2))/0.5)), zw=eio((t-T_ZW)/0.55)*(1-eio((t-(T_POLL-0.6))/0.5));
+ const [bx,by]=cam(DATA.best), [wx,wy]=cam(DATA.worst);
+ const GC=GY+4*(TH+GAP)-GAP/2; cx=540+(bx-540)*zb+(wx-540)*zw; cy=GC+(by-GC)*zb+(wy-GC)*zw; z=1+0.75*Math.max(zb,zw);
+ g.save(); g.beginPath(); g.rect(0,400,1080,1170); g.clip(); g.globalAlpha=ain; g.translate(540,GC); g.scale(z,z); g.translate(-cx,-cy);
+ DATA.tiles.forEach((tl,i)=>{ const k=eb((t-(T_MOS+0.9+REV[i]*DT))/0.25); if(k<=0) return; const [x,y]=tilePos(i);
+  g.save(); g.translate(x+TW/2,y+TH/2); g.scale(k,k); g.fillStyle=tileCol(tl.c); rr(-TW/2,-TH/2,TW,TH,14); g.fill();
+  const hl=(i===DATA.best&&zb>0.5)||(i===DATA.worst&&zw>0.5); if(hl){ g.strokeStyle='#fff'; g.lineWidth=5; rr(-TW/2,-TH/2,TW,TH,14); g.stroke(); }
+  g.textAlign='center'; g.fillStyle='#fff'; g.font=fit(tl.n,800,26,TW-20,'Inter'); g.fillText(tl.n,0,-6); g.font=`800 30px "Inter Display"`; g.fillText(pct(tl.c),0,34); g.restore(); });
+ g.restore();
+ // titre et étiquettes
+ g.save(); g.globalAlpha=ain*(1-Math.max(zb,zw)*0.0); ctext('Les 40 valeurs du CAC'+NB+'40',540,300,'900 64px "Inter Display"','#fff');
+ ctext('Variation du jour, '+DATA.when,540,360,'600 30px Inter','#c9cfdb'); g.restore();
+ const lab=(k,emo,txt,tl,col)=>{ if(k<=0) return; g.save(); g.globalAlpha=k; g.translate(540,1440); g.scale(0.9+0.1*k,0.9+0.1*k);
+  g.fillStyle='#070b16e8'; rr(-440,-90,880,180,30); g.fill(); g.strokeStyle=col; g.lineWidth=4; rr(-440,-90,880,180,30); g.stroke();
+  g.textAlign='center'; g.font='800 32px Inter'; g.fillStyle='#c9cfdb'; g.fillText(emo+'  '+txt,0,-30); g.font=fit(tl.n+'  '+pct(tl.c),900,64,820,'"Inter Display"'); g.fillStyle=col; g.fillText(tl.n+'  '+pct(tl.c),0,48); g.restore(); };
+ lab(cl((t-T_ZB-0.35)/0.3)*(1-cl((t-T_ZW+0.25)/0.2)),'🚀','La meilleure du jour',DATA.tiles[DATA.best],MINT);
+ lab(cl((t-T_ZW-0.35)/0.3)*(1-cl((t-T_POLL+0.25)/0.2)),'🧯','La pire du jour',DATA.tiles[DATA.worst],'#ff7a7a');
+}
+// ——— le sondage ———
+function poll(t){ const lt=t-T_POLL;
+ const a=eo(lt/0.4); g.save(); g.globalAlpha=a; g.translate(0,(1-a)*40);
+ ctext('Demain, le CAC'+NB+'40',540,470,'900 84px "Inter Display"','#fff'); ctext('finit…',540,570,'900 84px "Inter Display"',MINT); g.restore();
+ [[-1,'↑','VERT','#12aa60'],[1,'↓','ROUGE','#d23b3b']].forEach(([sg,e,w,col],i)=>{ const k=eb((lt-0.9-i*0.2)/0.4); if(k<=0) return;
+  const pu=1+0.05*Math.sin((lt-1.4)*6+i*Math.PI); g.save(); g.translate(540+sg*250,900); g.scale(k*pu,k*pu);
+  g.shadowColor=col; g.shadowBlur=60; const gr=g.createRadialGradient(-50,-60,20,0,0,180); gr.addColorStop(0,'#ffffff66'); gr.addColorStop(0.25,col); gr.addColorStop(1,col);
+  g.fillStyle=gr; g.beginPath(); g.arc(0,0,175,0,7); g.fill(); g.shadowBlur=0;
+  g.textAlign='center'; g.fillStyle='#fff'; g.font='900 120px "Inter Display"'; g.fillText(e,0,30); g.font='900 46px "Inter Display"'; g.fillText(w,0,110); g.restore(); });
+ ctext('ou',540,915,'800 44px Inter','#8a93a6');
+ const b=eo((lt-1.6)/0.4); g.globalAlpha=b;
+ ctext('Réponds 🟢 ou 🔴 en commentaire 👇',540,1250,'800 46px Inter','#fff');
+ ctext('Verdict demain soir en story',540,1320,'600 36px Inter',MINT); g.globalAlpha=1;
+}
+function render(t){
+ g.globalAlpha=1; g.textBaseline='alphabetic'; g.textAlign='left'; bg(t);
+ // titre d'ouverture
+ const ta=eo(t/0.4)*(1-cl((t-(T_PRINT0+0.6))/0.4));
+ if(ta>0){ g.save(); g.globalAlpha=ta; ctext('Le ticket de caisse',540,330,'900 80px "Inter Display"','#fff'); ctext('de la Bourse',540,430,'900 80px "Inter Display"',MINT);
+  ctext(DATA.day,540,510,'700 40px Inter','#c9cfdb'); g.restore(); }
+ const out=eio((t-(T_MOS-0.5))/0.6), dy=-1400*out;
+ if(t<T_MOS+0.3){ ticket(t,dy); printer(t,dy); }
+ if(t>=T_MOS-0.1&&t<T_POLL) mosaic(t);
+ if(t>=T_POLL-0.05) poll(t);
+ // éclair aux coupes
+ for(const c of [T_MOS-0.05,T_POLL-0.05]){ const e=(t-c)/0.14; if(e>=0&&e<=1){ g.fillStyle=`rgba(255,255,255,${0.3*(1-e)})`; g.fillRect(0,0,1080,1920); } }
+ // pied
+ ctext(DATA.src,540,1600,'400 21px Inter','#8a93a6');
+ const lw=246, lh=64, ly=1640; g.fillStyle='#ffffff55'; g.fillRect(64,ly+lh/2,540-lw/2-30-64,2); g.fillRect(540+lw/2+30,ly+lh/2,1016-(540+lw/2+30),2); if(logo.complete) g.drawImage(logo,540-lw/2,ly,lw,lh);
+}
+</script></body></html>
