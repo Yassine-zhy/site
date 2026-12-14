@@ -13,3 +13,10 @@ jour de sortie d'un produit culte, avec photo libre créditée, tampon de date, 
 Pour changer de produits : modifier `items` dans `fetch.py` et `META` dans `sortie.html` (titre avec son article,
 `n2` pour le classement, `pre` = « Sortie le / Lancé le / Présentée le »). L'ordre suit la valeur finale.
 Rien dans les 220 px du bas : la zone de l'interface Instagram.
+
+## Version 2 (interaction)
+- Plus de volets : coupe franche + éclair, barre 1/5 en haut.
+- Le dernier produit commence par « Devine ! » (QUIZ s) avec 3 réponses ; la vraie valeur n'est pas en dernier.
+- Fin : classement puis « Écris LISTE en commentaire 👇 ».
+- La récompense : `python fetch_liste.py` (16 dates cultes, écrit `liste.json`) puis `python build.py`
+  → `liste-1.png` et `liste-2.png` (1080×1350) à envoyer en message à chaque personne qui commente.
