@@ -65,7 +65,9 @@ avec `down-skilling`) :
 - Reels : **plus de voix off IA** (l'auteur l'a jugée mauvaise). Format validé : la « course de courbes »
   (`.claude/skills/finveille-reel/course/`), vraies données, sans voix ni musique, puis brouillon Buffer en mode
   rappel : l'auteur choisit le son dans l'appli.
-- **Interaction sur chaque vidéo** (demande de l'auteur) : finir par un seul appel « Écris MOT en commentaire 👇 », avec
-  une vraie récompense prête à envoyer en message (ex. la liste complète en images 1080×1350, vraies données), et un
-  moment « Devine ! » avec 3 réponses avant la grande révélation. Pas de volets de transition (jugés moches et lents) :
-  coupes franches avec un léger éclair, et une barre de progression 1/5 en haut.
+- **Interaction sur chaque vidéo** (demande de l'auteur) : une seule question en fin de vidéo, au choix un sondage
+  (« Demain, le CAC 40 finit 🟢 ou 🔴 ? », verdict en story) ou « Écris MOT en commentaire 👇 » avec une vraie
+  récompense prête à envoyer en message (vraies données). Le « Devine ! » n'est plus imposé : changer de format d'une
+  vidéo à l'autre. Pas de volets de transition (jugés moches et lents) : coupes franches avec un léger éclair.
+- **Bruitages autorisés, jamais de musique** dans la vidéo : synthétisés soi-même (numpy), pics sous −1 dBFS
+  (modèle : `.claude/skills/finveille-reel/ticket/`).
