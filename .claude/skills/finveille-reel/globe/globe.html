@@ -1,0 +1,167 @@
+<html><head><meta charset=utf-8><style>
+body{margin:0;background:#070b16}#f{width:1080px;height:1920px;display:block}
+</style><script src="d3-array.min.js"></script><script src="d3-geo.min.js"></script></head><body><canvas id=f width=1080 height=1920></canvas><script>
+const WORLD=__WORLD__;
+const cv=document.getElementById('f'), g=cv.getContext('2d');
+const img=src=>{const i=new Image(); i.src=src; return i;};
+const logo=img('logo-dark.svg');
+const BG='#070b16', BLUE='#3b6cff', MINT='#6ee7a8', NB=' ', INK='#0a0f1e';
+const F=WORLD.features.map(f=>({a:f.properties.a,c:f.properties.c,s:f.properties.s,f}));
+const EUR=c=>c.c==='Europe'&&c.a!=='RUS'&&c.a!=='FRA';
+const EAS=c=>['Eastern Asia','South-Eastern Asia','Southern Asia'].includes(c.s);
+const AMS=c=>c.c==='North America'||c.c==='South America';
+const fr=(v,d=0)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/\s/g,NB);
+const pct=(v,d)=>fr(v,d)+NB+'%';
+const PARIS=[2.35,48.85];
+// Part du chiffre d'affaires 2025 par zone (documents officiels). Z = zones zoomées (de la plus petite à la plus grande)
+const CO=[
+ {n:'LVMH',im:img('logos/lvmh.svg'),ar:3.75,ca:'80,8'+NB+'Md€ de ventes',d:0,hq:PARIS,src:'LVMH, rapport annuel 2025',
+  Z:[{l:'Europe hors France',e:'🇪🇺',v:18,f:EUR,ll:[15,50],k:2.3},
+     {l:'Asie hors Japon',e:'🌏',v:26,f:c=>EAS(c)&&c.a!=='JPN',ll:[105,25],k:1.55},
+     {l:'États-Unis',e:'🇺🇸',v:26,f:c=>c.a==='USA',ll:[-98,39],k:2.0}],
+  all:[['🇺🇸','États-Unis',26],['🌏','Asie hors Japon',26],['🇪🇺','Europe hors France',18],['🌍','Autres marchés',14],['🇫🇷','France',8],['🇯🇵','Japon',8]]},
+ {n:'TotalEnergies',im:img('logos/total.svg'),ar:6.68,ca:'201'+NB+'Md$ de ventes',d:1,hq:PARIS,src:'TotalEnergies, Form 20-F 2025 (ventes externes)',
+  Z:[{l:'Afrique',e:'🌍',v:9.9,f:c=>c.c==='Africa',ll:[18,4],k:1.6},
+     {l:'France',e:'🇫🇷',v:22.8,f:c=>c.a==='FRA',ll:[2.5,46.5],k:4.2},
+     {l:'Europe hors France',e:'🇪🇺',v:45.0,f:EUR,ll:[15,50],k:2.3}],
+  all:[['🇪🇺','Europe hors France',45.0],['🇫🇷','France',22.8],['🌏','Reste du monde',15.1],['🌍','Afrique',9.9],['🇺🇸','Amérique du Nord',7.2]]},
+ {n:'ASML',im:img('logos/asml.svg'),ar:3.55,ca:'32,7'+NB+'Md€ de ventes',d:1,hq:[5.4,51.4],src:'ASML, rapport annuel 2025',
+  Z:[{l:'Corée du Sud',e:'🇰🇷',v:25.0,f:c=>c.a==='KOR',ll:[127.8,36.3],k:3.4},
+     {l:'Taïwan',e:'🇹🇼',v:25.5,f:c=>c.a==='TWN',ll:[121,23.7],k:3.6},
+     {l:'Chine',e:'🇨🇳',v:29.1,f:c=>c.a==='CHN',ll:[104,35],k:1.9}],
+  all:[['🇨🇳','Chine',29.1],['🇹🇼','Taïwan',25.5],['🇰🇷','Corée du Sud',25.0],['🌍','Reste du monde',20.4]]},
+ {n:'Coca-Cola',im:img('logos/coca.svg'),ar:3.19,ca:'47,9'+NB+'Md$ de ventes',d:1,hq:[-84.4,33.75],src:'Coca-Cola, rapport annuel (10-K) 2025',
+  Z:[{l:'Amérique latine',e:'🌎',v:13.2,f:c=>AMS(c)&&!['USA','CAN','GRL'].includes(c.a),ll:[-62,-12],k:1.55},
+     {l:'Europe, Moyen-Orient, Afrique',e:'🌍',v:22.6,f:c=>c.c==='Europe'||c.c==='Africa'||c.s==='Western Asia',ll:[22,30],k:1.3},
+     {l:'Amérique du Nord',e:'🇺🇸',v:40.8,f:c=>['USA','CAN'].includes(c.a),ll:[-98,42],k:1.8}],
+  all:[['🇺🇸','Amérique du Nord',40.8],['🌍','Europe, Moyen-Orient, Afrique',22.6],['🌎','Amérique latine',13.2],['🏭','Usines d’embouteillage',12.0],['🌏','Asie-Pacifique',11.1]]}
+];
+CO.forEach(co=>co.Z.forEach(z=>{ z.cs=new Set(F.filter(z.f)); }));
+const cl=x=>Math.max(0,Math.min(1,x)), eo=x=>1-Math.pow(1-cl(x),3), eb=x=>{x=cl(x);const c1=1.7,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const eio=x=>{x=cl(x); return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+// minutage
+const INTRO=2.8, T0=0.9, ZD=1.55, REC=2.1, OUT=3.2, MOVE=0.8;
+const LC=T0+3*ZD+REC; const ST=CO.map((_,i)=>INTRO+i*LC); const TOUT=INTRO+CO.length*LC, D=TOUT+OUT;
+const R0=380, GX=540;
+// caméra : images-clés {t,dur,lon,lat,k,gy,spin}
+const KEYS=[{t:0,dur:0,lon:-15,lat:18,k:1,gy:1060,spin:16}];
+CO.forEach((co,ci)=>{ co.Z.forEach((z,i)=>{ const d=d3.geoDistance(co.hq,z.ll), mid=d>0.25? d3.geoInterpolate(co.hq,z.ll)(0.7) : z.ll;
+   const kf=d>0.25? Math.min(z.k, 2.2/(d+0.55)) : z.k; z.cam={lon:mid[0],lat:mid[1],k:Math.max(1,kf),gy:1060,spin:0}; z.arrow=d>0.25;
+   KEYS.push({t:ST[ci]+T0+i*ZD-0.25,dur:MOVE,...z.cam}); });
+ const last=co.Z[2].cam; KEYS.push({t:ST[ci]+T0+3*ZD-0.1,dur:0.9,lon:last.lon+25,lat:15,k:0.78,gy:900,spin:14}); });
+KEYS.push({t:TOUT-0.2,dur:0.9,lon:0,lat:20,k:0.72,gy:860,spin:16});
+function camEnd(K){ return K; }
+(function(){ let prev={lon:-15,lat:18,k:1,gy:1060,spin:16,t:0};
+ KEYS.forEach((K,i)=>{ if(i===0){K.from=null; return;} // état au début de ce mouvement
+   const P=KEYS[i-1]; K.from=stateAt(P,K.t); }); })();
+function stateAt(K,t){ const tgt={lon:K.lon+(K.spin||0)*Math.max(0,t-(K.t+K.dur)),lat:K.lat,k:K.k,gy:K.gy};
+ if(!K.from||t>=K.t+K.dur) return tgt; const e=eio((t-K.t)/K.dur), a=K.from;
+ const b={lon:K.lon,lat:K.lat}; const p=d3.geoInterpolate([a.lon,a.lat],[b.lon,b.lat])(e), dist=d3.geoDistance([a.lon,a.lat],[b.lon,b.lat]);
+ const dip=Math.min(0.55,dist*0.6); return {lon:p[0],lat:p[1],k:a.k*Math.pow(K.k/a.k,e)/(1+dip*Math.sin(Math.PI*e)),gy:a.gy+(K.gy-a.gy)*e}; }
+function camAt(t){ let K=KEYS[0]; for(const k of KEYS) if(k.t<=t) K=k; return stateAt(K,t); }
+// étoiles
+const STARS=[]; { let s=7; const r=()=>(s=(s*16807)%2147483647)/2147483647; for(let i=0;i<140;i++) STARS.push([r()*1080,r()*1920,r()*1.8+0.4,r()*6.28]); }
+function rr(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r); }
+function bgPaint(t){ g.fillStyle=BG; g.fillRect(0,0,1080,1920);
+ let gr=g.createRadialGradient(540,1000,80,540,1000,1100); gr.addColorStop(0,'#13204a'); gr.addColorStop(1,'#070b1600'); g.fillStyle=gr; g.fillRect(0,0,1080,1920);
+ for(const [x,y,r,p] of STARS){ g.globalAlpha=0.25+0.35*(0.5+0.5*Math.sin(t*1.3+p)); g.fillStyle='#cfe0ff'; g.beginPath(); g.arc(x,y,r,0,7); g.fill(); } g.globalAlpha=1; }
+let PROJ, PATH;
+function drawGlobe(cam,fillFor,alpha=1){ const R=R0*cam.k, gy=cam.gy;
+ PROJ=d3.geoOrthographic().translate([GX,gy]).scale(R).rotate([-cam.lon,-cam.lat]).clipAngle(90).precision(0.4); PATH=d3.geoPath(PROJ,g);
+ g.save(); g.globalAlpha=alpha;
+ // halo
+ let gr=g.createRadialGradient(GX,gy,R*0.92,GX,gy,R*1.22); gr.addColorStop(0,'#6ee7a855'); gr.addColorStop(0.35,'#3b6cff22'); gr.addColorStop(1,'#3b6cff00');
+ g.fillStyle=gr; g.beginPath(); g.arc(GX,gy,R*1.22,0,7); g.fill();
+ // océan
+ gr=g.createLinearGradient(GX-R,gy-R,GX+R,gy+R); gr.addColorStop(0,'#1d3170'); gr.addColorStop(1,'#0c1636');
+ g.fillStyle=gr; g.beginPath(); g.arc(GX,gy,R,0,7); g.fill();
+ g.save(); g.beginPath(); g.arc(GX,gy,R,0,7); g.clip();
+ g.beginPath(); PATH(d3.geoGraticule10()); g.strokeStyle='#ffffff0f'; g.lineWidth=1.2; g.stroke();
+ for(const c of F){ g.beginPath(); PATH(c.f); g.fillStyle=fillFor(c)||'#33467f'; g.fill(); g.strokeStyle='#0f1a3d'; g.lineWidth=Math.min(2.2,0.9*Math.sqrt(cam.k)); g.stroke(); }
+ // ombre en croissant (style aplat)
+ const sg=g.createRadialGradient(GX-R*0.35,gy-R*0.4,R*0.2,GX-R*0.1,gy-R*0.1,R*1.25); sg.addColorStop(0,'#ffffff10'); sg.addColorStop(0.55,'#04081a00'); sg.addColorStop(1,'#04081a99'); g.fillStyle=sg; g.fillRect(GX-R,gy-R,2*R,2*R);
+ g.restore();
+ g.strokeStyle='#6ee7a866'; g.lineWidth=3; g.beginPath(); g.arc(GX,gy,R,0,7); g.stroke();
+ g.restore(); }
+function vis(ll){ const r=PROJ.rotate(); return d3.geoDistance(ll,[-r[0],-r[1]])<Math.PI/2-0.02; }
+function hl(parts,y,size,HB){ g.font=`900 ${size}px "Inter Display"`; let W=0; parts.forEach(p=>W+=g.measureText(p[0]).width); let x=(1080-W)/2;
+ parts.forEach(p=>{ const w=g.measureText(p[0]).width; if(p[1]&&HB>0){ g.fillStyle=BLUE; rr(x-9,y-size*0.88,(w+18)*HB,size*1.18,13); g.fill(); } g.fillStyle='#fff'; g.fillText(p[0],x,y); x+=w; }); }
+function card(co,x,y,w,h){ g.save(); g.shadowColor='#000a'; g.shadowBlur=24; g.shadowOffsetY=8; g.fillStyle='#fff'; rr(x-w/2,y-h/2,w,h,28); g.fill(); g.restore();
+ let iw=w*0.74, ih=iw/co.ar; if(ih>h*0.56){ ih=h*0.56; iw=ih*co.ar; } g.drawImage(co.im,x-iw/2,y-ih/2,iw,ih); }
+// flèche en arc au-dessus du globe
+function arrow(from,to,e,cam){ if(e<=0) return; const N=70, ip=d3.geoInterpolate(from,to), R=R0*cam.k; const pts=[];
+ for(let i=0;i<=N*e;i++){ const s=i/N, ll=ip(s); const p=PROJ(ll); const front=vis(ll); const lift=1+0.16*Math.sin(Math.PI*s)*Math.min(1,1.6/cam.k);
+   pts.push([GX+(p[0]-GX)*lift, cam.gy+(p[1]-cam.gy)*lift, front]); }
+ if(pts.length<2) return;
+ g.save(); g.lineCap='round'; g.lineJoin='round';
+ for(const [w,col] of [[20,'#6ee7a855'],[10,'#ffffff']]){ g.strokeStyle=col; g.lineWidth=w; g.beginPath(); let on=false;
+   pts.forEach(p=>{ if(!p[2]&&w===10){ on=false; return; } if(!on){ g.moveTo(p[0],p[1]); on=true; } else g.lineTo(p[0],p[1]); }); g.stroke(); }
+ const a=pts[pts.length-1], b=pts[Math.max(0,pts.length-4)]; const ang=Math.atan2(a[1]-b[1],a[0]-b[0]);
+ g.translate(a[0],a[1]); g.rotate(ang); g.fillStyle='#fff'; g.beginPath(); g.moveTo(14,0); g.lineTo(-22,-20); g.lineTo(-14,0); g.lineTo(-22,20); g.closePath(); g.fill();
+ g.restore(); }
+function pin(ll,t,col){ if(!vis(ll)) return; const p=PROJ(ll); g.save(); const ph=(t*1.2)%1;
+ g.strokeStyle=col; g.globalAlpha=1-ph; g.lineWidth=4; g.beginPath(); g.arc(p[0],p[1],10+ph*46,0,7); g.stroke(); g.globalAlpha=1;
+ g.fillStyle='#fff'; g.beginPath(); g.arc(p[0],p[1],11,0,7); g.fill(); g.fillStyle=col; g.beginPath(); g.arc(p[0],p[1],6,0,7); g.fill(); g.restore(); }
+function label(z,d,x,y,k,a){ if(k<=0||a<=0) return; const s=eb(k); g.save(); g.globalAlpha*=a; g.translate(x,y); g.scale(s,s);
+ g.font='900 112px "Inter Display"'; const t=pct(z.v,d); const tw=g.measureText(t).width; g.font='800 34px Inter'; const l=z.l; const lw=g.measureText(l).width+56;
+ const W=Math.max(tw+80,lw+70,380), H=262;
+ g.shadowColor='#000b'; g.shadowBlur=30; g.shadowOffsetY=10; g.fillStyle='#fff'; rr(-W/2,-H/2,W,H,34); g.fill(); g.shadowBlur=0; g.shadowOffsetY=0;
+ g.fillStyle=MINT; rr(-W/2,-H/2,W,14,[34,34,0,0]); g.fill();
+ g.textAlign='center'; g.fillStyle='#6b7385'; g.font='700 32px Inter'; g.fillText('Ça se vend à',0,-H/2+62);
+ g.fillStyle=BLUE; g.font='900 112px "Inter Display"'; g.fillText(t,0,-H/2+168);
+ g.fillStyle=INK; g.font='800 34px Inter'; g.fillText(z.e+NB+l,0,-H/2+226);
+ g.restore(); g.textAlign='left'; }
+function recap(co,lt){ const k=eo(lt/0.55); if(k<=0) return; const y0=1210+(1-k)*500, rows=co.all, H=64, ch=90+rows.length*H;
+ g.save(); g.globalAlpha=k; g.fillStyle='#0b1330ee'; rr(48,y0,984,ch,32); g.fill(); g.strokeStyle='#ffffff22'; g.lineWidth=2; g.stroke();
+ g.fillStyle='#c9cfdb'; g.font='700 30px Inter'; g.fillText('Tout le chiffre d’affaires 2025',84,y0+56);
+ const mx=Math.max(...rows.map(r=>r[2]));
+ rows.forEach((r,i)=>{ const kk=eo((lt-0.25-i*0.08)/0.4); if(kk<=0) return; const y=y0+112+i*H; g.globalAlpha=k*kk;
+   g.fillStyle='#fff'; g.font='38px "Noto Color Emoji"'; g.fillText(r[0],84,y+12);
+   g.font='700 30px Inter'; g.fillStyle='#fff'; g.fillText(r[1],140,y+10);
+   const top=r[2]===mx; g.fillStyle=top?MINT:BLUE; rr(660,y-14,Math.max(6,190*r[2]/mx*kk),26,8); g.fill();
+   g.font='800 32px "JetBrains Mono", monospace'; g.fillStyle=top?MINT:'#fff'; g.textAlign='right'; g.fillText(pct(r[2],co.d),996,y+12); g.textAlign='left'; });
+ g.restore(); }
+function wipe(t,t0,co){ const e=(t-(t0-0.38))/0.76; if(e<=0||e>=1) return; const W=1900, ee=eio(e);
+ for(const [lag,col] of [[0.0,BLUE],[0.07,MINT]]){ const x0=-W-672+(1080+W+672)*eio(cl(e-lag)/(1-0.07)*1); g.fillStyle=col; g.beginPath();
+   g.moveTo(x0,0); g.lineTo(x0+W,0); g.lineTo(x0+W+672,1920); g.lineTo(x0+672,1920); g.closePath(); g.fill(); }
+ if(co){ const k=Math.sin(Math.PI*cl((e-0.2)/0.6)); if(k>0){ g.save(); g.globalAlpha=k; g.translate(540,960); g.scale(0.8+0.2*k,0.8+0.2*k); card(co,0,0,520,170); g.restore(); } } }
+function render(tt){
+ g.globalAlpha=1; g.textBaseline='alphabetic'; g.textAlign='left'; bgPaint(tt);
+ const cam=camAt(tt);
+ let ci=-1; for(let i=0;i<CO.length;i++) if(tt>=ST[i]&&tt<ST[i]+LC) ci=i;
+ if(ci<0){ drawGlobe(cam,()=>null,eo((tt-0.2)/0.8));
+   if(tt<INTRO) CO.forEach((co,i)=>{ const k=eb((tt-1.1-i*0.14)/0.45); if(k<=0) return; const x=135+i*270; g.save(); g.translate(x,1620); g.scale(k,k); card(co,0,0,236,104); g.restore(); });
+   else outro(tt-TOUT);
+ } else {
+   const co=CO[ci], lt=tt-ST[ci], zi=Math.min(2,Math.floor((lt-T0)/ZD)), inZ=lt>=T0&&lt<T0+3*ZD, tov=T0+3*ZD;
+   const fills=new Map(); co.Z.forEach((z,i)=>{ const on=cl((lt-T0-i*ZD-0.45)/0.3); if(on<=0) return; const cur=inZ&&i===zi;
+     const col=cur?`rgba(110,231,168,${on})`:`rgba(59,108,255,${0.55+0.45*z.v/co.Z[2].v})`; z.cs.forEach(c=>fills.set(c,col)); });
+   drawGlobe(cam,c=>fills.get(c.f.properties?c:c)||fills.get(c));
+   if(inZ){ const z=co.Z[zi], zt=lt-T0-zi*ZD, out=1-cl((zt-(ZD-0.18))/0.18);
+     g.globalAlpha=out; if(z.arrow) arrow(co.hq,z.ll,eio((zt-0.35)/0.5),cam); pin(co.hq,tt,BLUE); if(!z.arrow||zt>0.85) pin(z.ll,tt,MINT); g.globalAlpha=1;
+     const p=PROJ(z.ll); const lx=Math.max(250,Math.min(830,p[0])), ly=Math.max(790,Math.min(880,p[1]-260));
+     label(z,co.d,lx,ly,cl((zt-0.7)/0.35),out); }
+   if(lt>=tov) recap(co,lt-tov-0.3);
+   // carte de l'entreprise
+   const ck=eb((lt-0.1)/0.45); if(ck>0){ g.save(); g.translate(540,445); g.scale(ck,ck); card(co,0,0,380,124); g.restore(); }
+   g.globalAlpha=eo((lt-0.3)/0.4); g.font='700 34px Inter'; g.fillStyle='#c9cfdb'; g.textAlign='center'; g.fillText('Chiffre d’affaires 2025 : '+co.ca,540,560);
+   g.font='400 22px Inter'; g.fillStyle='#8a93a6'; g.fillText('Source : '+co.src,540,1700); g.textAlign='left'; g.globalAlpha=1;
+ }
+ // titre
+ const ta=eo(tt/0.6); g.save(); g.globalAlpha=ta; g.translate(0,(1-ta)*30);
+ const sh=g.createLinearGradient(0,0,0,360); sh.addColorStop(0,'#070b16f0'); sh.addColorStop(1,'#070b1600'); g.fillStyle=sh; g.fillRect(0,0,1080,360);
+ hl([['Où vendent',0],[NB+'vraiment',1]],180,78,eo((tt-0.3)/0.5)); hl([['les géants'+NB+'?',0]],274,78,0); g.restore();
+ // transitions
+ ST.forEach((s,i)=>{ if(i>0) wipe(tt,s,CO[i]); }); wipe(tt,TOUT,null);
+ // pied
+ const fb=g.createLinearGradient(0,1720,0,1920); fb.addColorStop(0,'#070b1600'); fb.addColorStop(0.4,'#070b16ee'); g.fillStyle=fb; g.fillRect(0,1720,1080,200);
+ const lw=246*1.1, lh=64*1.1, ly=1790; g.fillStyle='#ffffff55'; g.fillRect(64,ly+lh/2,540-lw/2-30-64,2); g.fillRect(540+lw/2+30,ly+lh/2,1016-(540+lw/2+30),2); g.drawImage(logo,540-lw/2,ly,lw,lh);
+}
+function outro(t){ const rows=['États-Unis et Asie, 26'+NB+'% chacun','Europe hors France, 45'+NB+'%','Chine, 29,1'+NB+'%','Amérique du Nord, 40,8'+NB+'%'];
+ const k0=eo(t/0.5); g.save(); g.globalAlpha=k0; g.fillStyle='#070b16b0'; g.fillRect(0,380,1080,1340);
+ g.font='900 56px "Inter Display"'; g.fillStyle='#fff'; g.textAlign='center'; g.fillText('Le marché n°1 de chacun',540,560); g.restore();
+ rows.forEach((r,i)=>{ const k=eb((t-0.35-i*0.2)/0.45); if(k<=0) return; const y=720+i*200; g.save(); g.translate(540,y); g.scale(k,k);
+   g.fillStyle='#0b1330ee'; rr(-480,-78,960,156,30); g.fill(); g.strokeStyle='#ffffff22'; g.lineWidth=2; g.stroke(); card(CO[i],-318,0,260,104);
+   g.textAlign='left'; g.fillStyle='#fff'; g.font='42px "Noto Color Emoji"'; g.fillText('👑',-160,15); g.font='800 33px Inter'; g.fillText(r,-100,12); g.restore(); });
+ g.textAlign='left'; }
+</script></body></html>
