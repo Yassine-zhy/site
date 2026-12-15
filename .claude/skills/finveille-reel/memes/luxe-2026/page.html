@@ -1,20 +1,17 @@
 <html><head><meta charset=utf-8><style>body{margin:0;background:transparent}</style></head><body>
 <canvas id=f width=1080 height=1920></canvas><img id=logo src="logo-dark.svg" style="display:none"><script>
-// Calque mème FinVeille : bandeau blanc en haut (texte noir, chiffres en couleur), logo + source sous la vidéo
+// Calque plein écran : légende en bulles blanches façon TikTok (texte noir), petit logo + source en bas
 const cv=document.getElementById('f'), g=cv.getContext('2d');
-const BAND_Y=330, BAND_H=330, VID_Y=660, VID_H=608;
-function rich(parts,y,size){ g.font=`800 ${size}px Inter`; g.textBaseline='middle';
- const w=parts.reduce((a,[s])=>a+g.measureText(s).width,0); let x=540-w/2;
- parts.forEach(([s,c])=>{ g.fillStyle=c||'#0b1020'; g.fillText(s,x,y); x+=g.measureText(s).width; }); }
+function rr(x,y,w,h,r){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();}
 function overlay(lines){ g.clearRect(0,0,1080,1920);
- g.fillStyle='#fff'; g.fillRect(0,BAND_Y,1080,BAND_H);
- const size=lines.length>3?52:58, lh=size*1.22, y0=BAND_Y+BAND_H/2-(lines.length-1)*lh/2;
- lines.forEach((l,i)=>rich(l,y0+i*lh,size));
- // logo centré sur une ligne, la ligne s'arrête de part et d'autre
- const L=document.getElementById('logo'), lw=300, lhh=lw*L.naturalHeight/L.naturalWidth, ly=VID_Y+VID_H+150;
- g.drawImage(L,540-lw/2,ly-lhh/2,lw,lhh);
- g.strokeStyle='#3b6cff'; g.lineWidth=3; g.beginPath(); g.moveTo(80,ly); g.lineTo(540-lw/2-30,ly); g.moveTo(540+lw/2+30,ly); g.lineTo(1000,ly); g.stroke();
- g.font='500 24px Inter'; g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle='#ffffff99';
- g.fillText('Cours Euronext Paris, 2 janv. → 14 déc. 2026 (Yahoo Finance)',540,ly+110);
- g.fillText('Pas un conseil en investissement · Extraits : Le Loup de Wall Street (2013)',540,ly+146); g.textAlign='left'; }
+ const size=60, lh=size*1.32, padX=24, y0=330; g.font=`800 ${size}px Inter`; g.textBaseline='middle';
+ const ws=lines.map(l=>l.reduce((a,[s])=>a+g.measureText(s).width,0));
+ // bulles fusionnées : un rectangle arrondi par ligne
+ g.fillStyle='#fff'; lines.forEach((l,i)=>{ rr(540-ws[i]/2-padX,y0+i*lh-lh/2-4,ws[i]+2*padX,lh+8,18); g.fill(); });
+ lines.forEach((l,i)=>{ let x=540-ws[i]/2; l.forEach(([s,c])=>{ g.fillStyle=c||'#0b1020'; g.fillText(s,x,y0+i*lh); x+=g.measureText(s).width; }); });
+ const L=document.getElementById('logo'), lw=200, lhh=lw*L.naturalHeight/L.naturalWidth;
+ g.drawImage(L,540-lw/2,1745-lhh/2,lw,lhh);
+ g.font='500 21px Inter'; g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle='#ffffff8c';
+ g.fillText('Cours Euronext Paris, 2 janv. → 14 déc. 2026 (Yahoo Finance) · Pas un conseil en investissement',540,1815);
+ g.fillText('Extraits : Le Loup de Wall Street (2013)',540,1845); g.textAlign='left'; }
 </script></body></html>

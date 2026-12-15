@@ -1,26 +1,26 @@
-<html><head><meta charset=utf-8><style>body{margin:0}</style></head><body><canvas id=c width=1080 height=608></canvas><script>
+<html><head><meta charset=utf-8><style>body{margin:0}</style></head><body><canvas id=c width=1080 height=1440></canvas><script>
 // Courbe LVMH (vraies clôtures) qui s'écrase sur le plancher et le fait craquer
 const c=document.getElementById('c'),g=c.getContext('2d'); let S=[];
-const X0=70,X1=880,YT=150,YB=540,NB=' ';
+const X0=80,X1=860,YT=1000,YB=1330,NB=' ';
 const eo=t=>1-Math.pow(1-t,3), cl=(v,a,b)=>Math.max(a,Math.min(b,v));
 function setData(s){S=s.filter(v=>v!=null&&isFinite(v));}
-function render(t){ const D=2.3, p=cl(t/D,0,1), hit=t>=D;
+function render(t){ const D=2.8, p=cl(t/D,0,1), hit=t>=D;
  const lo=Math.min(...S), hi=Math.max(...S), fl=lo-8, top=hi+20;
  const y=v=>YB-(v-fl)/(top-fl)*(YB-YT), x=i=>X0+i/(S.length-1)*(X1-X0);
  let sh=0; if(hit){const k=t-D; sh=k<0.35?Math.sin(k*90)*18*(1-k/0.35):0;}
- g.setTransform(1,0,0,1,0,sh); g.fillStyle='#0b1020'; g.fillRect(0,-30,1080,670);
- g.font='700 34px Inter'; g.fillStyle='#fff'; g.textAlign='left'; g.fillText('LVMH',X0,70);
- g.font='500 26px Inter'; g.fillStyle='#ffffff99'; g.fillText('1'+NB+'000'+NB+'€ placés le 2 janv. 2026',X0,108);
+ g.setTransform(1,0,0,1,0,sh); g.fillStyle='#0b1020'; g.fillRect(0,-30,1080,1500);
+ g.font='800 56px Inter'; g.fillStyle='#fff'; g.textAlign='left'; g.fillText('LVMH',X0,880);
+ g.font='500 34px Inter'; g.fillStyle='#ffffffaa'; g.fillText('1'+NB+'000'+NB+'€ placés le 2 janv. 2026',X0,925);
  g.setLineDash([10,10]); g.strokeStyle='#ffffff40'; g.lineWidth=2; g.beginPath(); g.moveTo(X0,y(1000)); g.lineTo(X1,y(1000)); g.stroke(); g.setLineDash([]);
- g.font='500 22px Inter'; g.fillStyle='#ffffff70'; g.textAlign='right'; g.fillText('1'+NB+'000'+NB+'€',X1,y(1000)-10);
+ g.font='500 28px Inter'; g.fillStyle='#ffffff80'; g.textAlign='right'; g.fillText('1'+NB+'000'+NB+'€',X1,y(1000)-10);
  // plancher
  g.strokeStyle='#8a93a8'; g.lineWidth=6; g.beginPath(); g.moveTo(X0-40,YB+4); g.lineTo(X1+40,YB+4); g.stroke();
  const n=Math.max(2,Math.floor(eo(p)*(S.length-1))+1);
- g.strokeStyle='#ff3b55'; g.lineWidth=7; g.lineJoin='round'; g.beginPath();
+ g.strokeStyle='#ff3b55'; g.lineWidth=9; g.lineJoin='round'; g.beginPath();
  for(let i=0;i<n;i++){ i?g.lineTo(x(i),y(S[i])):g.moveTo(x(i),y(S[i])); }
  // à la fin, la ligne pique et traverse le plancher
  let ex=x(n-1), ey=y(S[n-1]);
- if(hit){ const k=cl((t-D)/0.25,0,1); ey=ey+(YB+200-ey)*eo(k); g.lineTo(ex,ey); }
+ if(hit){ const k=cl((t-D)/0.25,0,1); ey=ey+(YB+260-ey)*eo(k); g.lineTo(ex,ey); }
  g.stroke();
  if(hit){ const k=cl((t-D)/0.35,0,1);
   g.strokeStyle='#c9d0de'; g.lineWidth=4;
