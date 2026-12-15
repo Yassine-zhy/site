@@ -1,13 +1,20 @@
 <html><head><meta charset=utf-8><style>body{margin:0;background:transparent}</style></head><body>
-<canvas id=f width=1080 height=1920></canvas><script>
-// Calques de légende façon TikTok (texte blanc contour noir) pour le mème « luxe vs gagnants 2026 »
-const cv=document.getElementById('f'), g=cv.getContext('2d'); const NB=' ';
-function line(s,y,size,col){ g.font=`700 ${size}px Inter`; g.textAlign='center'; g.lineJoin='round';
- g.strokeStyle='#000'; g.lineWidth=size*0.16; g.strokeText(s,540,y); g.fillStyle=col; g.fillText(s,540,y); }
-function overlay(lines,y0,sub,subcol){ g.clearRect(0,0,1080,1920);
- lines.forEach((l,i)=>line(l,y0+i*66,56,'#fff'));
- if(sub) line(sub,y0+lines.length*66+20,72,subcol);
- g.font='500 22px Inter'; g.textAlign='center'; g.fillStyle='#ffffffb0';
- g.fillText('Cours Euronext Paris, 2 janv. → 14 déc. 2026 (Yahoo Finance) · extraits : Le Loup de Wall Street',540,1610);
- g.font='700 30px Inter'; g.textAlign='right'; g.fillStyle='#ffffffcc'; g.fillText('@finveille',1040,1560); }
+<canvas id=f width=1080 height=1920></canvas><img id=logo src="logo-dark.svg" style="display:none"><script>
+// Calque mème FinVeille : bandeau blanc en haut (texte noir, chiffres en couleur), logo + source sous la vidéo
+const cv=document.getElementById('f'), g=cv.getContext('2d');
+const BAND_Y=330, BAND_H=330, VID_Y=660, VID_H=608;
+function rich(parts,y,size){ g.font=`800 ${size}px Inter`; g.textBaseline='middle';
+ const w=parts.reduce((a,[s])=>a+g.measureText(s).width,0); let x=540-w/2;
+ parts.forEach(([s,c])=>{ g.fillStyle=c||'#0b1020'; g.fillText(s,x,y); x+=g.measureText(s).width; }); }
+function overlay(lines){ g.clearRect(0,0,1080,1920);
+ g.fillStyle='#fff'; g.fillRect(0,BAND_Y,1080,BAND_H);
+ const size=lines.length>3?52:58, lh=size*1.22, y0=BAND_Y+BAND_H/2-(lines.length-1)*lh/2;
+ lines.forEach((l,i)=>rich(l,y0+i*lh,size));
+ // logo centré sur une ligne, la ligne s'arrête de part et d'autre
+ const L=document.getElementById('logo'), lw=300, lhh=lw*L.naturalHeight/L.naturalWidth, ly=VID_Y+VID_H+150;
+ g.drawImage(L,540-lw/2,ly-lhh/2,lw,lhh);
+ g.strokeStyle='#3b6cff'; g.lineWidth=3; g.beginPath(); g.moveTo(80,ly); g.lineTo(540-lw/2-30,ly); g.moveTo(540+lw/2+30,ly); g.lineTo(1000,ly); g.stroke();
+ g.font='500 24px Inter'; g.textAlign='center'; g.textBaseline='alphabetic'; g.fillStyle='#ffffff99';
+ g.fillText('Cours Euronext Paris, 2 janv. → 14 déc. 2026 (Yahoo Finance)',540,ly+110);
+ g.fillText('Pas un conseil en investissement · Extraits : Le Loup de Wall Street (2013)',540,ly+146); g.textAlign='left'; }
 </script></body></html>
