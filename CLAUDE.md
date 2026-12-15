@@ -71,3 +71,14 @@ avec `down-skilling`) :
   vidéo à l'autre. Pas de volets de transition (jugés moches et lents) : coupes franches avec un léger éclair.
 - **Bruitages autorisés, jamais de musique** dans la vidéo : synthétisés soi-même (numpy), pics sous −1 dBFS
   (modèle : `.claude/skills/finveille-reel/ticket/`).
+
+## Montage vidéo : compétences à utiliser
+
+- Pour chaque vidéo (Reel, TikTok, mème), passer par les compétences de montage disponibles, chacune pour ce qu'elle
+  fait le mieux : `prompt-master` (plan de la vidéo avant de fabriquer), `finveille-reel` (modèles maison : course,
+  ticket, naissance, mèmes), `ffmpeg` (découpe, recadrage, assemblage), `beat-sync-editing` (rythme des coupes),
+  `shot-composition` (cadrage 9:16), `motion-art-direction` et `animation-principles` (style et mouvements),
+  `hyperframes-motion-graphics` / `remotion-video` (chiffres et graphiques animés), `logo-animation` (logo FinVeille).
+- Extensions demandées par l'auteur (à installer de son côté depuis claude.ai) : IT Reelsmaker, Social Media Skills,
+  VideoDB, BlitzReels. Quand elles sont installées (`ListPlugins`), les utiliser aussi. Jamais d'extrait de film envoyé
+  sur un service en ligne (VideoDB, BlitzReels) : ces clips restent sur la machine et le Drive de l'auteur.
