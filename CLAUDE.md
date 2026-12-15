@@ -82,5 +82,8 @@ avec `down-skilling`) :
 - Extensions demandées par l'auteur (à installer de son côté depuis claude.ai) : IT Reelsmaker, Social Media Skills,
   VideoDB, BlitzReels. Installées le 15 déc. 2026 ; à utiliser à chaque vidéo : `it-reelsmaker:it-reelsmaker`
   (montage vertical, scènes chiffres/accroche), et dans `social-media-skills:` `tiktok-script` / `reels-script`,
-  `hook-writer`, `meme-and-culture`, `trend-jacking`, `tiktok-growth`, `viral-reverse-engineering`, `caption-writer`. Jamais d'extrait de film envoyé
+  `hook-writer`, `meme-and-culture`, `trend-jacking`, `tiktok-growth`, `viral-reverse-engineering`, `caption-writer`.
+- Son : `real-sfx` (vrais bruitages CC0 via Openverse), `real-sound` (sound design à l'image avec de vrais
+  enregistrements) et `earshot` (bruitages rendus depuis des enregistrements du domaine public, écoute et contrôle),
+  ces deux dernières copiées du dépôt MIT Leonxlnx/earshot ; l'outil `earshot` s'installe avec pip (voir SOURCE.md). Jamais d'extrait de film envoyé
   sur un service en ligne (VideoDB, BlitzReels) : ces clips restent sur la machine et le Drive de l'auteur.
