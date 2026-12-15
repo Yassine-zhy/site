@@ -80,5 +80,7 @@ avec `down-skilling`) :
   `shot-composition` (cadrage 9:16), `motion-art-direction` et `animation-principles` (style et mouvements),
   `hyperframes-motion-graphics` / `remotion-video` (chiffres et graphiques animés), `logo-animation` (logo FinVeille).
 - Extensions demandées par l'auteur (à installer de son côté depuis claude.ai) : IT Reelsmaker, Social Media Skills,
-  VideoDB, BlitzReels. Quand elles sont installées (`ListPlugins`), les utiliser aussi. Jamais d'extrait de film envoyé
+  VideoDB, BlitzReels. Installées le 15 déc. 2026 ; à utiliser à chaque vidéo : `it-reelsmaker:it-reelsmaker`
+  (montage vertical, scènes chiffres/accroche), et dans `social-media-skills:` `tiktok-script` / `reels-script`,
+  `hook-writer`, `meme-and-culture`, `trend-jacking`, `tiktok-growth`, `viral-reverse-engineering`, `caption-writer`. Jamais d'extrait de film envoyé
   sur un service en ligne (VideoDB, BlitzReels) : ces clips restent sur la machine et le Drive de l'auteur.
