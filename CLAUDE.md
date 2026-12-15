@@ -69,8 +69,8 @@ avec `down-skilling`) :
   (« Demain, le CAC 40 finit 🟢 ou 🔴 ? », verdict en story) ou « Écris MOT en commentaire 👇 » avec une vraie
   récompense prête à envoyer en message (vraies données). Le « Devine ! » n'est plus imposé : changer de format d'une
   vidéo à l'autre. Pas de volets de transition (jugés moches et lents) : coupes franches avec un léger éclair.
-- **Bruitages autorisés, jamais de musique** dans la vidéo : synthétisés soi-même (numpy), pics sous −1 dBFS
-  (modèle : `.claude/skills/finveille-reel/ticket/`).
+- **Bruitages autorisés, jamais de musique** dans la vidéo : de vrais bruitages CC0 via la compétence `real-sfx`
+  (API Openverse), ou synthétisés soi-même (numpy, `.claude/skills/finveille-reel/ticket/`) ; pics sous −1 dBFS.
 
 ## Montage vidéo : compétences à utiliser
 
