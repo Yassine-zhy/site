@@ -1,0 +1,20 @@
+<html><head><meta charset=utf-8></head><body style="margin:0"><canvas id=f width=1080 height=1350></canvas><script>
+// Récompense « Écris 2027 » : classement des 40 actions du CAC 40 en 2026 (1 000 € le 2 janv. → 11 déc.)
+const DATA=__DATA__, g=document.getElementById('f').getContext('2d'), NB=' ';
+const PH=new Image(); PH.src='img/brongniart.jpg'; const L=new Image(); L.src='logo-dark.svg';
+const fr=v=>Math.round(v).toLocaleString('fr-FR').replace(/\s/g,NB);
+function draw(){ const sc=Math.max(1080/PH.width,1350/PH.height); g.drawImage(PH,(1080-PH.width*sc)/2,(1350-PH.height*sc)/2,PH.width*sc,PH.height*sc);
+ g.fillStyle='#070b16e6'; g.fillRect(0,0,1080,1350);
+ g.textAlign='center'; g.fillStyle='#fff'; g.font='800 52px Inter'; g.fillText('Le classement du CAC 40 en 2026',540,92);
+ g.font='500 28px Inter'; g.fillStyle='#c9d1e3'; g.fillText('1'+NB+'000'+NB+'€ placés le 2 janvier, valeur le 11 décembre',540,138);
+ DATA.rank.forEach(([n,v],i)=>{ const col=i<20?0:1, r=i%20, x=col?560:50, y=196+r*50;
+  g.fillStyle=i%2?'#ffffff08':'#ffffff12'; g.fillRect(x,y,470,46);
+  g.textAlign='left'; g.font='700 24px Inter'; g.fillStyle='#8a93a6'; g.fillText(String(i+1).padStart(2,' '),x+12,y+31);
+  g.fillStyle='#fff'; g.font='600 24px Inter'; let nm=n.replace('STMicroelectronics','STMicro').replace('Unibail-Rodamco-Westfield','Unibail-Rodamco'); g.fillText(nm,x+58,y+31);
+  g.textAlign='right'; g.font='800 24px Inter'; g.fillStyle=v>=1000?'#6ee7a8':'#ff5d73'; g.fillText(fr(v)+NB+'€',x+458,y+31); });
+ g.textAlign='center'; g.font='500 20px Inter'; g.fillStyle='#8a93a6';
+ g.fillText('Source'+NB+': Yahoo Finance, clôtures du 2 janv. et du 11 déc. 2026, dividendes réinvestis',540,1222);
+ g.fillText('Pas un conseil en investissement · Photo'+NB+': Chabe01, CC'+NB+'BY-SA'+NB+'4.0',540,1250);
+ const h=46,w=h*L.naturalWidth/L.naturalHeight,x=540-w/2,y=1272; g.drawImage(L,x,y,w,h);
+ g.strokeStyle='#ffffff30'; g.lineWidth=2; g.beginPath(); g.moveTo(70,y+h/2); g.lineTo(x-24,y+h/2); g.moveTo(x+w+24,y+h/2); g.lineTo(1010,y+h/2); g.stroke(); }
+</script></body></html>

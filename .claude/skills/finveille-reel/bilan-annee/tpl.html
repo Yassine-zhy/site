@@ -1,0 +1,122 @@
+<html><head><meta charset=utf-8><style>
+body{margin:0;background:#070b16}#f{width:1080px;height:1920px;display:block}
+</style></head><body><canvas id=f width=1080 height=1920></canvas><script>
+// « Bilan 2026 du CAC 40 » — données : bilan/data.json (Yahoo Finance, dividendes réinvestis pour les actions, indice hors dividendes)
+const DATA=__DATA__;
+const cv=document.getElementById('f'), g=cv.getContext('2d');
+const img=src=>{const i=new Image(); i.src=src; return i;};
+const logo=img('logo-dark.svg'), PH=img('img/brongniart.jpg');
+const BG='#070b16', BLUE='#3b6cff', MINT='#6ee7a8', RED='#ff5d73', NB=' ';
+const fr=(v,d=0)=>v.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d}).replace(/\s/g,NB);
+const eur=v=>fr(Math.round(v))+NB+'€';
+const pct=v=>(v>=0?'+':'−')+fr(Math.abs(v),1)+NB+'%';
+const cl=x=>Math.max(0,Math.min(1,x)), eo=x=>1-Math.pow(1-cl(x),3);
+const eio=x=>{x=cl(x); return x<0.5?4*x*x*x:1-Math.pow(-2*x+2,3)/2;};
+const eb=x=>{x=cl(x);const c1=1.7,c3=c1+1;return 1+c3*Math.pow(x-1,3)+c1*Math.pow(x-1,2);};
+const CRED='Photo'+NB+': Chabe01, CC'+NB+'BY-SA'+NB+'4.0';
+const S=DATA.series, last=a=>a[a.length-1];
+const BEST=DATA.rank[0], WORST=last(DATA.rank), UP=DATA.rank.filter(r=>r[1]>1000).length, NALL=DATA.rank.length;
+const CACV=last(DATA.cac);
+// minutage
+const SC=[['hook',2.6],['cac',3.6],['count',3.2],['flop',5.6],['top',5.6],['duel',3.3],['end',4.2]];
+let acc=0; const T={}; SC.forEach(([k,d])=>{T[k]=[acc,d]; acc+=d;}); const D=acc;
+const CUTS=SC.slice(1).map(([k])=>T[k][0]);
+function rr(x,y,w,h,r){ g.beginPath(); g.roundRect(x,y,w,h,r); }
+function txt(s,x,y,font,col,al){ g.font=font; g.fillStyle=col; g.textAlign=al||'center'; g.fillText(s,x,y); g.textAlign='left'; }
+function photoBG(lt,dark,blur,z0){ if(!PH.complete||!PH.naturalWidth){ g.fillStyle=BG; g.fillRect(0,0,1080,1920); return; }
+ const z=(z0||1.0)+0.04*cl(lt/4), sc=Math.max(1080/PH.naturalWidth,1920/PH.naturalHeight)*z, w=PH.naturalWidth*sc, h=PH.naturalHeight*sc;
+ g.save(); if(blur) g.filter=`blur(${blur}px)`; g.drawImage(PH,(1080-w)/2-60,(1920-h)*0.5,w,h); g.restore();
+ g.fillStyle=`rgba(7,11,22,${dark})`; g.fillRect(0,0,1080,1920);
+ const v=g.createLinearGradient(0,0,0,1920); v.addColorStop(0,'#070b16dd'); v.addColorStop(0.28,'#070b1600'); v.addColorStop(0.68,'#070b1600'); v.addColorStop(1,'#070b16f4'); g.fillStyle=v; g.fillRect(0,0,1080,1920); }
+function credit(){ g.font='500 20px Inter'; const w=g.measureText(CRED).width+26; g.fillStyle='#070b16b0'; rr(1040-w,228,w,34,17); g.fill(); g.fillStyle='#dfe5f0'; g.textAlign='right'; g.fillText(CRED,1027,252); g.textAlign='left'; }
+function footer(){ g.font='500 21px Inter'; g.fillStyle='#8a93a6'; g.textAlign='center';
+ g.fillText('Source'+NB+': Yahoo Finance, du 2 janv. au 11 déc. 2026 (clôtures). Actions dividendes réinvestis.',540,1566);
+ g.fillText('Pas un conseil en investissement. Les performances passées ne préjugent pas du futur.',540,1596); g.textAlign='left';
+ logoLine(1622,46,1); }
+function logoLine(y,h,k){ if(!(logo.complete&&logo.naturalWidth)) return; const w=h*logo.naturalWidth/logo.naturalHeight, x=540-w/2;
+ g.save(); g.globalAlpha=cl(k*1.5); g.drawImage(logo,x,y,w,h); g.restore();
+ const L=(x-24-70)*eo(k); g.strokeStyle='#ffffff30'; g.lineWidth=2; g.beginPath(); g.moveTo(x-24,y+h/2); g.lineTo(x-24-L,y+h/2); g.moveTo(x+w+24,y+h/2); g.lineTo(x+w+24+L,y+h/2); g.stroke(); }
+function pill(s,x,y,font,bg,col){ g.font=font; const sz=parseInt(font.split(' ')[1]), w=g.measureText(s).width+sz*0.9, h=sz*1.35; rr(x-w/2,y-sz*0.96,w,h,h/2); g.fillStyle=bg; g.fill(); g.fillStyle=col; g.textAlign='center'; g.fillText(s,x,y); g.textAlign='left'; return w; }
+function mark(s,x,y,size,bg,col,k){ const font=`800 ${size}px Inter`; g.font=font; const w=g.measureText(s).width; g.fillStyle=bg; g.fillRect(x-w/2-16,y-size*0.82,(w+32)*eo(k),size*1.04); txt(s,x,y,font,col); }
+function title(a,b,lt,col){ txt(a,540,400,'800 66px Inter','#fff'); mark(b,540,486,66,col||BLUE,'#fff',(lt-0.15)/0.35); }
+// ---------- graphique ----------
+const X0=110,X1=880,Y0=620,Y1=1340; let RIGHT=0;
+const MOIS=['janv.','févr.','mars','avr.','mai','juin','juil.','août','sept.','oct.','nov.','déc.'];
+function axes(lo,hi){ const N=DATA.dates.length, y=v=>Y1-(v-lo)/(hi-lo)*(Y1-Y0);
+ g.fillStyle='#0b1226d8'; rr(60,Y0-90,960,Y1-Y0+200,32); g.fill();
+ g.setLineDash([10,10]); g.strokeStyle='#ffffff55'; g.lineWidth=2; g.beginPath(); g.moveTo(X0,y(1000)); g.lineTo(X1,y(1000)); g.stroke(); g.setLineDash([]);
+ g.font='600 24px Inter'; const ml='Mise'+NB+': 1'+NB+'000'+NB+'€', mw=g.measureText(ml).width, mx=RIGHT?X1-mw:X0; g.fillStyle='#0b1226e8'; rr(mx-8,y(1000)+10,mw+16,34,10); g.fill(); txt(ml,mx,y(1000)+35,'600 24px Inter','#ffffffb0','left');
+ g.font='600 24px Inter'; g.fillStyle='#8a93a6'; g.textAlign='center';
+ [0,3,6,9].forEach(m=>{ const i=DATA.dates.findIndex(d=>+d.slice(5,7)==m+1); g.fillText(MOIS[m],X0+i/(N-1)*(X1-X0),Y1+56); });
+ g.textAlign='left'; return y; }
+function race(keys,cols,lt,dur,lo,hi){ RIGHT=keys.length>1?1:0; const N=DATA.dates.length, p=eio(cl((lt-0.4)/dur)), n=Math.max(2,Math.round(p*(N-1))+1), y=axes(lo,hi), x=i=>X0+i/(N-1)*(X1-X0);
+ const tips=[];
+ keys.forEach((k,j)=>{ const a=k==='CAC 40'?DATA.cac:S[k]; g.strokeStyle=cols[j]; g.lineWidth=7; g.lineJoin='round'; g.beginPath();
+  for(let i=0;i<n;i++){ i?g.lineTo(x(i),y(a[i])):g.moveTo(x(i),y(a[i])); } g.stroke();
+  g.fillStyle=cols[j]; g.beginPath(); g.arc(x(n-1),y(a[n-1]),11,0,7); g.fill(); tips.push({k,v:a[n-1],y:y(a[n-1]),c:cols[j]}); });
+ // étiquettes sans chevauchement
+ tips.sort((a,b)=>a.y-b.y); for(let i=1;i<tips.length;i++) if(tips[i].y-tips[i-1].y<64) tips[i].y=tips[i-1].y+64;
+ const lx=Math.min(x(n-1)+24,X1+20);
+ if(lt>1.0) tips.forEach(t=>{ txt(eur(t.v),Math.min(lx,1010-0),t.y-4,'800 34px Inter',t.c,'left'); }); return tips; }
+// ---------- scènes ----------
+function hook(lt){ photoBG(lt,0.66,0,1.02); credit();
+ txt('2 janvier 2026',540,560,'600 40px Inter','#c9d1e3');
+ txt('1'+NB+'000'+NB+'€ dans une action',540,660,'800 72px Inter','#fff');
+ txt('du CAC 40',540,750,'800 72px Inter','#fff');
+ const k=eb((lt-0.8)/0.45);
+ if(lt>0.8){ g.save(); g.globalAlpha=cl((lt-0.8)/0.2);
+  txt('11 décembre',540,930,'600 40px Inter','#c9d1e3');
+  g.save(); g.translate(300,1060); g.scale(k,k); pill(eur(BEST[1]),0,24,'800 72px Inter',MINT,'#062014'); g.restore();
+  g.save(); g.translate(780,1060); g.scale(k,k); pill(eur(WORST[1]),0,24,'800 72px Inter',RED,'#2a0710'); g.restore();
+  txt(BEST[0].replace('STMicroelectronics','STMicro'),300,1190,'700 36px Inter','#fff'); txt(WORST[0],780,1190,'700 36px Inter','#fff');
+  g.restore(); }
+ if(lt>1.5){ g.save(); g.globalAlpha=cl((lt-1.5)/0.25); g.fillStyle='#070b16c0'; rr(120,1262,840,72,36); g.fill(); txt('Même mise. Même année. Même indice.',540,1310,'600 40px Inter','#fff'); g.restore(); }
+ footer(); }
+function cac(lt){ photoBG(lt,0.8,14,1.1); title('Le CAC 40','sur l’année 2026',lt);
+ const lo=Math.min(...DATA.cac,880), hi=Math.max(...DATA.cac,1120); race(['CAC 40'],[BLUE],lt,2.2,lo,hi);
+ if(lt>2.7){ g.save(); g.globalAlpha=cl((lt-2.7)/0.2); pill(pct(CACV/10-100)+' en 11 mois',540,1505,'800 50px Inter','#ffffff','#0b1020'); g.restore(); }
+ footer(); }
+function count(lt){ photoBG(lt,0.82,14,1.1);
+ txt('Et pourtant…',540,400,'800 66px Inter','#fff');
+ mark(UP+' actions sur '+NALL+' ont monté',540,486,62,'#0f8a55','#fff',(lt-0.2)/0.35);
+ const cols=8, r=40, gx=540-(cols-1)*100/2;
+ DATA.rank.forEach((rw,i)=>{ const row=Math.floor(i/cols), c=i%cols, k=eo((lt-0.5-i*0.03)/0.25); if(k<=0) return;
+  g.fillStyle=rw[1]>1000?MINT:RED; g.globalAlpha=k; g.beginPath(); g.arc(gx+c*100,700+row*100,r*eb(k)*0.9,0,7); g.fill(); g.globalAlpha=1; });
+ if(lt>1.9){ g.save(); g.globalAlpha=cl((lt-1.9)/0.25);
+  txt('L’indice pèse chaque entreprise selon sa taille.',540,1280,'600 40px Inter','#dfe5f0');
+  txt('La chute du luxe (LVMH, Hermès, Kering)',540,1336,'600 40px Inter','#dfe5f0');
+  txt('a effacé la hausse des autres.',540,1392,'600 40px Inter','#dfe5f0'); g.restore(); }
+ footer(); }
+function flop(lt){ const K=['Stellantis','Kering','Hermès'], C=[RED,'#ff9f6e','#f2c94c'];
+ photoBG(lt,0.8,14,1.1); title('Les 3 pires','du CAC 40 en 2026',lt,'#c22f48');
+ const all=K.flatMap(k=>S[k]); race(K,C,lt,3.6,Math.min(...all)-40,Math.max(...all,1000)+60); names(K,C,lt); footer(); }
+function best(lt){ const K=['STMicroelectronics','Eurofins','TotalEnergies'], C=[MINT,'#7cc7ff','#c9a6ff'];
+ photoBG(lt,0.8,14,1.1); title('Les 3 meilleures','du CAC 40 en 2026',lt,'#0f8a55');
+ const all=K.flatMap(k=>S[k]); race(K,C,lt,3.6,Math.min(...all,1000)-60,Math.max(...all)+60); names(K,C,lt); footer(); }
+function names(K,C,lt){ const k=cl((lt-0.5)/0.3); g.save(); g.globalAlpha=k; let x=120; g.font='700 30px Inter';
+ const ws=K.map(s=>g.measureText(s.replace('STMicroelectronics','STMicro')).width+64), tot=ws.reduce((a,b)=>a+b,0)-20; x=540-tot/2;
+ K.forEach((s,j)=>{ g.fillStyle=C[j]; g.beginPath(); g.arc(x+12,590,11,0,7); g.fill(); txt(s.replace('STMicroelectronics','STMicro'),x+32,601,'700 30px Inter','#fff','left'); x+=ws[j]; }); g.restore(); }
+function duel(lt){ photoBG(lt,0.8,14,1.1); title('Même mise,','5 fois plus',lt);
+ const b=BEST[1], w=WORST[1], H=620, base=1380, k=eo((lt-0.4)/0.9);
+ [[b,MINT,'STMicro',330],[w,RED,'Stellantis',750]].forEach(([v,c,n,x])=>{ const h=H*v/b*k; g.fillStyle=c; rr(x-120,base-h,240,h,18); g.fill();
+  if(k>0.15) txt(eur(v*k),x,base-h-28,'800 56px Inter',c); txt(n,x,base+56,'700 36px Inter','#fff'); });
+ g.setLineDash([10,10]); g.strokeStyle='#ffffff70'; g.lineWidth=2; const ym=base-H*1000/b*k; g.beginPath(); g.moveTo(170,ym); g.lineTo(910,ym); g.stroke(); g.setLineDash([]);
+ if(k>0.6) txt('Mise 1'+NB+'000'+NB+'€',910,ym-12,'600 24px Inter','#ffffffb0','right');
+ if(lt>1.6){ g.save(); g.globalAlpha=cl((lt-1.6)/0.25); pill('Écart'+NB+': '+eur(b-w),540,1515,'800 46px Inter','#fff','#0b1020'); g.restore(); }
+ footer(); }
+function end(lt){ photoBG(lt,0.6,0,1.04); credit();
+ txt('Et toi, en 2027 ?',540,560,'800 76px Inter','#fff');
+ const k=eb((lt-0.3)/0.4); g.save(); g.translate(540,780); g.scale(k,k);
+ g.fillStyle='#fff'; rr(-440,-120,880,240,36); g.fill();
+ txt('Écris  2027  en commentaire 👇',0,-20,'800 56px Inter','#0b1020');
+ txt('je t’envoie le classement des '+NALL+' actions',0,58,'600 38px Inter','#3b4766'); g.restore();
+ // signature : logo qui arrive, lignes qui s'étirent
+ const s=eb((lt-1.4)/0.5); if(s>0){ g.save(); g.translate(540,1180); g.scale(0.6+0.4*s,0.6+0.4*s); g.translate(-540,-1180); logoLine(1150,64,cl((lt-1.4)/0.8)); g.restore();
+  g.save(); g.globalAlpha=cl((lt-1.9)/0.3); txt('finveille.com',540,1290,'700 40px Inter',MINT); g.restore(); }
+ footer(); }
+const FN={hook,cac,count,flop,top:best,duel,end};
+function render(t){ let k='end'; for(const [n] of SC){ if(t>=T[n][0]) k=n; }
+ g.save(); FN[k](t-T[k][0]); g.restore();
+ // léger éclair à chaque coupe
+ for(const c of CUTS){ const d=t-c; if(d>=0&&d<0.12){ g.fillStyle=`rgba(255,255,255,${0.35*(1-d/0.12)})`; g.fillRect(0,0,1080,1920); } } }
+</script></body></html>
