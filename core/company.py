@@ -7,9 +7,12 @@ Yahoo Finance (yfinance) et sont mises en cache par `sheet.py`.
 from __future__ import annotations
 
 import re
+import time
 from datetime import date, timedelta
+from urllib.parse import quote
 
 import pandas as pd
+import requests
 import yfinance as yf
 
 from core import market
@@ -239,6 +242,83 @@ def yearly_results(income: pd.DataFrame | None, years: int = 4) -> list[dict]:
     return rows[::-1]
 
 
+# --- Les indicateurs calculés ici (étape 67) : quand Yahoo refuse sa fiche, ou n'y donne pas tout -------------------------
+
+
+def last_year(frame: pd.DataFrame | None, rows: list[str], today: date | None = None) -> dict[str, float] | None:
+    """Le total de chaque ligne sur les quatre derniers trimestres publiés, tous présents et qui se suivent ; None sinon
+    (beaucoup d'entreprises européennes ne publient que deux fois par an)."""
+    if frame is None or frame.empty or any(row not in frame.index for row in rows):
+        return None
+    table = frame.loc[rows].dropna(axis=1)
+    columns = sorted(table.columns, reverse=True)[:4]
+    if len(columns) < 4 or not 250 <= (columns[0] - columns[3]).days <= 300:
+        return None
+    if (pd.Timestamp(today or date.today()) - columns[0]).days > 220:  # des comptes trop vieux
+        return None
+    return {row: float(table.loc[row, columns].sum()) for row in rows}
+
+
+def _latest(frame: pd.DataFrame | None, row: str) -> list[tuple[pd.Timestamp, float]]:
+    """Les valeurs publiées d'une ligne, de la plus récente à la plus ancienne."""
+    if frame is None or frame.empty or row not in frame.index:
+        return []
+    return [(day, float(value)) for day, value in frame.loc[row].dropna().sort_index(ascending=False).items()]
+
+
+def compute_ratios(quarters: pd.DataFrame | None, years: pd.DataFrame | None, balance: pd.DataFrame | None,
+                   price: float | None, comparable: bool, today: date | None = None) -> dict[str, float]:
+    """Les indicateurs qui se calculent avec les comptes publiés et le cours, sous les noms de Yahoo (`INDICATORS`).
+    `comparable` : les comptes et le cours sont dans la même monnaie, et une action cotée vaut bien une action de
+    l'entreprise ; sinon, seuls les rapports entre deux lignes des comptes (marge, ROE, croissance) sont calculés."""
+    found: dict[str, float] = {}
+    profit, sales, share = "Net Income Common Stockholders", "Total Revenue", "Diluted EPS"
+    annual = {row: _latest(years, row) for row in (profit, sales, share)}
+
+    def total(rows: list[str]) -> dict[str, float] | None:
+        if recent := last_year(quarters, rows, today):
+            return recent
+        dated = [dict(annual[row]) for row in rows]
+        common = sorted(set(dated[0]).intersection(*dated[1:]), reverse=True)
+        return {row: values[common[0]] for row, values in zip(rows, dated)} if common else None
+
+    owned = _latest(balance, "Common Stock Equity") or _latest(balance, "Stockholders Equity")
+    equity = [value for _, value in owned]
+    if (both := total([profit, sales])) and both[sales] > 0:
+        found["profitMargins"] = both[profit] / both[sales]
+    if (earned := total([profit])) and equity and equity[0] > 0:
+        # comme Yahoo : la moyenne des capitaux propres d'aujourd'hui et d'il y a un an
+        year_ago = next((value for day, value in owned if 350 <= (owned[0][0] - day).days <= 380), equity[0])
+        found["returnOnEquity"] = earned[profit] / ((equity[0] + year_ago) / 2)
+    recent = _latest(quarters, sales)
+    before = next((value for day, value in recent if recent and 350 <= (recent[0][0] - day).days <= 380), None)
+    if before and before > 0:  # le dernier trimestre, comparé au même un an plus tôt
+        found["revenueGrowth"] = recent[0][1] / before - 1
+    elif len(annual[sales]) > 1 and annual[sales][1][1] > 0:
+        found["revenueGrowth"] = annual[sales][0][1] / annual[sales][1][1] - 1
+    if comparable and price:
+        shares = [value for _, value in _latest(balance, "Ordinary Shares Number")]
+        if shares:
+            found["marketCap"] = price * shares[0]
+            if equity and equity[0] > 0:
+                found["priceToBook"] = price * shares[0] / equity[0]
+        if (per_share := total([share])) and per_share[share] > 0:  # en perte, le PER n'a pas de sens
+            found["trailingPE"] = price / per_share[share]
+    return found
+
+
+def beta(closes: pd.Series, index: pd.Series) -> float | None:
+    """Le bêta sur cinq ans, en variations mensuelles face au S&P 500 (la méthode de Yahoo) ; None avec moins de trois ans."""
+    def monthly(series: pd.Series) -> pd.Series:
+        series = series.dropna()
+        return series.groupby([series.index.year, series.index.month]).last().pct_change().dropna()
+
+    both = pd.concat([monthly(closes), monthly(index)], axis=1, keys=["a", "b"]).dropna()
+    if len(both) < 36 or not both["b"].var():
+        return None
+    return float(both["a"].cov(both["b"]) / both["b"].var())
+
+
 def annual_dividends(payments: list[tuple[str, float]], today: date | None = None, years: int = 5) -> list[tuple[int, float]]:
     """Le dividende total versé par année civile, pour les `years` dernières années COMPLÈTES : [(2021, 6.0), …].
     `payments` : [("2025-12-02", 5.5), …]. L'année en cours est laissée de côté : elle est incomplète."""
@@ -328,6 +408,32 @@ def fetch_income(symbol: str) -> list[dict]:
     with market.yahoo_call():
         income = yf.Ticker(symbol).income_stmt
     return yearly_results(income)
+
+
+def _accounts_currency(symbol: str) -> str:
+    """La monnaie des comptes publiés (TotalEnergies compte en dollars et cote en euros), ou une chaîne vide."""
+    now = int(time.time())
+    answer = requests.get(f"https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{quote(symbol)}",
+                          params={"symbol": symbol, "type": "annualNetIncome", "period1": now - 3 * 365 * 86400, "period2": now},
+                          headers={"User-Agent": "Mozilla/5.0"}, timeout=8)
+    for series in answer.json()["timeseries"]["result"] if answer.ok else []:
+        for value in series.get("annualNetIncome") or []:
+            if value and value.get("currencyCode"):
+                return value["currencyCode"]
+    return ""
+
+
+def fetch_ratios(symbol: str) -> dict[str, float]:
+    """Les indicateurs calculés d'après les comptes publiés (voir `compute_ratios`), quand la fiche Yahoo ne les donne pas."""
+    with market.yahoo_call():
+        ticker = yf.Ticker(symbol)
+        quarters, years, balance = ticker.quarterly_income_stmt, ticker.income_stmt, ticker.quarterly_balance_sheet
+        meta = ticker.history_metadata or {}
+    price, currency = meta.get("regularMarketPrice"), meta.get("currency")
+    # à New York, un titre étranger (ADR) peut valoir deux ou six actions de l'entreprise : on ne calcule qu'avec les
+    # entreprises américaines que le site connaît ; ailleurs, le titre coté est l'action elle-même
+    at_home = "." in symbol or market.place_of(symbol) is not None
+    return compute_ratios(quarters, years, balance, price, at_home and bool(currency) and _accounts_currency(symbol) == currency)
 
 
 def fetch_dividends(symbol: str) -> list[tuple[str, float]]:

@@ -66,3 +66,11 @@ def test_une_adresse_de_photo_encodee_est_remise_en_clair():
 
     assert _entry_image({"media_content": [{"url": "https%3A%2F%2Fexemple.fr%2Fa.jpg"}]}) == "https://exemple.fr/a.jpg"
     assert _entry_image({"media_content": [{"url": "https://a.fr/_ipx/x%2Fb.jpg"}]}) == "https://a.fr/_ipx/x%2Fb.jpg"
+
+
+def test_un_resume_reduit_a_une_adresse_disparait():
+    from core.sources import clean_html
+
+    assert clean_html("https://www.tradingsat.com/actualites/lvmh-1176108.html") == ""
+    assert clean_html("Investing.com -- Erste a une vue positive") == "Erste a une vue positive"
+    assert clean_html("Voir https://a.fr pour la suite") == "Voir https://a.fr pour la suite"

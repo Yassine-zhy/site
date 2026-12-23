@@ -14,8 +14,12 @@ d'avance dans Blender**, dans les couleurs du site : bleu nuit, bleu FinVeille, 
 | Simulateurs | « Et si j'avais investi ? » : une somme placée il y a 1 à 20 ans, avec les vrais cours, à partager par un lien |
 | Quiz | la réponse n'apparaît plus dans la définition ; touches A à D et Entrée ; « Refaire mes erreurs » |
 | Recherche | les dépêches aussi, et les flèches ↓ ↑ pour parcourir les résultats |
+| Fiches | les indicateurs clés ne sont plus une rangée de tirets quand Yahoo refuse sa fiche : ils sont calculés ici |
 | Fiches | « Partager » ; changer de période ne recalcule que le graphique |
 | Bitcoin | la même variation (24 h) dans le bandeau et sur la page Crypto |
+| Glossaire | 93 mots au lieu de 55 ; ils nourrissent aussi le quiz et la recherche |
+| Photos des dépêches | demandées à la bonne taille : 185 Ko sur l'accueil au lieu de 1 700 |
+| Adresse fausse | un message en français au lieu de « Page not found » |
 | Devises | onze monnaies de plus : dirham, francs CFA, dinars, naira, rand… |
 
 ## Les objets : de Blender à la page
@@ -38,11 +42,23 @@ Streamlit ne dit pas au navigateur combien de temps garder les fichiers de `stat
 une version (`?v=…`), un jour pour une image sans version, jamais pour du code sans version. En ligne, `deploy/entrypoint.sh` lance donc
 `streamlit run serve.py` ; pour développer, `streamlit run app.py` marche toujours.
 
+## Les indicateurs calculés
+
+Yahoo refuse souvent la fiche complète d'une entreprise (trop de demandes) : LVMH n'affichait que des « — ». Les comptes publiés, eux,
+passent par une autre route. `core/company.py` (`compute_ratios`, `beta`) en tire la capitalisation, le PER, le cours sur valeur comptable,
+la marge, le ROE, la croissance et le bêta, avec les définitions de Yahoo. La page le dit sous le tableau. Deux garde-fous :
+
+- les comptes et le cours doivent être dans **la même monnaie** (TotalEnergies compte en dollars et cote en euros) ;
+- à New York, un titre étranger peut valoir deux ou six actions de l'entreprise : on ne calcule alors que ce qui vient des comptes seuls.
+
+Le PER prévisionnel et le ratio VE / EBITDA ne se calculent pas ainsi : sans Yahoo, ils restent « — ».
+
 ## Pour vérifier
 
 | Contrôle | Commande |
 | --- | --- |
 | Objets, pièces, cours | `pytest tests/test_photos.py` |
 | Fil de l'accueil, tendances | `pytest tests/test_fil_propre.py` |
+| Indicateurs calculés | `pytest tests/test_indicateurs_calcules.py` |
 | Cache | `pytest tests/test_serve.py` |
 | Refaire un objet | `python tools/blender/photo.py kit --kinds bell --frames 15 --out rendus`, puis `python tools/blender/develop.py` |

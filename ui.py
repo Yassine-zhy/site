@@ -558,7 +558,7 @@ def _fetch_now(key: str, fetch, args, empty):
 LIVE = {"on": False, "seen": 0.0}
 TTLS = {"quotes": 60, "world": 120, "cac40": 120, "place": 900, "africa": 300, "crypto_markets": 300, "crypto_spot": 20,
         "crypto_overview": 300, "euro_rates": 600, "fear_greed": 3600, "macro": 6 * 3600, "yield_curves": 6 * 3600,
-        "calendar": 6 * 3600, "profile": 6 * 3600, "search": 3600, "overview": 6 * 3600, "income": 6 * 3600,
+        "calendar": 6 * 3600, "profile": 6 * 3600, "search": 3600, "overview": 6 * 3600, "ratios": 6 * 3600, "income": 6 * 3600,
         "dividends": 6 * 3600, "analysts": 6 * 3600, "coin": 600, "coin_texts": 6 * 3600, "coin_chart": 600,
         "coin_search": 3600}
 SPINNERS = {"place": "Chargement des cours de la place…", "cac40": "Chargement des 40 valeurs du CAC 40…",
@@ -591,8 +591,10 @@ def _own(value):
 
 def _remember(key: str, value):
     LAST_GOOD.put(key, value)
-    partial = key.startswith("macro|") and value[1]  # des indicateurs manquent : nouvel essai dans cinq minutes
-    _STAMPS.put(key, (time.monotonic() - (_ttl("macro") - 300 if partial else 0), value))
+    # des indicateurs manquent (statistiques officielles, ou fiche minimale d'une action) : nouvel essai dans cinq minutes
+    partial = (key.startswith("macro|") and value[1]) or (
+        key.startswith("overview|") and value.get("quoteType") == "EQUITY" and value.get("marketCap") is None)
+    _STAMPS.put(key, (time.monotonic() - (6 * 3600 - 300 if partial else 0), value))
     return value
 
 
