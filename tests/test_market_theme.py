@@ -124,7 +124,7 @@ def test_chaque_maquette_a_une_action():
 
     for name, (_, settings, _, _) in scene3d.OBJECTS.items():
         act = settings["act"]
-        assert act["type"] in {"search", "reveal", "ask", "next"}, name
+        assert act["type"] in {"search", "reveal", "ask", "next", "open"}, name
         assert (act.get("hintAll") or act["hint"]).startswith("Cliquer"), name  # le survol annonce le clic
         if act["type"] == "reveal":
             assert act["in"] and act["keyed"], name

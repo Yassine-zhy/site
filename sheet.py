@@ -163,7 +163,7 @@ def price_chart(closes: pd.Series, currency: str, long_period: bool, markers: pd
                      alt.Tooltip("titre:N", title="Dépêche"), alt.Tooltip("source:N", title="Source")],
         )
         layers = layers + news
-    return layers.properties(height=280, background="transparent")  # fond de la carte
+    return layers.properties(height=430, background="transparent")  # fond de la carte
 
 
 def agenda_html(symbol: str, currency: str) -> str:

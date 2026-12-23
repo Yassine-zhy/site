@@ -64,7 +64,8 @@ follows = storage.list_follows(user)
 
 if not follows:
     theme.section("Pour commencer")
-    st.caption("Tu ne suis rien pour l'instant. Quelques idées :")
+    theme.empty_state("following", "Tu ne suis rien pour l'instant", "Choisis une entreprise ou un thème : son fil et sa fiche "
+                      "arrivent ici. Quelques idées :")
     with st.container(horizontal=True, gap="small"):
         for kind, value, label in SUGGESTIONS:
             st.button(label, key=f"suggest_{value}", icon=":material/add:", on_click=follow, args=(user, kind, value, label))

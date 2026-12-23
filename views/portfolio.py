@@ -120,8 +120,8 @@ with st.container(horizontal=True, gap="small"):
 
 if not positions:
     theme.section("Pour commencer")
-    st.caption("Ton portefeuille est vide. Ajoute une position, ou charge un exemple : 4 actions achetées il y a "
-               "six mois, au cours de l'époque.")
+    theme.empty_state("portfolio", "Ton portefeuille est vide", "Ajoute une position, ou charge un exemple : 4 actions achetées "
+                      "il y a six mois, au cours de l'époque.")
     st.button("Charger un portefeuille d'exemple", icon=":material/science:", on_click=load_example, args=(user,))
     end_page()
 

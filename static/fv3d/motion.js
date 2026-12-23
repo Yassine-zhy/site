@@ -120,7 +120,7 @@ function wires(gsap, ST) {
 // Plus de lecture automatique : la maquette montre l'entreprise qu'on choisit, d'un clic sur sa pastille ou sur son
 // immeuble (window.__fvFilm, lu par vitrines.js) ; rien ne tourne en continu.
 function installFilm() {
-  const state = (window.__fvFilm = { el: null, kinds: ["film"], chapter: 0 });
+  const state = (window.__fvFilm = { el: null, kinds: ["film"], chapter: 0, picked: false });
   let cards = [], chips = [];
   const go = (i) => {
     if (!cards.length) return;
@@ -135,10 +135,13 @@ function installFilm() {
     cards = [...el.querySelectorAll(".fv-film-scene")];
     chips = [...el.querySelectorAll(".fv-film-strip button")];
     state.kinds = cards.map((c) => c.dataset.pose);
-    chips.forEach((b, i) => b.addEventListener("click", () => go(i)));
+    state.picked = false;
+    // un choix rapproche la caméra de l'immeuble ; choisir le même encore une fois rend toute la ville
+    const pick = (i) => { state.picked = !(state.picked && state.chapter === i); go(i); };
+    chips.forEach((b, i) => b.addEventListener("click", () => pick(i)));
     el.addEventListener("fv-film-pick", (e) => {
       const i = cards.findIndex((c) => c.dataset.pose === `n:${e.detail}`);
-      if (i >= 0) go(i);
+      if (i >= 0) pick(i);
     });
     go(0);
   };

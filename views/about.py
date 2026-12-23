@@ -4,6 +4,7 @@ from pathlib import Path
 
 import streamlit as st
 
+import scene3d
 import theme
 from core.config import RSS_FEEDS
 from core.glossary import GLOSSARY
@@ -29,15 +30,18 @@ theme.section("En chiffres")
 st.html(
     '<div class="fv-bento">'
     f'<div><b><em>{len(RSS_FEEDS)}</em></b><span>sources d\'actualité, lues au plus toutes les 15 minutes</span></div>'
-    '<div><b>40</b><span>valeurs du CAC 40, en tours de lumière sur le fil</span></div>'
+    f'<div><b>{len(scene3d.OBJECTS)}</b><span>objets 3D, un par page, nourris des vraies données</span></div>'
     f'<div><b>{len(GLOSSARY)}</b><span>termes de la finance, expliqués simplement</span></div>'
     f'<div><b>{STEPS}</b><span>étapes, chacune expliquée dans un guide</span></div>'
     "<div class=\"is-wide\"><b>Une IA <em>qui cite</em></b><span>Résumés et réponses s'appuient sur les dépêches du "
     "moment : chaque affirmation renvoie à son article.</span></div>"
-    "<div class=\"is-wide\"><b>Un monde <em>en 3D</em></b><span>Chaque page a son décor, construit à partir des "
-    "vraies données : la ville du CAC 40, le globe des places boursières, la chaîne du bitcoin.</span></div>"
+    "<div class=\"is-wide\"><b>Un monde <em>en 3D</em></b><span>Les entreprises du jour sont une ville, les places "
+    "boursières un globe, les cryptomonnaies des pièces gravées. Tout se touche.</span></div>"
     "</div>"
 )
+
+theme.section("La collection", "un objet par page")
+st.html(theme.shortcuts_html())
 
 theme.section("Sous le capot")
 st.html('<ul class="fv-stack">' + "".join(f"<li>{esc(name)}</li>" for name in STACK) + "</ul>"
