@@ -86,3 +86,14 @@ def test_et_si_j_avais_investi():
     low, day = sim.deepest(value)
     assert low == pytest.approx(600) and day == pd.Timestamp("2021-06-01")
     assert sim.what_if(closes, 1000, "2030-01-01").empty
+
+
+def test_aucun_graphique_ne_lit_une_colonne_a_apostrophe():
+    """Vega s'arrête sur « pouvoir d'achat:Q » (« Access path missing closing quote ») et n'affiche rien."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    found = [f"{path.name} : {field}" for path in [*root.glob("*.py"), *root.glob("views/*.py")]
+             for field in re.findall(r"\"([^\"\n{}]*'[^\"\n{}]*:[QNOT])\"", path.read_text(encoding="utf-8"))]
+    assert not found
