@@ -643,3 +643,18 @@ def closes_table(symbols: list[str], period: str = "1y") -> pd.DataFrame:
     available = [s for s in symbols if s in data.columns.get_level_values(0)]
     table = pd.DataFrame({s: data[s]["Close"] for s in available})
     return table.dropna(how="all").ffill().dropna()
+
+
+def up_to_quote(closes: pd.Series, quote) -> pd.Series:
+    """Les clôtures, terminées par le cours affiché (étape 65) : l'historique de Yahoo a parfois une séance de retard sur le
+    cours, et le graphique d'une fiche s'arrêtait alors à un autre prix que son en-tête."""
+    days = getattr(getattr(quote, "history", None), "index", None)
+    if days is None or not len(days) or not len(closes) or not hasattr(days[-1], "date"):
+        return closes
+    day, last = days[-1].date(), closes.index[-1]
+    if day < last.date():
+        return closes
+    closes = closes.copy()
+    stamp = last if day == last.date() else pd.Timestamp(day, tz=last.tz)
+    closes.loc[stamp] = float(quote.last)
+    return closes

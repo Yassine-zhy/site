@@ -2052,6 +2052,113 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   .fv-hero.has-obj .fv-hero-aside { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .7rem 0; padding: 0 1.1rem 1rem !important; }
   .stApp .fv-hero.has-obj .fv-float:nth-child(odd) { padding-left: 0 !important; border-left: 0 !important; }
 }
+/* ==== Étape 65 : une vraie une, un fil en frise, des courbes qui remplissent leur carte ================================
+   La une : une mosaïque de photos sur toute la largeur, les titres posés dessus (le voile sombre les garde lisibles). */
+.st-key-fvmosaic { display: grid !important; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-rows: 15.5rem; gap: .8rem !important; }
+.st-key-fvmosaic > * { grid-column: span 2; min-width: 0; width: auto !important; height: 100%; }
+.st-key-fvmosaic > :first-child { grid-column: span 4; grid-row: span 2; }
+.stApp .st-key-fvmosaic [class*="st-key-fvlead_"], .stApp .st-key-fvmosaic [class*="st-key-fvtile_"] { position: relative; height: 100%; padding: 0 !important;
+  overflow: hidden; border-radius: 18px !important; }
+.st-key-fvmosaic [data-testid="stElementContainer"], .st-key-fvmosaic [data-testid="stHtml"] { position: static !important; }
+.stApp .st-key-fvmosaic .fv-item { position: absolute; inset: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; border: 0; }
+.stApp .st-key-fvmosaic .fv-media { position: absolute; inset: 0; border-radius: 0; }
+.stApp .st-key-fvmosaic .fv-media > img { width: 100%; height: 100%; aspect-ratio: auto; transition: transform .6s cubic-bezier(.2,.7,.2,1) !important; }
+.stApp .st-key-fvmosaic .fv-item:hover .fv-media > img { transform: scale(1.03) !important; }
+.st-key-fvmosaic .fv-item:not(.no-media)::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: linear-gradient(180deg, rgba(4,6,14,.18) 0, rgba(4,6,14,.12) 22%, rgba(4,6,14,.72) 56%, rgba(4,6,14,.94) 100%); }
+.stApp .st-key-fvmosaic .fv-item-text { position: relative; z-index: 1; padding: 1.1rem 1.2rem 1.15rem; pointer-events: none; }
+.st-key-fvmosaic .fv-item-text a { pointer-events: auto; }
+.st-key-fvmosaic .fv-kicker .fv-ago { display: none; }
+.stApp .st-key-fvmosaic .fv-headline { min-height: 0; margin: .35rem 0 0 !important; font-size: 1.12rem !important; line-height: 1.26 !important; padding-bottom: .06em !important; }
+.stApp .st-key-fvmosaic .fv-lead .fv-headline { max-width: 24ch; font-size: clamp(1.7rem, 3.1vw, 2.7rem) !important; line-height: 1.08 !important; letter-spacing: -.03em !important; }
+.st-key-fvmosaic .fv-lead .fv-item-text { padding: 1.8rem 1.9rem !important; }
+.st-key-fvmosaic .fv-lead .fv-dek { max-width: 62ch; margin-top: .7rem; font-size: 1.02rem; -webkit-line-clamp: 2; }
+.stApp .st-key-fvmosaic .fv-item:not(.no-media) :is(.fv-headline a, .fv-cat, .fv-src) { color: #fff !important; }
+.stApp .st-key-fvmosaic .fv-item:not(.no-media) :is(.fv-kicker, .fv-echo, .fv-dek, .fv-tile-src, .fv-time) { color: rgba(255,255,255,.82) !important; }
+.stApp .st-key-fvmosaic .fv-item:not(.no-media) .fv-headline a:hover { color: #cfdcff !important; }
+/* sans photo : la carte prend la couleur de sa rubrique, le titre devient l'image */
+.stApp .st-key-fvmosaic .fv-item.no-media { padding: 0; border: 0 !important; background: linear-gradient(200deg, color-mix(in srgb, var(--c) 30%, var(--fv-surface)), var(--fv-surface) 78%); }
+.stApp .st-key-fvmosaic .layout-tile.no-media .fv-headline { font-size: 1.3rem !important; -webkit-line-clamp: 5; }
+.stApp .st-key-fvmosaic .layout-tile.no-media .fv-dek { display: none; }
+.stApp .st-key-fvmosaic [class*="st-key-fvactions_"] { position: absolute; z-index: 2; top: .7rem; right: .7rem; width: auto !important; padding: 0; gap: .3rem !important; opacity: 0; transition: opacity .18s; }
+.stApp .st-key-fvmosaic [class*="st-key-fvactions_"] :is(button, a) { min-height: 2.1rem; padding: .2rem .6rem !important; border-radius: 9px; background: rgba(8,10,18,.78) !important; color: #fff !important; }
+.stApp .st-key-fvmosaic > :hover [class*="st-key-fvactions_"], .st-key-fvmosaic [class*="st-key-fvactions_"]:focus-within { opacity: 1; }
+/* un résumé ouvert : la carte s'agrandit, le texte passe sous la photo */
+.stApp .st-key-fvmosaic > :has([class*="st-key-fvactions_open_"]) { grid-column: 1 / -1; grid-row: auto; height: auto; }
+.st-key-fvmosaic:has([class*="st-key-fvactions_open_"]) { grid-auto-rows: minmax(15.5rem, auto); }
+.stApp .st-key-fvmosaic > :has([class*="st-key-fvactions_open_"]) .fv-item { position: relative; min-height: 20rem; }
+.stApp .st-key-fvmosaic [class*="st-key-fvactions_open_"] { position: static; opacity: 1; padding: 0 1.2rem 1rem; }
+.st-key-fvmosaic [class*="st-key-fvactions_open_"], .st-key-fvmosaic .fv-summary { margin-inline: 1.2rem; }
+
+/* Le fil : l'heure à gauche, comme sur un télex ; les boutons viennent quand on en a besoin */
+.stApp [class*="st-key-fvcard_"] { padding: 0 !important; gap: 0 !important; border: 0 !important; border-bottom: 1px solid var(--fv-line) !important; border-radius: 0 !important; background: none !important; }
+.stApp [class*="st-key-fvcard_"]:hover { background: var(--fv-hover) !important; }
+.st-key-fvpanel_feed > :last-child [class*="st-key-fvcard_"] { border-bottom: 0 !important; }
+.fv-item.layout-row, .fv-item.layout-row.has-thumb { display: grid; grid-template-columns: 4.4rem minmax(0, 1fr); gap: 0 1.1rem; align-items: start; padding: 1.05rem 1.3rem 1rem; }
+.fv-item.layout-row.has-thumb { grid-template-columns: 4.4rem minmax(0, 1fr) 132px; }
+.fv-when { padding-top: .1rem; }
+.fv-when .fv-time { display: block; font: 600 1.05rem/1.25 var(--fv-sans); letter-spacing: -.01em; font-variant-numeric: tabular-nums; color: var(--fv-text); }
+.fv-when .fv-ago { display: block; margin-top: .1rem; font-size: .74rem; line-height: 1.3; color: var(--fv-muted); }
+.layout-row .fv-item-text { display: flex; flex-direction: column; min-width: 0; }
+.stApp .layout-row .fv-headline { order: 1; margin: 0 !important; font-size: 1.12rem !important; line-height: 1.32 !important; text-wrap: pretty; }
+.layout-row .fv-dek { order: 2; margin-top: .3rem; -webkit-line-clamp: 1; }
+.layout-row .fv-kicker { order: 3; margin-top: .45rem; min-height: 1.7rem; }
+.layout-row .fv-thumb { margin: 0; } .layout-row .fv-thumb > img { width: 132px; }
+.stApp [class*="st-key-fvcard_"] [class*="st-key-fvactions_"]:not([class*="st-key-fvactions_open_"]) { position: absolute; z-index: 1; right: 1.1rem; bottom: .85rem; width: auto !important; gap: .15rem !important;
+  opacity: 0; transition: opacity .15s; background: var(--fv-hover); border-radius: 8px; }
+.stApp [class*="st-key-fvcard_"]:has(.fv-thumb) [class*="st-key-fvactions_"]:not([class*="st-key-fvactions_open_"]) { right: calc(132px + 2.3rem); }
+.stApp [class*="st-key-fvcard_"]:hover [class*="st-key-fvactions_"], .stApp [class*="st-key-fvcard_"] [class*="st-key-fvactions_"]:focus-within { opacity: 1; }
+.stApp [class*="st-key-fvactions_open_"] { padding: 0 1.3rem .8rem 6.8rem; }
+[class*="st-key-fvcard_"] :is(.fv-summary, .fv-note-block) { margin-inline: 6.8rem 1.3rem; }
+@media (min-width: 641px) { .stApp [data-testid="stColumn"]:has(.fv-sources) { align-self: stretch; }
+  .stApp [data-testid="stColumn"]:has(.fv-sources) > div { position: sticky; top: 5.6rem; height: auto !important; } }
+@media (hover: none) { .stApp [class*="st-key-fvactions_"] { opacity: 1 !important; } }
+
+/* Les tuiles : la courbe occupe tout le bas de la carte, d'un bord à l'autre */
+.fv-tile-groups { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 0 1.6rem; }
+.fv-tile-groups > div { grid-column: 1 / -1; min-width: 0; }
+.fv-tile-groups > div[style="--n:2"], .fv-tile-groups > div[style="--n:1"] { grid-column: span 6; }
+.stApp .fv-tile { grid-template-columns: minmax(0, 1fr) auto; grid-template-areas: "label delta" "value sub"; align-items: baseline; gap: .15rem .6rem;
+  padding: 1rem 1.1rem 5.4rem !important; border-radius: 16px !important; }
+.stApp .fv-tile.is-up, .stApp .fv-tile.is-down { background: var(--fv-surface) !important; }
+.stApp .fv-tile > img { display: block !important; position: absolute; inset: auto 0 0 0; width: 100%; height: 4.9rem; object-fit: fill; transition: height .3s cubic-bezier(.2,.7,.2,1); }
+.stApp .fv-tile:hover > img { height: 5.6rem; }
+.stApp .fv-tile:not(:has(> img)) { padding-bottom: 1rem !important; }
+.fv-tile-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stApp .fv-tile-delta { justify-self: end; font-size: .9rem; white-space: nowrap; }
+.fv-tile-groups > div[style="--n:5"] .fv-tile-sub { display: none; }
+.stApp .fv-tile-sub { justify-self: end; margin: 0; padding: 0; border: 0; white-space: nowrap; }
+
+/* La fiche : le cours en grand dans l'en-tête, le graphique sur toute la largeur */
+.stApp .fv-hero.has-obj .fv-hero-aside:has(> .fv-float:only-child) { display: block; }
+.stApp .fv-hero.has-obj .fv-float:only-child { display: flex; flex-wrap: wrap; align-items: baseline; gap: 0 1rem; }
+.stApp .fv-float:only-child .fv-float-name { display: none; }
+.stApp .fv-float:only-child .fv-float-value { font-size: clamp(2.6rem, 6vw, 4.6rem) !important; line-height: 1 !important; letter-spacing: -.045em !important; }
+.stApp .fv-float:only-child .fv-float-delta { font-size: 1.35rem; }
+.fv-stats { display: grid; grid-template-columns: repeat(var(--k, 5), minmax(0, 1fr)); margin: .2rem 0 0; border: 1px solid var(--fv-line); border-radius: 16px; overflow: hidden; background: var(--fv-line); gap: 1px; }
+.fv-stats > div { padding: 1rem 1.1rem .95rem; background: var(--fv-surface); cursor: help; }
+.fv-stats dt { min-height: 2.3em; font-size: .82rem; line-height: 1.3; color: var(--fv-muted); }
+.fv-stats dd { margin: .2rem 0 0; font-size: 1.4rem; font-weight: 600; letter-spacing: -.02em; font-variant-numeric: tabular-nums; }
+@media (max-width: 1000px) { .fv-stats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .st-key-fvmosaic { grid-auto-rows: 13rem; } .st-key-fvmosaic > * { grid-column: span 3; } .st-key-fvmosaic > :first-child { grid-column: 1 / -1; }
+  .st-key-fvmosaic > :last-child:nth-child(even) { grid-column: 1 / -1; } }
+@media (max-width: 640px) {
+  .st-key-fvmosaic { grid-auto-rows: 12.5rem; gap: .6rem !important; } .st-key-fvmosaic > *, .fv-tile-groups > div { grid-column: 1 / -1 !important; }
+  .st-key-fvmosaic .fv-lead .fv-item-text { padding: 1.1rem !important; } .st-key-fvmosaic .fv-lead .fv-dek { display: none; }
+  .fv-item.layout-row, .fv-item.layout-row.has-thumb { grid-template-columns: minmax(0, 1fr); padding: .9rem 1rem .3rem; }
+  .fv-item.layout-row.has-thumb { grid-template-columns: minmax(0, 1fr) 84px; gap: 0 .9rem; } .layout-row .fv-thumb { grid-column: 2; grid-row: 1 / span 2; } .layout-row .fv-thumb > img { width: 84px; aspect-ratio: 1; }
+  .fv-when { display: flex; align-items: baseline; gap: .5rem; padding: 0 0 .25rem; } .fv-when .fv-time { font-size: .84rem; }
+  .stApp [class*="st-key-fvcard_"] [class*="st-key-fvactions_"] { position: static !important; padding: 0 .6rem .4rem !important; background: none !important; }
+  .layout-row .fv-dek { display: none; } [class*="st-key-fvcard_"] :is(.fv-summary, .fv-note-block) { margin-inline: 1rem; }
+  .stApp .fv-tile { grid-template-columns: minmax(0, 1fr); grid-template-areas: "label" "value" "delta"; padding: .8rem .85rem 3.6rem !important; }
+  .stApp .fv-tile > img { height: 3.2rem; } .stApp .fv-tile-delta { justify-self: start; } .stApp .fv-tile-sub { display: none; }
+}
+@media (prefers-reduced-motion: reduce) { .stApp .fv-tile > img, .stApp .st-key-fvmosaic .fv-media > img { transition: none !important; transform: none !important; } }
+/* une photo que le site d'origine refuse de donner : motion.js retire son cadre */
+.fv-thumb.is-broken { display: none !important; }
+.fv-item.has-thumb:has(.fv-thumb.is-broken) { grid-template-columns: 4.4rem minmax(0, 1fr) !important; }
+.fv-media.is-broken { background: linear-gradient(200deg, #1f3a7a, #0b1020 75%) !important; } .fv-media.is-broken > img { visibility: hidden; }
+@media (max-width: 640px) { .fv-item.has-thumb:has(.fv-thumb.is-broken) { grid-template-columns: minmax(0, 1fr) !important; } }
 </style>
 
 """
@@ -2600,7 +2707,7 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
         side = (f'<aside class="fv-home-news" aria-label="Les titres du moment et les marchés">'
                 + (f'<h2 class="fv-home-label">À lire maintenant</h2><ul>{items}</ul>' if items else "")
                 + (f'<h2 class="fv-home-label">Marchés</h2><div class="fv-home-mkts">{rows}</div>' if rows else "")
-                + '<a class="fv-home-all" href="#fv-fil">Toutes les dépêches</a></aside>')
+                + ('<a class="fv-home-all" href="#fv-fil">Toutes les dépêches</a>' if items else "") + "</aside>")
     return f'<section class="fv-home{" has-news" if side else ""}">{film}{side}</section><span id="fv-fil"></span>'
 
 
@@ -3023,6 +3130,20 @@ def french(chart):
     )
 
 
+def area_uri(values: list[float], end_class: str) -> str:
+    """La courbe d'une tuile (étape 65) : elle remplit toute la largeur de la carte, donc l'image s'étire (sans épaissir
+    le trait) ; ni marge, ni point final."""
+    values = [float(v) for v in values]
+    low, span = min(values), (max(values) - min(values)) or 1
+    path = " ".join(f"{i * 300 / max(len(values) - 1, 1):.1f},{74 - (v - low) / span * 66:.1f}" for i, v in enumerate(values))
+    color = {"fv-up": UP, "fv-down": DOWN}.get(end_class, NEUTRAL)
+    svg = (f'<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 80" preserveAspectRatio="none">'
+           f'<linearGradient id="g" x2="0" y2="1"><stop stop-color="{color}" stop-opacity=".34"/><stop offset="1" stop-color="{color}" stop-opacity=".02"/></linearGradient>'
+           f'<polygon points="0,80 {path} 300,80" fill="url(#g)"/><polyline points="{path}" fill="none" stroke="{color}" stroke-width="2" '
+           f'vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>')
+    return "data:image/svg+xml;base64," + base64.b64encode(svg.encode()).decode()
+
+
 def sparkline_uri(values: list[float], end_class: str, width: int = 84, height: int = 30,
                   animate: bool = False) -> str:
     """Mini-courbe en SVG, encodée comme une image (st.html n'accepte pas le SVG intégré).
@@ -3095,7 +3216,7 @@ def quote_tile(quote) -> str:
         f'<a class="fv-tile is-{trend}" href="{fiche_url(quote.symbol)}" target="_self" title="{esc(summary)}">'
         f'<div class="fv-tile-label">{esc(quote.name)}</div>'
         f'<div class="fv-tile-value">{price(quote.last)}</div>'
-        f'<img src="{sparkline_uri(month.tolist(), direction(month_change), 96, 34, animate=True)}" '
+        f'<img src="{area_uri(month.tolist(), direction(month_change))}" '
         f'alt="Un mois : {esc(signed(month_change, quote.unit))}">'
         f'<div class="fv-tile-delta">{change(quote.change, quote.unit)}</div>'
         f'<div class="fv-tile-sub">1 mois : {change(month_change, quote.unit)}</div>'

@@ -1278,8 +1278,10 @@ def article_html(article: Article, read: bool, layout: str = "row", echoes: int 
     if layout != "tile":
         kicker.append(f'<span class="fv-src"><img src="{favicon(article.url)}" alt="" loading="lazy">'
                       f"{esc(article.source)}</span>")
-    kicker += [f'<time class="fv-time" datetime="{article.published.isoformat()}">{theme.clock(article.published)}</time>',
-               f'<span class="fv-ago">{theme.time_ago(article.published)}</span>']
+    moment = [f'<time class="fv-time" datetime="{article.published.isoformat()}">{theme.clock(article.published)}</time>',
+              f'<span class="fv-ago">{theme.time_ago(article.published)}</span>']
+    if layout != "row":  # sur une ligne du fil, l'heure a sa propre colonne
+        kicker += moment
     if echoes:
         kicker.append(f'<span class="fv-echo">reprise par {echoes} autre{"s" if echoes > 1 else ""} '
                       f'source{"s" if echoes > 1 else ""}</span>')
@@ -1287,7 +1289,7 @@ def article_html(article: Article, read: bool, layout: str = "row", echoes: int 
         kicker.append('<span class="fv-flag">Lu</span>')
     heading = "h3"  # sous le titre de section (h2) : la une comme les autres, sa taille vient du CSS
     link = f'href="{safe_url(article.url)}" target="_blank" rel="noopener"'
-    title = esc(article.title)
+    title = re.sub(r" ([%?!:;»€])", "\u00a0\\1", esc(article.title))  # la ponctuation ne passe pas seule à la ligne
     if layout == "lead":  # la une : les mots du titre apparaissent l'un après l'autre (theme.py)
         title = " ".join(f'<span class="fv-w" style="--i:{i}">{word}</span>' for i, word in enumerate(title.split(" ")))
     with_dek = article.summary and (layout in ("lead", "row") or (layout == "tile" and not image))
@@ -1306,8 +1308,10 @@ def article_html(article: Article, read: bool, layout: str = "row", echoes: int 
             return f'<article class="{classes}{extra} no-media" style="--c:{color}"><div class="fv-item-text">{text}</div></article>'
         return (f'<article class="{classes}{extra}"><a class="fv-media" {link} tabindex="-1" aria-hidden="true">'
                 f'<img src="{safe_url(image)}" alt="" loading="lazy"></a><div class="fv-item-text">{text}</div></article>')
-    if layout == "row" and image:
-        return (f'<article class="{classes} has-thumb"><div class="fv-item-text">{text}</div>'
+    if layout == "row" and not image:
+        return f'<article class="{classes}"><div class="fv-when">{"".join(moment)}</div><div class="fv-item-text">{text}</div></article>'
+    if layout == "row":
+        return (f'<article class="{classes} has-thumb"><div class="fv-when">{"".join(moment)}</div><div class="fv-item-text">{text}</div>'
                 f'<a class="fv-thumb" {link} tabindex="-1" aria-hidden="true"><img src="{safe_url(image)}" alt="" loading="lazy"></a></article>')
     return f'<article class="{classes}">{text}</article>'
 
@@ -1350,7 +1354,7 @@ def article_card(
         if summary_open:
             show_summary(article, user)
         short = layout == "tile"  # vignette étroite : des icônes seules (le texte est dans l'infobulle)
-        with st.container(horizontal=True, gap="small", key=f"fvactions_{key}"):
+        with st.container(horizontal=True, gap="small", key=f"fvactions_{'open_' if summary_open or note else ''}{key}"):
             st.link_button(
                 "" if short else "Lire", article.url, icon=":material/article:", key=f"{key}_open",
                 type="tertiary", help="Lire l'article sur le site de la source",

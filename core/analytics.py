@@ -102,6 +102,7 @@ _NEWS_WORDS = {
     "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december",
     "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche", "monday", "tuesday", "wednesday",
     "thursday", "friday", "saturday", "sunday", "plans", "plan", "chip", "sees", "set", "get", "gets", "open",
+    "court", "courte", "trimestre", "quarter", "premier", "premiere",
 }
 
 
