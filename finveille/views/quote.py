@@ -61,7 +61,8 @@ with finder:
     sheet.search_box()
 
 if stock:
-    dek = f"Cours, indicateurs, résultats, avis des analystes, dividendes et actualités de {name}."
+    dek = ", ".join(part for part in (overview.get("longName"), symbol, overview.get("fullExchangeName"), overview.get("sector"),
+                                      overview.get("country")) if part)
 else:
     dek = f"Cours, graphique et performances de {name}, d'après Yahoo Finance (cours différés)."
 # Le cours le plus frais (Finnhub en temps réel pour une action américaine, sinon Yahoo) : sa fraîcheur est dite sous

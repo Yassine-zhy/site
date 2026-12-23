@@ -257,10 +257,18 @@ function installClocks() {
   setInterval(tick, 20_000);
 }
 
+// Une photo que le site d'origine refuse : on retire son cadre plutôt que d'afficher une image cassée.
+function installPhotos() {
+  const check = (img) => img.closest?.(".fv-thumb, .fv-media")?.classList.add("is-broken");
+  document.addEventListener("error", (e) => { if (e.target?.tagName === "IMG") check(e.target); }, true);
+  for (const img of document.querySelectorAll(".fv-thumb > img, .fv-media > img")) if (img.complete && !img.naturalWidth && img.src) check(img);
+}
+
 export async function installMotion() {
   if (window.__fvMotion) return;
   window.__fvMotion = true;
   installClocks();
+  installPhotos();
   installStory();
   installFilm();
   let gsap;

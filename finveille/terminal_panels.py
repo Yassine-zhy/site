@@ -23,7 +23,7 @@ import theme
 from core.config import CATEGORIES
 from core.filters import normalize
 from core import africa as africa_core
-from core.market import top_moves
+from core.market import top_moves, up_to_quote
 from theme import esc, safe_url
 from ui import search_companies
 
@@ -1002,10 +1002,7 @@ def chart_frame(history, period: str, quote=None) -> pd.DataFrame | None:
         return None
     index = pd.DatetimeIndex(closes.index)
     closes.index = index.tz_localize(None) if index.tz is not None else index
-    day = getattr(getattr(quote, "history", None), "index", None)
-    if day is not None and len(day) and hasattr(day[-1], "date") and day[-1].date() == closes.index[-1].date():
-        closes = closes.copy()
-        closes.iloc[-1] = float(quote.last)  # la courbe finit au cours affiché, à la même séance
+    closes = up_to_quote(closes, quote)  # la courbe finit au cours affiché
     frame = pd.DataFrame({"date": closes.index, "close": closes.to_numpy(),
                           "ma": closes.rolling(MA_DAYS, min_periods=MA_DAYS).mean().to_numpy()})
     days = dict(CHART_PERIODS).get(period)
