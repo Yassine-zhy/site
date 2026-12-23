@@ -798,6 +798,12 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 .fv-quote-big b { font-family: var(--fv-mono); font-size: 1.9rem; font-weight: 500; letter-spacing: -.03em; }
 .fv-quote-big span { font-size: .95rem; font-weight: 500; }
 .fv-quote-big small { font-size: .78rem; color: var(--fv-muted); }
+.fv-plain { margin: 0; border-top: 1px solid var(--fv-line); }
+.fv-plain div { display: grid; grid-template-columns: minmax(12rem, 1fr) 3fr; gap: .2rem 2rem; padding: .95rem 0; border-bottom: 1px solid var(--fv-line); }
+.fv-plain dt { font-weight: 600; font-size: .95rem; color: var(--fv-text); }
+.fv-plain dd { margin: 0; max-width: 72ch; font-size: .98rem; line-height: 1.55; color: var(--fv-muted); text-wrap: pretty; }
+.fv-plain b { color: var(--fv-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .fv-plain div { grid-template-columns: 1fr; padding: .8rem 0; } }
 .fv-ratios { margin: 0; display: grid; grid-template-columns: 1fr auto; }
 .fv-ratios dt, .fv-ratios dd { margin: 0; padding: .45rem 0; border-bottom: 1px solid var(--fv-line); font-size: .85rem; }
 .fv-ratios dt { cursor: help; color: var(--fv-muted); }
@@ -3369,9 +3375,17 @@ def footer() -> None:
     )
 
 
+CURRENCY_SIGNS = {"EUR": "€", "USD": "$", "GBP": "£", "JPY": "¥"}
+
+
+def sign(currency: str) -> str:
+    """Le signe d'une monnaie connue (« € »), sinon son code (« CHF ») ; les pence et les cents en toutes lettres."""
+    return {"GBp": "pence", "ZAc": "cents"}.get(currency) or CURRENCY_SIGNS.get(currency, currency or "")
+
+
 def compact_money(value: float, currency: str = "") -> str:
     """« 187,3 Md€ », « 4,9 Md$ » : montants en milliards ou millions, à la française."""
-    symbol = {"EUR": "€", "USD": "$", "GBP": "£", "JPY": "¥"}.get(currency, f" {currency}" if currency else "")
+    symbol = CURRENCY_SIGNS.get(currency, f" {currency}" if currency else "")
     if abs(value) >= 1e9:
         return f"{fr_number(value / 1e9, 1)} Md{symbol}"
     if abs(value) >= 1e6:
