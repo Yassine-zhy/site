@@ -19,6 +19,8 @@ d'avance dans Blender**, dans les couleurs du site : bleu nuit, bleu FinVeille, 
 | Connexion, assistant | deux panneaux refaits, sans courbe qui passe sur le texte |
 | La une et le brief | à reprises égales, une banque centrale ou une grande entreprise passe avant un communiqué ; Investing.com et sa version française comptent pour une seule source ; un même rendez-vous n'occupe pas deux rubriques |
 | Sujets qui montent | un clic ouvre le fil déjà filtré (`/?q=inflation`), directement sur les résultats |
+| Fiches étrangères | les comptes en dollars, en livres ou en rands sont convertis au taux du jour : TotalEnergies et Shell ont leur PER ; « SHELL PLC ORD EUR0.07 » s'écrit « Shell plc » |
+| Cryptomonnaies | les 14 plus connues ont une présentation en français (`core/coin_notes.py`), et `BTC-USD`, `SOL-USD`… ouvrent leur vraie page |
 | Redémarrage du serveur | la page s'affiche en 2 s au lieu de 14 : elle n'attend plus le bandeau des cours |
 | Fiches | « Partager » ; changer de période ne recalcule que le graphique |
 | Bitcoin | la même variation (24 h) dans le bandeau et sur la page Crypto |

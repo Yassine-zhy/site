@@ -85,6 +85,19 @@ def is_stock(kind: str) -> bool:
     return kind in STOCK_TYPES
 
 
+# Le jargon des places dans les noms courts de Yahoo : « SHELL PLC ORD EUR0.07 », « ROCHE HOLDING AG-GENUSSSCHEIN », « NESTLE N »
+_JARGON = re.compile(r"\b(ORD|ORDS|SHS|NPV|INH|GENUSSSCHEIN|REG|COM|CL ?[A-Z]|ADR)\b|\b(?:EUR|USD|GBP|GBX|CHF|SEK|DKK)? ?0\.\d+", re.IGNORECASE)
+
+
+def tidy_name(profile: dict) -> str | None:
+    """Le nom à montrer d'après la fiche Yahoo : le nom court, sauf s'il est tout en capitales ou plein du jargon de la
+    place ; le nom complet le remplace alors (« Shell plc »)."""
+    short, full = profile.get("shortName"), profile.get("longName")
+    if short and full and (_JARGON.search(short) or short.isupper() and " " in short):
+        return full
+    return short or full
+
+
 def known_name(symbol: str) -> str | None:
     """Le nom d'une valeur que le site connaît déjà (CAC 40, Toronto, New York, grandes entreprises, marchés)."""
     for _, _, _, members in market.PLACES.values():
@@ -267,10 +280,11 @@ def _latest(frame: pd.DataFrame | None, row: str) -> list[tuple[pd.Timestamp, fl
 
 
 def compute_ratios(quarters: pd.DataFrame | None, years: pd.DataFrame | None, balance: pd.DataFrame | None,
-                   price: float | None, comparable: bool, today: date | None = None) -> dict[str, float]:
+                   price: float | None, rate: float | None, today: date | None = None) -> dict[str, float]:
     """Les indicateurs qui se calculent avec les comptes publiés et le cours, sous les noms de Yahoo (`INDICATORS`).
-    `comparable` : les comptes et le cours sont dans la même monnaie, et une action cotée vaut bien une action de
-    l'entreprise ; sinon, seuls les rapports entre deux lignes des comptes (marge, ROE, croissance) sont calculés."""
+    `price` et `rate` : le cours, et ce que vaut une unité de la monnaie des comptes dans celle du cours (1 si c'est la même :
+    TotalEnergies compte en dollars et cote en euros). Sans taux, ou si une action cotée ne vaut pas une action de
+    l'entreprise (`rate` à None), seuls les rapports entre deux lignes des comptes (marge, ROE, croissance) sont calculés."""
     found: dict[str, float] = {}
     profit, sales, share = "Net Income Common Stockholders", "Total Revenue", "Diluted EPS"
     annual = {row: _latest(years, row) for row in (profit, sales, share)}
@@ -296,14 +310,14 @@ def compute_ratios(quarters: pd.DataFrame | None, years: pd.DataFrame | None, ba
         found["revenueGrowth"] = recent[0][1] / before - 1
     elif len(annual[sales]) > 1 and annual[sales][1][1] > 0:
         found["revenueGrowth"] = annual[sales][0][1] / annual[sales][1][1] - 1
-    if comparable and price:
+    if rate and price:
         shares = [value for _, value in _latest(balance, "Ordinary Shares Number")]
         if shares:
             found["marketCap"] = price * shares[0]
             if equity and equity[0] > 0:
-                found["priceToBook"] = price * shares[0] / equity[0]
+                found["priceToBook"] = price * shares[0] / (equity[0] * rate)
         if (per_share := total([share])) and per_share[share] > 0:  # en perte, le PER n'a pas de sens
-            found["trailingPE"] = price / per_share[share]
+            found["trailingPE"] = price / (per_share[share] * rate)
     return found
 
 
@@ -423,8 +437,21 @@ def _accounts_currency(symbol: str) -> str:
     return ""
 
 
-def fetch_ratios(symbol: str) -> dict[str, float]:
-    """Les indicateurs calculés d'après les comptes publiés (voir `compute_ratios`), quand la fiche Yahoo ne les donne pas."""
+# Londres cote en pence et Johannesburg en cents, alors que les comptes sont en livres et en rands
+SUBUNITS = {"GBp": ("GBP", 100), "ZAc": ("ZAR", 100), "ILA": ("ILS", 100)}
+
+
+def _exchange_rate(accounts: str, currency: str) -> float | None:
+    """Ce que vaut une unité de la monnaie des comptes dans celle du cours, au dernier taux de change ; None si inconnu."""
+    if not accounts or accounts == currency:
+        return 1.0 if accounts else None
+    with market.yahoo_call():
+        closes = yf.Ticker(f"{accounts}{currency}=X").history(period="5d")["Close"].dropna()
+    return float(closes.iloc[-1]) if len(closes) and closes.iloc[-1] > 0 else None
+
+
+def fetch_ratios(symbol: str) -> dict:
+    """Les indicateurs calculés d'après les comptes publiés (voir `compute_ratios`) et la monnaie de ces comptes, quand la fiche Yahoo ne les donne pas."""
     with market.yahoo_call():
         ticker = yf.Ticker(symbol)
         quarters, years, balance = ticker.quarterly_income_stmt, ticker.income_stmt, ticker.quarterly_balance_sheet
@@ -433,7 +460,11 @@ def fetch_ratios(symbol: str) -> dict[str, float]:
     # à New York, un titre étranger (ADR) peut valoir deux ou six actions de l'entreprise : on ne calcule qu'avec les
     # entreprises américaines que le site connaît ; ailleurs, le titre coté est l'action elle-même
     at_home = "." in symbol or market.place_of(symbol) is not None
-    return compute_ratios(quarters, years, balance, price, at_home and bool(currency) and _accounts_currency(symbol) == currency)
+    unit, parts = SUBUNITS.get(currency, (currency, 1))
+    accounts = _accounts_currency(symbol)
+    rate = _exchange_rate(accounts, unit) if at_home and unit and price else None
+    found = compute_ratios(quarters, years, balance, price / parts if price else None, rate)
+    return {**found, "financialCurrency": accounts} if accounts else found
 
 
 def fetch_dividends(symbol: str) -> list[tuple[str, float]]:

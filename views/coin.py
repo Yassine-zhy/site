@@ -7,7 +7,7 @@ import streamlit as st
 
 import coins
 import theme
-from core import storage
+from core import coin_notes, storage
 from core.crypto import mentions, source_label
 from theme import esc, safe_url
 from ui import NO_STATUS, api_keys, article_card, current_user, end_page, load_articles, load_crypto
@@ -193,16 +193,18 @@ if any(value is not None for _, value in moves):
 
 # C'est quoi ?
 theme.section("C'est quoi ?", detail.name)
-paragraphs = detail.description.split("\n\n") if detail.description else []
+note = coin_notes.NOTES.get(coin_id)  # notre texte d'abord : CoinGecko écrit en anglais, ou pour des spécialistes
+paragraphs = (note or detail.description or "").split("\n\n") if note or detail.description else []
 if paragraphs:
     def text_html(parts: list[str]) -> str:
         return '<div class="fvcoin-text">' + "".join(f"<p>{esc(part)}</p>" for part in parts) + "</div>"
 
-    st.html(theme.card(text_html(paragraphs[:2])))
-    if len(paragraphs) > 2:
+    shown = 3 if note else 2  # nos textes sont courts : tout est visible
+    st.html(theme.card(text_html(paragraphs[:shown])))
+    if len(paragraphs) > shown:
         with st.expander("Lire la suite"):
-            st.html(text_html(paragraphs[2:]))
-    if detail.description_lang == "en":
+            st.html(text_html(paragraphs[shown:]))
+    if detail.description_lang == "en" and not note:
         st.caption(f"Cette description n'existe qu'en anglais chez {detail.source}.")
 else:
     st.caption("Pas de description disponible pour le moment.")

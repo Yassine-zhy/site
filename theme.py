@@ -3242,7 +3242,9 @@ _SPARK_MOTION = (  # la mini-courbe se dessine, puis son aire et son point appar
 
 # --- Les fiches : chaque valeur (action, indice, devise, matière première) et chaque cryptomonnaie a sa page ------------
 # Ce sont des pages cachées du menu (app.py) ; un lien relatif marche quelle que soit la page d'où l'on vient.
-CRYPTO_IDS = {"BTC-USD": "bitcoin", "ETH-USD": "ethereum", "BTC-EUR": "bitcoin", "ETH-EUR": "ethereum"}
+_COINS = {"BTC": "bitcoin", "ETH": "ethereum", "XRP": "ripple", "BNB": "binancecoin", "SOL": "solana", "DOGE": "dogecoin", "ADA": "cardano",
+          "TRX": "tron", "LINK": "chainlink", "LTC": "litecoin", "AVAX": "avalanche-2", "DOT": "polkadot", "USDT": "tether", "USDC": "usd-coin"}
+CRYPTO_IDS = {f"{coin}-{money}": name for coin, name in _COINS.items() for money in ("USD", "EUR")}
 
 
 def fiche_url(symbol: str) -> str:

@@ -71,8 +71,9 @@ def with_ratios(symbol: str, profile: dict) -> tuple[dict, bool]:
         own, index = load_history(symbol, "5y"), load_history("^GSPC", "5y")
         if own is not None and index is not None:
             found["beta"] = company.beta(own["Close"], index["Close"])
+    accounts = {"financialCurrency": found["financialCurrency"]} if found.get("financialCurrency") else {}
     found = {key: found[key] for key in missing if found.get(key) is not None}
-    return {**profile, **found}, bool(found)
+    return {**accounts, **profile, **found}, bool(found)
 
 
 @st.cache_data(ttl=6 * 3600, max_entries=500, show_spinner=False)
@@ -121,7 +122,7 @@ def load_ticker_news(symbol: str) -> list:
 
 def display_name(symbol: str) -> str:
     """Le nom à afficher pour un symbole : celui que le site connaît, sinon celui de Yahoo, sinon le symbole."""
-    return company.known_name(symbol) or load_overview(symbol).get("shortName") or symbol
+    return company.known_name(symbol) or company.tidy_name(load_overview(symbol)) or symbol
 
 
 # --- Mise en forme -------------------------------------------------------------------------------
@@ -280,14 +281,15 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
         profile, computed = with_ratios(symbol, profile)
         rows = "".join(
             f'<div data-tip="{esc(help_text)}" tabindex="0"><dt>{esc(title)}</dt>'
-            f"<dd>{format_indicator(profile.get(key), kind, currency)}</dd></div>"
+            f"<dd>{format_indicator(profile.get(key), kind, company.SUBUNITS.get(currency, (currency,))[0])}</dd></div>"
             for key, (title, kind, help_text) in INDICATORS.items()
         )
         range_block = range_html(profile.get("fiftyTwoWeekLow"), profile.get("fiftyTwoWeekHigh"),
                                  profile.get("regularMarketPrice"), stats)
         theme.section("Indicateurs clés")
         st.html(f'<dl class="fv-stats">{rows}</dl>')
-        blocks = [block for block in (agenda_html(symbol, currency), theme.card(range_block, "Sur un an") if range_block else "")
+        accounts = profile.get("financialCurrency") or ("" if currency in company.SUBUNITS else currency)  # la monnaie des prévisions
+        blocks = [block for block in (agenda_html(symbol, accounts), theme.card(range_block, "Sur un an") if range_block else "")
                   if block]
         for column, block in zip(st.columns(len(blocks), gap="medium") if blocks else [], blocks):
             column.html(block)
