@@ -262,15 +262,35 @@ def _hourly(symbols: list[str]) -> pd.DataFrame:
     return _download(symbols, period="5d", interval="60m", group_by="ticker", progress=False, auto_adjust=False)
 
 
+def _session_day(stamp) -> date:
+    """Le jour de séance d'un cours horaire. Yahoo date tout un groupe à l'heure de New York : la séance de Tokyo du 23 y
+    commence le 22 au soir. En heure universelle, chaque séance des places suivies tient dans une seule date."""
+    return (stamp.tz_convert("UTC") if stamp.tzinfo else stamp).date()
+
+
+def _with_weekdays(data: pd.DataFrame) -> pd.DataFrame:
+    """Les jours de semaine absents des cinq dernières lignes, ajoutés vides : quand aucun instrument du groupe n'a de
+    clôture ce jour-là, Yahoo supprime la ligne entière au lieu de la laisser vide."""
+    if len(data) < 2 or not isinstance(data.index, pd.DatetimeIndex):
+        return data
+    present = {stamp.date() for stamp in data.index}
+    extra = [day for day in pd.bdate_range(data.index[-5:][0], data.index[-1]) if day.date() not in present]
+    return data.reindex(data.index.append(pd.DatetimeIndex(extra)).sort_values()) if extra else data
+
+
 def fill_last_closes(data: pd.DataFrame, symbols: list[str], hourly=_hourly) -> pd.DataFrame:
     """Yahoo publie parfois la clôture quotidienne d'une action des heures après celle de son indice : la dernière
     ligne reste vide (NaN) alors que la séance a bien eu lieu, et la page mélangerait deux séances. On la complète
     avec le dernier cours horaire de ce jour-là, en une seule requête de plus, pour les seuls instruments concernés.
     On regarde les trois dernières lignes, pas seulement la dernière : le matin à Paris, Tokyo a déjà ouvert une ligne
     « aujourd'hui » et la clôture manquante de New York est celle d'hier (étape 63).
+    Un trou peut aussi rester au milieu, la séance suivante étant déjà publiée (23 décembre 2026 : la clôture du 22 vide pour
+    tout New York ; la variation du jour partait alors du 21, −3 % pour Nvidia au lieu de +2 %). On regarde donc les jours de
+    semaine des cinq dernières lignes (étape 66).
     Un instrument sans cours horaire ce jour-là (jour férié de sa place) reste vide."""
     if data.empty or data.columns.nlevels < 2:
         return data
+    data = _with_weekdays(data)
     present = set(data.columns.get_level_values(0))
     holes = {}  # par instrument : les jours récents sans cours, après son dernier cours publié
     for symbol in symbols:
@@ -278,6 +298,8 @@ def fill_last_closes(data: pd.DataFrame, symbols: list[str], hourly=_hourly) -> 
             closes = data[symbol]["Close"]
             known = closes.last_valid_index()
             days = [day for day in data.index[-3:] if pd.isna(closes.loc[day]) and (known is None or day > known)]
+            days += [day for day in data.index[-5:]
+                     if known is not None and day < known and pd.isna(closes.loc[day]) and day.weekday() < 5]
             if days:
                 holes[symbol] = days
     missing = list(holes)
@@ -293,11 +315,13 @@ def fill_last_closes(data: pd.DataFrame, symbols: list[str], hourly=_hourly) -> 
         if symbol not in set(bars.columns.get_level_values(0)):
             continue
         closes = bars[symbol]["Close"].dropna()
+        known = data[symbol]["Close"].last_valid_index()
         for day in holes[symbol]:
-            same_day = closes[[stamp.date() == day.date() for stamp in closes.index]]
+            same_day = closes[[_session_day(stamp) == day.date() for stamp in closes.index]]
             if len(same_day):
                 data.loc[day, (symbol, "Close")] = float(same_day.iloc[-1])
-                data.attrs.setdefault("asof", {})[symbol] = _utc(same_day.index[-1])  # l'heure du dernier cours horaire
+                if known is None or day > known:  # l'heure du dernier cours horaire, si c'est lui le dernier cours
+                    data.attrs.setdefault("asof", {})[symbol] = _utc(same_day.index[-1])
     return data
 
 
@@ -330,9 +354,9 @@ def official_price(symbol: str) -> dict | None:
     """Le cours officiel affiché par Yahoo (regularMarketPrice), sa date et le fuseau de la place : une requête."""
     with yahoo_call():
         ticker = yf.Ticker(symbol)
-        ticker.history(period="5d", interval="1d", timeout=8)
+        ticker.history(period="1d", interval="5m", timeout=8)  # sur une journée, Yahoo donne aussi la clôture de la veille
         meta = ticker.history_metadata or {}
-    return {key: meta.get(key) for key in ("regularMarketPrice", "regularMarketTime", "exchangeTimezoneName")}
+    return {key: meta.get(key) for key in ("regularMarketPrice", "regularMarketTime", "exchangeTimezoneName", "previousClose")}
 
 
 def apply_official(quote: Quote, meta: dict | None) -> Quote:
@@ -355,6 +379,14 @@ def apply_official(quote: Quote, meta: dict | None) -> Quote:
     asof = _utc(moment)  # l'heure du cours officiel
     if day == last_day:
         history.iloc[-1] = float(price)
+        # Une veille complétée par un cours horaire est juste à quelques dixièmes près : on prend la clôture officielle. Si
+        # elle s'écarte plus, ou si elle est égale au cours ou à une clôture plus ancienne, Yahoo parle d'une autre séance.
+        before = (meta or {}).get("previousClose")
+        others = [float(price), *history.iloc[-6:-2].dropna()]
+        if before and len(history) > 1 and abs(float(before) / quote.previous - 1) < 0.006 \
+                and all(abs(float(before) / other - 1) > 1e-5 for other in others):
+            history.iloc[-2] = float(before)
+            return replace(quote, last=float(price), previous=float(before), history=history, asof=asof)
         return replace(quote, last=float(price), history=history, asof=asof)
     stamp_day = pd.Timestamp(day, tz=history.index.tz) if history.index.tz is not None else pd.Timestamp(day)
     history.loc[stamp_day] = float(price)
@@ -579,21 +611,25 @@ def price_history(symbol: str, period: str = "6mo") -> pd.DataFrame:
 
 
 def fill_history(history: pd.DataFrame, symbol: str, hourly=None) -> pd.DataFrame:
-    """La dernière séance, quand Yahoo n'en a pas encore publié la clôture quotidienne : le dernier cours horaire de ce
-    jour-là (comme `fill_last_closes`), pour que le graphique d'une fiche finisse au même cours que son en-tête."""
-    if len(history) < 2 or "Close" not in history or not pd.isna(history["Close"].iloc[-1]) or pd.isna(history["Close"].iloc[-2]):
+    """Les séances récentes dont Yahoo n'a pas publié la clôture quotidienne (la dernière, ou une au milieu) : le dernier
+    cours horaire de ce jour-là (comme `fill_last_closes`), pour que le graphique d'une fiche suive les cours affichés."""
+    if len(history) < 2 or "Close" not in history or history["Close"].isna().all():
+        return history
+    wide = _with_weekdays(history)
+    holes = [day for day in wide.index[-5:] if pd.isna(wide["Close"].loc[day])]
+    if not holes:
         return history
     try:
         closes = (hourly or _hourly)([symbol])[symbol]["Close"].dropna()
-        zone = history.index.tz
-        same_day = [price for stamp, price in closes.items()
-                    if (stamp.tz_convert(zone) if zone and stamp.tzinfo else stamp).date() == history.index[-1].date()]
-    except Exception:  # le complément échoue : le graphique s'arrête à la dernière clôture publiée
+        by_day = {_session_day(stamp): float(price) for stamp, price in closes.items()}  # le dernier de chaque jour
+    except Exception:  # le complément échoue : le graphique garde les clôtures publiées
         return history
-    if same_day:
-        history = history.copy()
-        history.loc[history.index[-1], "Close"] = float(same_day[-1])
-    return history
+    wide = wide.copy()
+    for day in holes:
+        if day.date() in by_day:
+            wide.loc[day, "Close"] = by_day[day.date()]
+    added = [day for day in wide.index if day not in history.index and pd.isna(wide["Close"].loc[day])]
+    return wide.drop(added)  # un jour férié ajouté pour rien repart
 
 
 def euro_rates() -> dict[str, float]:
