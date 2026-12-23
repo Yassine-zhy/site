@@ -5,10 +5,10 @@ from datetime import date
 import altair as alt
 import streamlit as st
 
+import showpieces
 import theme
 from core import simulators as sim
 from core.macro import real_rate
-from theme import esc
 from ui import company_choices, current_user, load_closes, load_macro
 
 BLUE, ORANGE = theme.SERIES_COLORS[0], theme.SERIES_COLORS[1]  # palette validée (couleurs des séries, theme.py)
@@ -27,10 +27,8 @@ def euros(value: float) -> str:
 
 
 def kpis(items: list[tuple[str, str, str]]) -> None:
-    """Une rangée de chiffres clés : (titre, valeur, précision)."""
-    st.html('<div class="fv-kpis">' + "".join(
-        f'<div class="fv-kpi"><div class="fv-kpi-label">{esc(label)}</div><div class="fv-kpi-value">{value}</div>'
-        f'<div class="fv-kpi-sub">{sub}</div></div>' for label, value, sub in items) + "</div>")
+    """Les chiffres clés : (titre, valeur, précision). Le premier, le résultat, s'affiche en géant."""
+    st.html(showpieces.STYLE + showpieces.big_number_html(items))
 
 
 def chart(layer, key: str) -> None:
@@ -75,7 +73,7 @@ def savings_view() -> None:
                                           "'Sommes versées' : 'Intérêts composés'")),
         tooltip=[alt.Tooltip("année:Q", title="Année"), alt.Tooltip("part:N", title="Part"),
                  alt.Tooltip("montant:Q", title="Montant (€)", format=",.0f")],
-    ).properties(height=300)
+    ).properties(height=380)
     chart(layer, "savings")
     if rate - fees > 0:
         st.caption(f"À {theme.fr_number(rate - fees, 1)} % net par an, un capital double en "
@@ -111,9 +109,9 @@ def dca_view() -> None:
     lump = sim.lump_sum(series, invested, first_day)
     gain = value - invested
     kpis([
+        ("Valeur aujourd'hui", euros(value), theme.change(gain / invested * 100) + " au total"),
         ("Total investi", euros(invested), f"{int(invested // monthly)} achats depuis {theme.fr_day(first_day)} "
                                            f"{first_day.year}"),
-        ("Valeur aujourd'hui", euros(value), theme.change(gain / invested * 100) + " au total"),
         ("Plus-value", theme.change(gain, "€", 0), "avant impôts et frais"),
         ("Tout investir au début", euros(lump), "même somme placée en une fois le premier jour"),
     ])
@@ -136,7 +134,7 @@ def dca_view() -> None:
         nom=lambda frame: frame["série"].map({"investi": "Investi", "valeur": "Valeur"}))
     span = float(long["montant"].max() - long["montant"].min()) or 1.0
     labels = theme.end_labels(ends, x, "montant", "nom", color, lambda v: f"{theme.fr_number(v, 0)} €", span)
-    layer = (lines + labels).properties(height=300, padding={"left": 5, "top": 22, "bottom": 5, "right": 12})
+    layer = (lines + labels).properties(height=380, padding={"left": 5, "top": 22, "bottom": 5, "right": 12})
     chart(layer, "dca")
     st.caption("Investissement programmé (« DCA ») : on investit la même somme chaque mois, quel que soit le cours. "
                "On achète plus de parts quand c'est bas, moins quand c'est haut, et on évite de devoir choisir le bon "

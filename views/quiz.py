@@ -4,6 +4,7 @@ import random
 
 import streamlit as st
 
+import showpieces
 import theme
 from core import storage
 from core.glossary import GLOSSARY, SECTIONS
@@ -43,24 +44,24 @@ def restart() -> None:
 theme.page_header("Teste ton vocabulaire", f"Teste ton vocabulaire de la finance : une définition, quatre propositions. "
                   f"{len(GLOSSARY)} termes à découvrir.", eyebrow="Quiz", accent="de la finance.", art="quiz")
 
-# --- Écran d'accueil -------------------------------------------------------------------------------
-if "quiz" not in state:
-    with st.container(key="fvbox_quizstart", width=560):
-        st.html('<h3 class="fv-box-title">Nouveau quiz</h3><p class="fv-box-text">Choisis les rubriques (aucune = '
-                "toutes) et le nombre de questions.</p>")
-        sections = st.pills("Rubriques", SECTIONS, selection_mode="multi", label_visibility="collapsed")
+st.html(showpieces.STYLE)
+if "quiz" not in state:  # étape 66 : la première question attend déjà le visiteur
+    start(10, [])
+
+# --- Les réglages : rubriques et nombre de questions -------------------------------------------------
+with st.container(horizontal=True, vertical_alignment="center", gap="small"):
+    with st.popover("Choisir les rubriques", icon=":material/tune:"):
+        sections = st.pills("Rubriques (aucune : toutes)", SECTIONS, selection_mode="multi")
         count = st.segmented_control("Nombre de questions", [5, 10, 15], default=10,
                                      format_func=lambda n: f"{n} questions")
         st.button("Commencer", type="primary", icon=":material/play_arrow:", on_click=start,
                   args=(count or 10, sections), width="stretch")
-        if user:
-            best = storage.get_setting(user, "quiz_best")
-            played = storage.get_setting(user, "quiz_played", 0)
-            if best:
-                st.caption(f"Ton meilleur score : {best['score']}/{best['total']}, {played} quiz {'joués' if played > 1 else 'joué'}.")
-        else:
-            st.caption("Connecte-toi pour enregistrer ton meilleur score.")
-    end_page()
+    if user:
+        best, played = storage.get_setting(user, "quiz_best"), storage.get_setting(user, "quiz_played", 0)
+        if best:
+            st.caption(f"Ton meilleur score : {best['score']}/{best['total']}, {played} quiz {'joués' if played > 1 else 'joué'}.")
+    else:
+        st.caption("Connecte-toi pour enregistrer ton meilleur score.")
 
 quiz, index, answers = state.quiz, state.quiz_index, state.quiz_answers
 
@@ -89,26 +90,31 @@ if index >= len(quiz):
 question = quiz[index]
 answered = len(answers) > index
 st.progress(index / len(quiz), text=f"Question {index + 1} sur {len(quiz)}, {question.section}")
-st.html(f'<section class="fv-card fv-quiz-question"><small>Quel terme correspond à cette définition ?</small>'
-        f"<p>{esc(question.definition)}</p></section>")
+st.html(f'<section class="sp-ask"><p>{esc(question.definition)}</p></section>')
 
-columns = st.columns(2)
-for position, choice in enumerate(question.choices):
-    with columns[position % 2]:
+# Une ligne de hauteur fixe au-dessus des cartes : la consigne, puis le verdict et le bouton pour continuer. Rien ne bouge
+# quand on répond, et la suite est toujours sous les yeux.
+with st.container(key="fvquizbar", horizontal=True, vertical_alignment="center"):
+    if not answered:
+        st.html('<p class="sp-hint">Quel terme correspond à cette définition ?</p>')
+    else:
+        last = index + 1 == len(quiz)
+        st.button("Voir mon score" if last else "Question suivante", type="primary",
+                  icon=":material/flag:" if last else ":material/arrow_forward:", on_click=next_question)
+        correct = answers[index] == question.answer
+        st.html(f'<p class="fv-quiz-feedback {"is-right" if correct else "is-wrong"}">'
+                + ("Bonne réponse !" if correct else f"Raté : la bonne réponse était « {esc(question.answer)} ».")
+                + "</p>")
+
+with st.container(key="fvcards"):
+    for position, choice in enumerate(question.choices):
         if not answered:
             st.button(choice, key=f"choice_{index}_{position}", on_click=answer, args=(choice,), width="stretch")
         else:
-            # Après la réponse : la bonne en vert, la mauvaise choisie en rouge (avec ✓ et ✗ : pas la couleur seule)
+            # Les cartes se retournent : la bonne en vert, la mauvaise choisie en rouge (écrit aussi, pas la couleur seule),
+            # et au dos la définition de chaque terme
             kind = "is-right" if choice == question.answer else "is-wrong" if choice == answers[index] else ""
-            mark = "✓ " if kind == "is-right" else "✗ " if kind == "is-wrong" else ""
-            st.html(f'<div class="fv-quiz-choice {kind}">{mark}{esc(choice)}</div>')
+            mark = "✓ Bonne réponse" if kind == "is-right" else "✗ Ta réponse" if kind == "is-wrong" else "ABCD"[position]
+            st.html(f'<div class="sp-face {kind}"><i>{mark}</i><b>{esc(choice)}</b><p>{esc(GLOSSARY[choice][1])}</p></div>')
 
-if answered:
-    correct = answers[index] == question.answer
-    st.html(f'<p class="fv-quiz-feedback {"is-right" if correct else "is-wrong"}">'
-            + ("Bonne réponse !" if correct else f"Raté : la bonne réponse était « {esc(question.answer)} ».")
-            + "</p>")
-    last = index + 1 == len(quiz)
-    st.button("Voir mon score" if last else "Question suivante", type="primary",
-              icon=":material/flag:" if last else ":material/arrow_forward:", on_click=next_question)
-st.button("Abandonner ce quiz", type="tertiary", on_click=restart)
+st.button("Passer à un autre quiz", type="tertiary", on_click=restart)

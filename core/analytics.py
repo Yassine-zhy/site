@@ -103,6 +103,8 @@ _NEWS_WORDS = {
     "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche", "monday", "tuesday", "wednesday",
     "thursday", "friday", "saturday", "sunday", "plans", "plan", "chip", "sees", "set", "get", "gets", "open",
     "court", "courte", "trimestre", "quarter", "premier", "premiere",
+    # étape 66 : vus dans « Les sujets qui montent »
+    "prix", "close", "closes", "higher", "lower", "canadian", "livret", "declares", "rises", "falls", "gains", "drops", "valeur",
 }
 
 

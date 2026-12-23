@@ -2,7 +2,6 @@
 de devises. Chaque valeur affichée mène à sa fiche."""
 
 from datetime import datetime, timezone
-from zoneinfo import ZoneInfo
 
 import pandas as pd
 import streamlit as st
@@ -108,14 +107,6 @@ def data_table(quotes) -> None:
         st.dataframe(table, hide_index=True, column_config=config, alt="Cours et variations des instruments")
 
 
-def visitor_zone() -> ZoneInfo:
-    """Le fuseau du navigateur ; Paris s'il est inconnu."""
-    try:
-        return ZoneInfo(st.context.timezone or "Europe/Paris")
-    except (KeyError, ValueError, OSError):
-        return ZoneInfo("Europe/Paris")
-
-
 def places_row(quotes) -> str:
     """La ligne « Les places » : pour France, Canada et États-Unis, l'indice, sa variation et la part de valeurs en
     hausse. Chaque carte mène à la vue de la place."""
@@ -147,7 +138,7 @@ def world_view() -> None:
         st.warning("Les cours ne sont pas disponibles pour le moment (Yahoo Finance ne répond pas). Réessaie dans "
                    "quelques minutes.", icon=":material/cloud_off:")
         return
-    band.html(world_day.STYLE + world_day.html(datetime.now(timezone.utc), visitor_zone(), [*quotes, *known_africa()[0]]))
+    band.html(world_day.STYLE + world_day.html(datetime.now(timezone.utc), world_day.visitor_zone(), [*quotes, *known_africa()[0]]))
     # Une section dont tous les instruments manquent (panne partielle de Yahoo) est simplement sautée :
     # st.html("") lèverait une erreur.
     sections = [

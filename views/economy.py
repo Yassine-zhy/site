@@ -6,6 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+import showpieces
 import theme
 from core import macro
 from core.macro import EA, FR, US
@@ -53,6 +54,13 @@ def cell(key: str) -> str:
         f"<small>{change}{theme.period_label(info['date'], freq)}</small></span>"
     )
 
+
+# --- L'inflation en géant, face à l'objectif de 2 % (étape 66) ----------------------------------------
+giants = [{"zone": zone, "value": macro.latest(data[key])["value"], "color": ZONE_COLORS[zone],
+           "date": theme.period_label(macro.latest(data[key])["date"], macro.frequency(data[key]))}
+          for zone, key in ROWS[0][1].items() if key in data]
+if giants:
+    st.html(showpieces.STYLE + showpieces.inflation_html(giants))
 
 # --- Le tableau de bord ---------------------------------------------------------------------------
 theme.section("Tableau de bord", "dernière valeur publiée, évolution sur un an")

@@ -6,6 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+import showpieces
 import theme
 from core import company, metrics, portfolio, storage
 from sheet import display_name
@@ -72,7 +73,24 @@ def performance_chart(data: pd.DataFrame, period: str) -> alt.LayerChart:
 flush_toast()
 theme.page_header("Ton portefeuille,", "Un portefeuille virtuel pour t'entraîner : aucun argent réel, aucune transaction.",
                   eyebrow="Mon espace", accent="sans risquer un euro.", art="portfolio")
-user = require_user()
+
+
+def preview() -> str:
+    """Sans compte : 10 000 € répartis à parts égales entre les entreprises de l'exemple, aux vrais cours des six derniers mois."""
+    symbols = tuple(s for s, _, _ in EXAMPLE)
+    closes = load_closes(symbols, "6mo")
+    if closes is None or closes.empty or any(s not in closes for s in symbols):
+        return ""
+    rebased = metrics.rebase(closes[list(symbols)].ffill().dropna())
+    if len(rebased) < 20:
+        return ""
+    curve, last = rebased.mean(axis=1) * 100, rebased.iloc[-1]
+    return showpieces.STYLE + showpieces.portfolio_preview_html(
+        float(curve.iloc[-1]), float(curve.iloc[-1] / 100 - 100), curve.tolist(),
+        [(s, label, float(last[s] - 100)) for s, label, _ in EXAMPLE], 10_000)
+
+
+user = require_user(preview)
 choices = company_choices(user)
 
 positions = storage.list_positions(user)

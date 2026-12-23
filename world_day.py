@@ -7,6 +7,8 @@ page. Jours fériés et fermetures anticipées : core/calendars.py."""
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
+import streamlit as st
+
 import theme
 from core.calendars import HOLIDAY, session
 from terminal_panels import PLACES_BAR, find_quote, is_open
@@ -14,6 +16,14 @@ from theme import esc
 
 DAY = 1440
 PLACES = (*PLACES_BAR, ("Shanghai", "Asia/Shanghai", time(9, 30), time(15, 0), ("000001.SS",)))
+
+
+def visitor_zone() -> ZoneInfo:
+    """Le fuseau du navigateur ; Paris s'il est inconnu."""
+    try:
+        return ZoneInfo(st.context.timezone or "Europe/Paris")
+    except (KeyError, ValueError, OSError):
+        return ZoneInfo("Europe/Paris")
 
 
 def countdown(minutes: int) -> str:
