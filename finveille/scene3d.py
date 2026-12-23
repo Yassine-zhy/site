@@ -20,8 +20,10 @@ import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 STATIC = Path(__file__).parent / "static" / "fv3d"
-# La version du moteur : elle change avec ses fichiers et oblige le navigateur à recharger la nouvelle version
-VERSION = hashlib.sha256(b"".join(path.read_bytes() for path in sorted(STATIC.rglob("*.js")))).hexdigest()[:12]
+# La version du moteur : elle change avec ses fichiers (le code, et les images et pièces de Blender du dossier img) et
+# oblige le navigateur à recharger la nouvelle version
+VERSION = hashlib.sha256(b"".join(path.read_bytes() for path in sorted([*STATIC.rglob("*.js"), *STATIC.glob("img/*")]))
+                         ).hexdigest()[:12]
 
 # Le composant ne contient que ce petit chargeur : le moteur arrive par une adresse à part, mise en cache.
 LOADER = """
