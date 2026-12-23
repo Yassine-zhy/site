@@ -9,7 +9,7 @@ import streamlit as st
 import showpieces
 import theme
 from coins import CSS as SEARCH_CSS, hero_pieces, search_box
-from core.crypto import fear_greed_label, source_label
+from core.crypto import fear_greed_label, market_change, source_label
 from theme import esc, safe_url
 from ui import api_keys, load_articles, load_crypto, load_fear_greed, realtime_note
 
@@ -47,9 +47,9 @@ history = load_fear_greed()
 # --- Chiffres clés ---------------------------------------------------------------------------------
 items = []
 if overview.get("market_cap"):
-    change = overview.get("change_24h")
+    change = market_change(coins)
     items.append(("Capitalisation totale", theme.compact_money(overview["market_cap"], "EUR"),
-                  (theme.change(change) + " sur 24 h") if change is not None else ""))
+                  (theme.change(change) + f" sur 24 h pour les {len(coins)} premières") if change is not None else ""))
 if overview.get("btc_dominance") is not None:
     items.append(("Dominance du bitcoin", f"{theme.fr_number(overview['btc_dominance'], 1)} %",
                   f"ether : {theme.fr_number(overview['eth_dominance'], 1)} % de la capitalisation"

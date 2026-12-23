@@ -285,3 +285,30 @@ def test_le_bitcoin_du_bandeau_a_la_variation_de_la_page_crypto():
     later = lambda: realtime.time.monotonic() + realtime.KEEP_CHANGE + 1  # noqa: E731
     assert realtime.over_24h(quotes, spot=down, clock=later) == quotes   # trop vieille : les chiffres de Yahoo
     realtime._last_changes.clear()
+
+
+def test_la_variation_part_du_prix_d_il_y_a_24_heures_pas_de_l_heure_ronde():
+    class Answer:
+        def __init__(self, payload): self.payload = payload
+        def raise_for_status(self): pass
+        def json(self): return self.payload
+
+    def get(url, params=None, timeout=None):
+        if url.endswith("/ticker"):
+            return Answer({"price": "104", "time": "2026-12-23T20:20:00Z"})
+        if url.endswith("/candles"):
+            assert params["end"].startswith("2026-12-22T20:20")
+            return Answer([[200, 99, 101, 100, 100, 5], [100, 1, 2, 1, 1, 5]])   # la plus récente des bougies
+        return Answer({"open": "103.5"})   # les statistiques : un prix pris 40 minutes trop tard
+
+    assert realtime._coinbase_one(get, "BTC")[1] == pytest.approx(4.0)
+
+
+def test_la_variation_du_marche_crypto_suit_celle_de_ses_pieces():
+    from core.crypto import Coin, market_change
+
+    def coin(cap, change):
+        return Coin(1, "A", "a", "", 1.0, cap, 0.0, change, None, None, None, [])
+
+    assert market_change([coin(110.0, 10.0), coin(100.0, 0.0)]) == pytest.approx(5.0)
+    assert market_change([coin(110.0, None), coin(100.0, None)]) is None and market_change([]) is None

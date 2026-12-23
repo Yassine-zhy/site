@@ -104,6 +104,14 @@ def with_spot(coins: list[Coin], spot: dict) -> list[Coin]:
     return result
 
 
+def market_change(coins: list[Coin]) -> float | None:
+    """La variation sur 24 h de la capitalisation de ces cryptomonnaies réunies, en % (nombre de jetons supposé stable). Le
+    chiffre « monde » de CoinGecko contredit parfois ses propres cours : −0,3 % un jour où presque tout montait."""
+    known = [c for c in coins if c.market_cap and c.change_24h is not None and c.change_24h > -100]
+    before = sum(c.market_cap / (1 + c.change_24h / 100) for c in known)
+    return (sum(c.market_cap for c in known) / before - 1) * 100 if before and len(known) >= len(coins) / 2 else None
+
+
 def _get(url: str, params: dict | None = None, timeout: float = TIMEOUT):
     response = requests.get(url, params=params, timeout=timeout)
     response.raise_for_status()

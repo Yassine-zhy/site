@@ -22,7 +22,7 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -72,6 +72,18 @@ def _json(get, url: str, params: dict | None = None):
 
 # --- Crypto : Coinbase, puis Binance ----------------------------------------------------------------------
 
+def _day_ago(get, symbol: str, now: datetime) -> float | None:
+    """Le prix d'il y a 24 h, à cinq minutes près. Les statistiques de Coinbase, elles, partent de l'heure ronde suivante :
+    un bond survenu pendant cette heure-là disparaissait (+0,5 % ici, +3,9 % sur la fiche du même bitcoin)."""
+    try:
+        end = now - timedelta(days=1)
+        candles = _json(get, f"{COINBASE}/products/{symbol}-EUR/candles", {
+            "granularity": 300, "start": (end - timedelta(minutes=20)).isoformat(), "end": end.isoformat()})
+        return _positive(max(candles, key=lambda candle: candle[0])[4])   # [heure, bas, haut, ouverture, clôture, volume]
+    except Exception:
+        return None
+
+
 def _coinbase_one(get, symbol: str) -> tuple[float, float | None, datetime] | None:
     """(prix en euros, variation sur 24 h en %, heure) d'une cryptomonnaie d'après Coinbase, ou None (paire inconnue,
     panne, réponse inattendue)."""
@@ -85,7 +97,7 @@ def _coinbase_one(get, symbol: str) -> tuple[float, float | None, datetime] | No
         return None
     change = None
     try:  # la variation est un plus : sans elle, le prix temps réel reste utile
-        opened = _positive(_json(get, f"{COINBASE}/products/{symbol}-EUR/stats").get("open"))
+        opened = _day_ago(get, symbol, asof) or _positive(_json(get, f"{COINBASE}/products/{symbol}-EUR/stats").get("open"))
         change = (price / opened - 1) * 100 if opened else None
     except Exception:
         pass
