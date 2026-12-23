@@ -798,6 +798,10 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 .fv-quote-big b { font-family: var(--fv-mono); font-size: 1.9rem; font-weight: 500; letter-spacing: -.03em; }
 .fv-quote-big span { font-size: .95rem; font-weight: 500; }
 .fv-quote-big small { font-size: .78rem; color: var(--fv-muted); }
+.fv-legend { display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; margin: .2rem 0 0; padding: 0 .3rem; list-style: none; font-size: .86rem; color: var(--fv-muted); }
+.fv-legend li { display: inline-flex; align-items: center; gap: .45rem; margin: 0; padding: 0; }
+.fv-legend i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--c); }
+.fv-legend b { color: var(--fv-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .fv-plain { margin: 0; border-top: 1px solid var(--fv-line); }
 .fv-plain div { display: grid; grid-template-columns: minmax(12rem, 1fr) 3fr; gap: .2rem 2rem; padding: .95rem 0; border-bottom: 1px solid var(--fv-line); }
 .fv-plain dt { font-weight: 600; font-size: .95rem; color: var(--fv-text); }

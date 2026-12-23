@@ -72,12 +72,22 @@ rows = "".join(
 st.html(theme.table(["Indicateur", *ZONES], rows).replace('class="fv-table"', 'class="fv-table fv-macro"'))
 
 
+def draw(key: str, series: dict[str, pd.Series], **options) -> None:
+    """La légende, avec la dernière valeur de chaque zone, puis les courbes. En HTML : elle revient à la ligne sur
+    téléphone, alors qu'au bout des courbes les étiquettes se chevauchaient."""
+    legend = "".join(f'<li><i style="--c:{ZONE_COLORS[zone]}"></i>{esc(zone)} <b>{theme.fr_number(float(values.dropna().iloc[-1]), 1)}\u202f%</b></li>'
+                     for zone, values in series.items())
+    with st.container(key=f"fvchart_{key}"):
+        st.html(f'<ul class="fv-legend">{legend}</ul>')
+        st.altair_chart(theme.french(line_chart(series, **options)), width="stretch")
+
+
 def line_chart(series: dict[str, pd.Series], height: int = 260, step: bool = False, target: float | None = None):
     """Une courbe par zone, avec un réticule qui affiche toutes les valeurs à la même date."""
     frame = pd.concat(series, axis=1).sort_index()
     long = frame.rename_axis("date").reset_index().melt("date", var_name="zone", value_name="valeur").dropna()
-    color = alt.Color("zone:N", scale=alt.Scale(domain=list(series), range=[ZONE_COLORS[z] for z in series]),
-                      legend=alt.Legend(title=None, orient="top"))
+    ends = long.sort_values("date").groupby("zone").tail(1)
+    color = alt.Color("zone:N", scale=alt.Scale(domain=list(series), range=[ZONE_COLORS[z] for z in series]), legend=None)
     x = alt.X("date:T", title=None, axis=alt.Axis(format="%Y", grid=False, labelAngle=0, domainOpacity=0.4, labelOverlap="greedy", labelSeparation=10,
                                                   tickCount={"interval": "year", "step": 2}))
     y = alt.Y("valeur:Q", title=None, axis=alt.Axis(format=".1f", gridOpacity=0.18, domain=False, ticks=False))
@@ -90,17 +100,15 @@ def line_chart(series: dict[str, pd.Series], height: int = 260, step: bool = Fal
         tooltip=[alt.Tooltip("date:T", title="Date", format="%m/%Y")]
         + [alt.Tooltip(f"{zone}:Q", title=zone, format=".2f") for zone in series],
     ).add_params(hover)
-    ends = long.sort_values("date").groupby("zone").tail(1)
-    span = float(long["valeur"].max() - long["valeur"].min()) or 1.0
-    labels = theme.end_labels(ends, x, "valeur", "zone", color, lambda v: f"{theme.fr_number(v, 1)} %", span)
-    layers = [lines, labels, rule, theme.hover_points(long, x, y, color, hover)]
+    dots = alt.Chart(ends).mark_circle(size=70, opacity=1, stroke=theme.chart_surface(), strokeWidth=2).encode(x=x, y=y, color=color)
+    layers = [lines, dots, rule, theme.hover_points(long, x, y, color, hover)]
     if target is not None:
         goal = pd.DataFrame({"y": [target], "label": [f"objectif {theme.fr_number(target, 0)} %"]})
         layers.insert(0, alt.Chart(goal).mark_rule(color=theme.NEUTRAL, strokeDash=[4, 4]).encode(y="y:Q"))
         layers.insert(1, alt.Chart(goal).mark_text(align="left", dx=4, dy=-7, color=theme.chart_ink(), fontSize=11)
                       .encode(y="y:Q", text="label:N", x=alt.value(0)))
     return alt.layer(*layers).properties(height=height, background="transparent",
-                                         padding={"left": 5, "top": 22, "bottom": 5, "right": 12})
+                                         padding={"left": 5, "top": 10, "bottom": 5, "right": 12})
 
 
 def pick(*keys: str) -> dict[str, pd.Series]:
@@ -111,8 +119,7 @@ def pick(*keys: str) -> dict[str, pd.Series]:
 # --- Inflation ----------------------------------------------------------------------------------
 theme.section("Inflation", "hausse des prix sur un an, en %")
 if inflation := pick("infl_ea", "infl_fr", "infl_us"):
-    with st.container(key="fvchart_inflation"):
-        st.altair_chart(theme.french(line_chart(inflation, target=2)), width="stretch")
+    draw("inflation", inflation, target=2)
     st.caption("La BCE et la Fed visent toutes deux une inflation de 2 % par an à moyen terme. Au-dessus, elles "
                "ont tendance à monter leurs taux ; en dessous, à les baisser.")
 
@@ -123,8 +130,7 @@ with left:
     if rates := pick("rate_ecb", "rate_fed"):
         # Le taux de la BCE n'a une valeur qu'aux dates de décision : on prolonge le dernier palier jusqu'à aujourd'hui
         rates = {zone: macro.extend_to(series, pd.Timestamp(date.today())) for zone, series in rates.items()}
-        with st.container(key="fvchart_rates"):
-            st.altair_chart(theme.french(line_chart(rates, step=True)), width="stretch")
+        draw("rates", rates, step=True)
 
 
 def verdict(real: float) -> str:
@@ -199,13 +205,11 @@ left, right = st.columns(2, gap="large")
 with left:
     theme.section("Chômage", "en % de la population active")
     if unemployment := pick("unemp_ea", "unemp_fr", "unemp_us"):
-        with st.container(key="fvchart_unemployment"):
-            st.altair_chart(theme.french(line_chart(unemployment, height=220)), width="stretch")
+        draw("unemployment", unemployment, height=220)
 with right:
     theme.section("Croissance du PIB", "sur un an, en volume")
     if growth := pick("gdp_ea", "gdp_us"):
-        with st.container(key="fvchart_growth"):
-            st.altair_chart(theme.french(line_chart(growth, height=220, step=True)), width="stretch")
+        draw("growth", growth, height=220, step=True)
 
 # --- Données et sources -------------------------------------------------------------------------
 with st.expander("Voir les données en tableau", icon=":material/table:"):
