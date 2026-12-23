@@ -20,6 +20,7 @@ import { UnrealBloomPass } from "./addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "./addons/postprocessing/OutputPass.js";
 import { MODELS } from "./models.js";
 import { outline, palette } from "./kit.js";
+import { environment } from "./studio.js";
 import { isPhone } from "./phone.js";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -46,7 +47,7 @@ class Lens {
     // une toile transparente : la page (ses dégradés, ses particules) se voit derrière l'objet ; le halo s'y ajoute
     // comme une lumière (alpha nul, couleur prémultipliée)
     this.phone = isPhone();   // décidé une fois : le rendu direct et le composeur ne se mélangent pas
-    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, premultipliedAlpha: true,
+    const r = (this.renderer = new THREE.WebGLRenderer({ canvas, antialias: this.phone, alpha: true, premultipliedAlpha: true,
       powerPreference: "high-performance" }));
     r.outputColorSpace = THREE.SRGBColorSpace;
     r.toneMapping = THREE.NoToneMapping;   // les couleurs d'information restent exactes ; le halo adoucit les lumières
@@ -57,6 +58,18 @@ class Lens {
     pmrem.dispose();
     r.setClearColor(0x000000, 0);
     this.dark = dark;
+    this.rooms = new Map();
+  }
+  // Le rendu d'une maquette (guide 61) : « studio » ou « sky » (studio.js), avec une courbe de tons qui garde les
+  // couleurs des données et retient les reflets trop vifs ; sans réglage, le rendu d'origine.
+  look(kind, dark) {
+    const r = this.renderer;
+    r.toneMapping = kind ? THREE.NeutralToneMapping : THREE.NoToneMapping;
+    if (kind) r.shadowMap.type = THREE.PCFShadowMap;   // le seul filtre qui suit light.shadow.radius
+    if (!kind) return this.env;
+    const key = `${kind}|${dark}`;
+    if (!this.rooms.has(key)) this.rooms.set(key, environment(r, kind, dark));
+    return this.rooms.get(key);
   }
   setup(scene, camera, w, h, dpr) {
     this.renderer.setPixelRatio(dpr);
@@ -98,6 +111,7 @@ class Lens {
   dispose() {
     this.composer?.dispose();
     this.env.dispose();
+    for (const room of this.rooms.values()) room.dispose();
     this.renderer.dispose();
     this.renderer.forceContextLoss();   // le navigateur limite le nombre de contextes WebGL : on rend le sien
   }
@@ -148,10 +162,11 @@ class Vitrine {
   get dead() { return this.lost || this.lens.renderer.getContext().isContextLost(); }
   build(dark) {   // la scène, aux couleurs du thème
     this.scene = new THREE.Scene();
-    this.scene.environment = this.lens.env;
-    this.scene.environmentIntensity = dark ? 0.9 : 0.42;   // étape 49 : en clair, moins de reflets (le gris sortait blanc)
     this.pal = palette(dark);
     this.model = (MODELS[this.kind] || MODELS.paper)(this.data, this.pal, this.scene);
+    this.scene.environment = this.lens.look(this.model.studio, dark);
+    // étape 49 : en clair, moins de reflets (le gris sortait blanc) ; en studio, la pièce est réglée par thème
+    this.scene.environmentIntensity = this.model.studio ? this.model.env ?? 1 : dark ? 0.9 : 0.42;
     if (!this.model.noOutline) outline(this.model.root, this.pal);   // les arêtes de lumière (pas sur la maquette d'architecte)
     this.pivot = new THREE.Group();   // l'objet tourne dans la lumière, qui reste fixe
     this.pivot.add(this.model.root);
@@ -181,7 +196,9 @@ class Vitrine {
   resize() {
     const w = Math.max(1, this.el.clientWidth), h = Math.max(1, this.el.clientHeight);
     // un téléphone dessine moins de pixels : l'objet reste net, la batterie tient
-    const dpr = Math.min(window.devicePixelRatio || 1, isPhone() ? 1.25 : coarse() || w * h > 400_000 ? 1.5 : 2);
+    // un écran ordinaire (1 pixel par point) en dessine 1,5 fois plus : les bords ne sont plus en escalier
+    const dpr = isPhone() ? Math.min(window.devicePixelRatio || 1, this.model.studio ? 1.5 : 1.25)
+      : Math.min(Math.max(window.devicePixelRatio || 1, 1.5), coarse() || w * h > 400_000 ? 1.5 : 2);
     this.css = [w, h];
     this.lens.setup(this.scene, this.camera, w, h, dpr);
     this.camera.aspect = w / h;
@@ -320,7 +337,7 @@ class Vitrine {
   }
   placeLabels() {   // les étiquettes sont du texte de la page, posé au-dessus du point 3D qu'elles nomment
     const wanted = this.model.labels ? this.model.labels() : [];
-    const seen = new Set();
+    const seen = new Set(), reach = this.el.closest(".fv-film") ? 48 : 30;   // la hauteur d'une étiquette (et de son trait, à l'accueil)
     for (const item of wanted) {
       let node = this.labels.get(item.id);
       if (!node) {
@@ -337,9 +354,9 @@ class Vitrine {
       p.project(this.camera);
       const x = (p.x + 1) / 2 * this.css[0], y = (1 - p.y) / 2 * this.css[1];
       node.style.left = `${x}px`;
-      node.style.top = `${y}px`;
+      node.style.top = `${Math.max(y, reach)}px`;   // le sommet frôle le bord : l'étiquette reste dans la vitrine
       // une étiquette dont le point sort de la vitrine s'efface : elle ne doit jamais couvrir le texte voisin
-      const inside = x > 40 && x < this.css[0] - 40 && y > 30 && y < this.css[1];
+      const inside = x > 40 && x < this.css[0] - 40 && y > 0 && y < this.css[1];
       node.style.opacity = inside ? (item.opacity ?? 1).toFixed(3) : "0";
     }
     for (const [id, node] of this.labels) if (!seen.has(id)) { node.remove(); this.labels.delete(id); }
@@ -508,7 +525,7 @@ export function installVitrines() {
       for (const v of shown) {
         if (phone && v !== lead) {
           if (v.t < 99) { v.t = 99; v.dirty = true; }
-          if (!v.dirty && !v.moving) continue;
+          if (!v.dirty && !v.moving && !v.model.stale?.()) continue;   // stale : une image vient d'arriver
         }
         v.moving = v.step(dt, pointer, v.el.closest(".fv-story") ? story : v.el.closest(".fv-film") ? window.__fvFilm : null);
         if (v.moving) v.lens.draw();

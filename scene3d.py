@@ -3,7 +3,7 @@
 Le moteur (static/fv3d/, avec Three.js) tourne dans le navigateur du visiteur : le serveur n'envoie que des noms et
 quelques données. Derrière la page, une étendue de particules (engine.js). Dans la page, depuis l'étape 33, un objet
 par page, posé dans son en-tête : la ville du CAC 40, le globe des places, les pièces des cryptomonnaies… (vitrines.js,
-models.js, atelier.js). Les fichiers du dossier static/ sont servis par Streamlit (server.enableStaticServing,
+models.js, charts.js, desk.js, objects.js, districts.js…). Les fichiers du dossier static/ sont servis par Streamlit (server.enableStaticServing,
 .streamlit/config.toml) et gardés en cache par le navigateur : la page n'attend jamais la 3D.
 
 Sans WebGL (vieux navigateur, carte graphique désactivée), rien ne manque : les illustrations de l'étape 29 restent.
@@ -20,8 +20,10 @@ import streamlit as st
 from streamlit.errors import StreamlitAPIException
 
 STATIC = Path(__file__).parent / "static" / "fv3d"
-# La version du moteur : elle change avec ses fichiers et oblige le navigateur à recharger la nouvelle version
-VERSION = hashlib.sha256(b"".join(path.read_bytes() for path in sorted(STATIC.rglob("*.js")))).hexdigest()[:12]
+# La version du moteur : elle change avec ses fichiers (le code, et les images et pièces de Blender du dossier img) et
+# oblige le navigateur à recharger la nouvelle version
+VERSION = hashlib.sha256(b"".join(path.read_bytes() for path in sorted([*STATIC.rglob("*.js"), *STATIC.glob("img/*")]))
+                         ).hexdigest()[:12]
 
 # Le composant ne contient que ce petit chargeur : le moteur arrive par une adresse à part, mise en cache.
 LOADER = """
@@ -67,34 +69,36 @@ OBJECTS = {
                "Le filet autour de chaque pièce : vert si elle monte sur 24 h, rouge si elle baisse."),
     "assistant": ("orb", {"act": {"type": "ask", "keyed": True, "label": "L'assistant", "hint": "Cliquer : poser cette question",
                                   "hintAll": "Cliquer : écrire ta question"}},
-                  "Une sphère dans un anneau bleu, entourée de fiches : l'assistant et ses sources.",
-                  "Chaque fiche en orbite porte une question : clique-la pour la poser."),
-    "quiz": ("orb", {"variant": "quiz", "act": _next("Le quiz", "Cliquer : aller aux questions")},
-             "Quatre cartes en éventail : la bonne réponse se lève.", ""),
+                  "Une sphère armillaire en laiton : un globe de verre et des bulles de dialogue sur ses anneaux.",
+                  "Chaque bulle porte une question : clique-la pour la poser."),
+    "quiz": ("quiz", {"act": _next("Le quiz", "Cliquer : aller aux questions")},
+             "Quatre cartes dans leur porte-cartes : la bonne réponse se lève.", ""),
     "brief": ("paper", {"act": _next("Le brief du jour", "Cliquer : le lire")},
-              "Une pile de journaux du matin, devant le soleil qui se lève.", ""),
+              "Le journal du matin sur une table de noyer, un café et des lunettes.", ""),
     "stats": ("bars", {"act": _next("Le fil en chiffres", "Cliquer : les chiffres du fil")},
-              "Un histogramme en relief : les dépêches heure par heure.", ""),
-    "compare": ("duel", {"act": _next("Deux quartiers", "Cliquer : la comparaison")}, "Deux quartiers de tours face à face.", ""),
+              "Des colonnes bleues derrière une règle de laiton : les dépêches heure par heure.", ""),
+    "compare": ("duel", {"act": _next("Deux quartiers", "Cliquer : la comparaison")}, "Deux quartiers de tours de part et d'autre d'une avenue, l'un bleu, l'autre violet.", ""),
     "portfolio": ("ring", {"act": _next("Ton portefeuille", "Cliquer : tes positions")},
-                  "Un anneau découpé en parts : la répartition d'un portefeuille.", ""),
+                  "Un anneau d'acier et d'émail découpé en parts : la répartition d'un portefeuille.", ""),
     "simulators": ("stairs", {"act": _next("Les intérêts composés", "Cliquer : le simulateur")},
-                   "Un escalier de colonnes : le capital versé et les intérêts qui s'y ajoutent.", ""),
+                   "Des piles de pièces, année après année : l'argent versé, puis l'or des intérêts qui s'y ajoutent.", ""),
     "economy": ("ridges", {"act": _next("Les courbes des taux", "Cliquer : les indicateurs")},
-                "Des courbes des taux en relief, l'une derrière l'autre.", ""),
+                "Des courbes des taux en relief, l'une derrière l'autre, celle du jour devant.", ""),
     "alerts": ("bell", {"act": _next("Une alerte", "Cliquer : créer une alerte")},
-               "Une cloche et les ondes qu'elle fait naître : une alerte qui sonne.", ""),
+               "Une cloche de bronze dans son portique, avec une pastille rouge : une alerte qui sonne.", ""),
     "following": ("lens", {"act": _next("Tes suivis", "Cliquer : tes entreprises")},
                   "Une loupe au-dessus d'un quartier de tours : les entreprises que tu suis.", ""),
     "favorites": ("bookmark", {"act": _next("Tes favoris", "Cliquer : tes articles")},
-                  "Des articles et un marque-page : à lire plus tard.", ""),
+                  "Un livre ouvert et son signet de soie bleue : à lire plus tard.", ""),
     "glossary": ("books", {"act": {"type": "search", "input": "PER, inflation", "keyed": True, "then": '[data-testid="stTextInput"]',
                                    "hint": "Cliquer : chercher ce sujet", "hintAll": "Cliquer : le glossaire"}},
-                 "Une pile de livres : le vocabulaire de la finance.",
+                 "Quatre livres reliés aux titres dorés : le vocabulaire de la finance.",
                  "Clique un livre : le glossaire cherche son sujet."),
-    "settings": ("gear", {"act": _next("Les réglages", "Cliquer : tes préférences")}, "Des engrenages : les réglages.", ""),
-    "account": ("gear", {"act": _next("Ton compte", "Cliquer : ton profil")}, "Des engrenages : ton compte.", ""),
-    "setup": ("gear", {"act": _next("La configuration", "Cliquer : les services")}, "Des engrenages : la configuration du site.", ""),
+    "settings": ("gear", {"act": _next("Les réglages", "Cliquer : tes préférences")}, "Trois engrenages montés comme dans une montre : les réglages.", ""),
+    "account": ("member", {"act": _next("Ton compte", "Cliquer : ton profil")},
+                "Une carte de membre FinVeille sur son support, et une clé : ton compte.", ""),
+    "setup": ("console", {"act": _next("La configuration", "Cliquer : les services")},
+              "Un pupitre avec un voyant, un bouton et un interrupteur par service : la configuration du site.", ""),
 }
 # La maquette du CAC 40 (le récit de l'accueil) : une tour cliquée cherche ses dépêches dans le fil
 CITY_ACT = {"type": "search", "input": "Rechercher", "keyed": True, "then": "#fv-fil", "hint": "Cliquer : ses dépêches",
