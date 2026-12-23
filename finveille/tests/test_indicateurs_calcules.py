@@ -22,7 +22,7 @@ BALANCE = frame(["2026-09-30", "2025-09-30"], **{"Common Stock Equity": [300, 10
 
 
 def test_les_indicateurs_suivent_la_methode_de_yahoo():
-    found = company.compute_ratios(QUARTERS, None, BALANCE, 80.0, True, TODAY)
+    found = company.compute_ratios(QUARTERS, None, BALANCE, 80.0, 1.0, TODAY)
     assert found["profitMargins"] == pytest.approx(40 / 200)
     assert found["returnOnEquity"] == pytest.approx(40 / 200)  # la moyenne de 300 et 100
     assert found["revenueGrowth"] == pytest.approx(0.5)  # 60 contre 40 un an plus tôt
@@ -31,13 +31,20 @@ def test_les_indicateurs_suivent_la_methode_de_yahoo():
 
 
 def test_sans_monnaie_commune_aucun_chiffre_melange_cours_et_comptes():
-    found = company.compute_ratios(QUARTERS, None, BALANCE, 80.0, False, TODAY)
+    found = company.compute_ratios(QUARTERS, None, BALANCE, 80.0, None, TODAY)
     assert set(found) == {"profitMargins", "returnOnEquity", "revenueGrowth"}
+
+
+def test_des_comptes_en_dollars_sont_convertis_dans_la_monnaie_du_cours():
+    """TotalEnergies compte en dollars et cote en euros ; un taux de 0,5 double le PER et le cours sur valeur comptable."""
+    found = company.compute_ratios(QUARTERS, None, BALANCE, 80.0, 0.5, TODAY)
+    assert found["marketCap"] == 800 and found["trailingPE"] == 40
+    assert found["priceToBook"] == pytest.approx(800 / 150) and found["profitMargins"] == pytest.approx(40 / 200)
 
 
 def test_deux_publications_par_an_les_comptes_annuels_servent():
     years = frame(["2025-12-31", "2024-12-31"], **{PROFIT: [11, 12], SALES: [80, 100], SHARE: [2.0, 2.2]})
-    found = company.compute_ratios(pd.DataFrame(), years, BALANCE, 40.0, True, TODAY)
+    found = company.compute_ratios(pd.DataFrame(), years, BALANCE, 40.0, 1.0, TODAY)
     assert found["profitMargins"] == pytest.approx(11 / 80) and found["trailingPE"] == 20
     assert found["revenueGrowth"] == pytest.approx(-0.2)
 
@@ -45,8 +52,8 @@ def test_deux_publications_par_an_les_comptes_annuels_servent():
 def test_une_entreprise_en_perte_n_a_pas_de_per():
     losing = QUARTERS.copy()
     losing.loc[[PROFIT, SHARE]] *= -1
-    assert "trailingPE" not in company.compute_ratios(losing, None, BALANCE, 80.0, True, TODAY)
-    assert company.compute_ratios(None, None, None, None, True, TODAY) == {}
+    assert "trailingPE" not in company.compute_ratios(losing, None, BALANCE, 80.0, 1.0, TODAY)
+    assert company.compute_ratios(None, None, None, None, 1.0, TODAY) == {}
 
 
 def test_un_trimestre_manquant_ou_des_comptes_trop_vieux_ne_comptent_pas():
@@ -68,3 +75,21 @@ def test_la_fiche_garde_les_chiffres_de_yahoo(monkeypatch):
     profile, computed = sheet.with_ratios("X.PA", {"quoteType": "EQUITY", "marketCap": 500.0})
     assert computed and profile["marketCap"] == 500.0 and profile["profitMargins"] == 0.1
     assert sheet.with_ratios("^GSPC", {"quoteType": "INDEX"}) == ({"quoteType": "INDEX"}, False)
+
+
+def test_les_noms_de_yahoo_perdent_le_jargon_de_la_place():
+    names = {"SHELL PLC ORD EUR0.07": "Shell plc", "ROCHE HOLDING AG-GENUSSSCHEIN": "Roche Holding AG", "BP PLC $0.25": "BP p.l.c."}
+    for short, full in names.items():
+        assert company.tidy_name({"shortName": short, "longName": full}) == full
+    assert company.tidy_name({"shortName": "Airbus SE", "longName": "Airbus SE"}) == "Airbus SE"
+    assert company.tidy_name({"shortName": "ASML", "longName": "ASML Holding N.V."}) == "ASML"
+    assert company.tidy_name({"shortName": "SHELL PLC"}) == "SHELL PLC" and company.tidy_name({}) is None
+
+
+def test_les_grandes_cryptos_ont_leur_page_et_leur_texte():
+    import theme
+    from core.coin_notes import NOTES
+
+    assert theme.fiche_url("SOL-USD") == "fiche-crypto?c=solana"
+    assert set(theme.CRYPTO_IDS.values()) == set(NOTES)
+    assert all(text.count("\n\n") <= 2 and len(text) < 900 for text in NOTES.values())

@@ -24,6 +24,8 @@ if ":" in str(_raw):  # une valeur de Lagos, de la BRVM, de Nairobi ou de Casabl
     end_page()
 symbol = company.normalize_symbol(st.query_params.get("s"))
 user = current_user()
+if symbol in theme.CRYPTO_IDS:  # les grandes cryptomonnaies ont leur page, avec la variation sur 24 h de tout le site
+    st.switch_page("views/coin.py", query_params={"c": theme.CRYPTO_IDS[symbol]})
 
 if symbol:
     overview = sheet.load_overview(symbol)
@@ -46,7 +48,7 @@ if not known:  # pas de symbole, ou un symbole inconnu de Yahoo : on propose de 
 
 kind = company.quote_type(symbol, overview)
 stock = company.is_stock(kind)
-name = company.known_name(symbol) or overview.get("shortName") or symbol
+name = company.known_name(symbol) or company.tidy_name(overview) or symbol
 currency = overview.get("currency", "")
 unit = "pb" if symbol in company.RATE_SYMBOLS else "%"
 
