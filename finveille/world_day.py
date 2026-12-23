@@ -2,12 +2,13 @@
 
 Une barre pleine : la séance en cours, remplie jusqu'à maintenant ; une barre claire : une séance finie ou à venir. La
 couleur suit l'indice de la place. Le trait de l'heure avance tout seul (animation CSS d'une journée), sans redessiner la
-page. Les jours fériés ne sont pas connus : la page le dit."""
+page. Jours fériés et fermetures anticipées : core/calendars.py."""
 
 from datetime import datetime, time, timedelta
 from zoneinfo import ZoneInfo
 
 import theme
+from core.calendars import HOLIDAY, session
 from terminal_panels import PLACES_BAR, find_quote, is_open
 from theme import esc
 
@@ -25,12 +26,12 @@ def countdown(minutes: int) -> str:
 
 
 def next_opening(now: datetime, zone: str, opens: time) -> datetime:
-    """La prochaine ouverture de la place (les week-ends sont sautés)."""
+    """La prochaine ouverture de la place (week-ends et jours fériés sautés)."""
     local = now.astimezone(ZoneInfo(zone))
     day = local.date()
     if local.time() >= opens:
         day += timedelta(days=1)
-    while day.weekday() >= 5:
+    while not isinstance(session(zone, day, opens, opens), tuple):
         day += timedelta(days=1)
     return datetime.combine(day, opens, ZoneInfo(zone))
 
@@ -47,12 +48,16 @@ def rows(now: datetime, tz: ZoneInfo, quotes) -> list[dict]:
     found = []
     for city, zone, opens, closes, symbols in PLACES:
         day = now.astimezone(ZoneInfo(zone)).date()
+        today = session(zone, day, opens, closes)
+        early = isinstance(today, tuple) and today[1] != closes
+        if early:
+            closes = today[1]
         first, last = (datetime.combine(day, at, ZoneInfo(zone)) for at in (opens, closes))
         begin = first.astimezone(tz)
         opened = is_open(now, zone, opens, closes)
         left = (last - now) if opened else (next_opening(now, zone, opens) - now)
         found.append({
-            "city": city, "open": opened, "quote": find_quote(quotes, symbols),
+            "city": city, "open": opened, "holiday": today == HOLIDAY, "early": f"{last.astimezone(tz):%H:%M}" if early else "", "quote": find_quote(quotes, symbols),
             "parts": segments(begin.hour * 60 + begin.minute, int((last - first).total_seconds() // 60)),
             "left": countdown(max(1, int(left.total_seconds() // 60))), "utc": first.astimezone(ZoneInfo("UTC")).time(),
             "now": here.hour * 60 + here.minute,
@@ -78,10 +83,12 @@ def html(now: datetime, tz: ZoneInfo, quotes) -> str:
     for row in rows(now, tz, quotes):
         quote = row["quote"]
         tone = "flat" if quote is None else theme.direction(quote.change).removeprefix("fv-")
-        state = f"ferme dans {row['left']}" if row["open"] else f"ouvre dans {row['left']}"
+        state = (f"ferme dans {row['left']}" if row["open"] else f"férié, rouvre dans {row['left']}" if row["holiday"]
+                 else f"ouvre dans {row['left']}")
+        title = f' title="Fermeture anticipée à {row["early"]}"' if row["early"] else ""
         tag, link = ("a", f' href="{theme.fiche_url(quote.symbol)}" target="_self"') if quote is not None else ("div", "")
         lines.append(
-            f'<{tag} class="wd-row is-{tone}{" is-open" if row["open"] else ""}"{link}>'
+            f'<{tag} class="wd-row is-{tone}{" is-open" if row["open"] else ""}{" is-off" if row["holiday"] else ""}"{link}{title}>'
             f'<div class="wd-who"><b>{esc(row["city"])}</b><small>{state}</small></div>'
             f'<div class="wd-line">{_bar(row)}</div>'
             f'<div class="wd-chg">{theme.change(quote.change, quote.unit) if quote is not None else "—"}</div></{tag}>')
@@ -119,6 +126,7 @@ a.wd-row, div.wd-row { --tone: var(--fv-faint); height: 3rem; color: var(--fv-te
 .wd-bar span { position: relative; padding: 0 .8rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem; font-weight: 550; }
 .wd-row.is-open .wd-bar { background: color-mix(in srgb, var(--tone) 34%, var(--fv-surface)); }
 .wd-row.is-open .wd-bar span { color: light-dark(#fff, #06210f); font-weight: 650; } .wd-row.is-open.is-down .wd-bar span { color: #fff; }
+.wd-row.is-off .wd-bar { background: none; border: 1px dashed var(--fv-line-strong); } .wd-row.is-off .wd-bar span { color: var(--fv-muted); }
 .wd-row:not(.is-open) .wd-who b { color: var(--fv-muted); }
 a.wd-row:hover .wd-bar, a.wd-row:focus-visible .wd-bar { background: color-mix(in srgb, var(--tone) 46%, var(--fv-surface)); }
 .wd-chg { text-align: right; font-size: .95rem; font-weight: 600; font-variant-numeric: tabular-nums; }

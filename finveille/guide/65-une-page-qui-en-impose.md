@@ -13,7 +13,9 @@ Sous la ville de l'accueil, tout redevenait petit : une photo réduite, des lign
 ## Comment ça marche
 
 - **`world_day.py`** : une barre pleine est une séance en cours, remplie jusqu'à maintenant ; une barre claire est finie ou à
-  venir. Le trait de l'heure avance grâce à une animation CSS qui dure une journée. Les jours fériés ne sont pas connus.
+  venir. Le trait de l'heure avance grâce à une animation CSS qui dure une journée. Les jours
+  fériés et les fermetures anticipées viennent de `core/calendars.py` (jusqu'à fin 2027, à compléter chaque décembre) ; le
+  terminal s'en sert aussi.
 - **La mosaïque** (`views/feed.py`, `.st-key-fvmosaic`) : une grande carte et cinq petites, ou deux s'il manque des photos.
 - **Les photos refusées** par leur site d'origine : `motion.js` retire le cadre au lieu d'une image cassée.
 - **`core.market.up_to_quote`** : l'historique de Yahoo a parfois une séance de retard. Le graphique finit maintenant au
