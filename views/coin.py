@@ -27,9 +27,6 @@ PAGE_CSS = """<style>
 .fvcoin-price small { font-size: .8rem; color: var(--fv-muted); }
 .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
-.fvcoin-moves { display: grid; grid-template-columns: repeat(auto-fit, minmax(110px, 1fr)); gap: .9rem 1rem; }
-.fvcoin-moves small { display: block; margin-bottom: .2rem; font-size: .76rem; font-weight: 600; color: var(--fv-muted); }
-.fvcoin-moves b { font-size: 1.02rem; font-weight: 600; white-space: nowrap; }
 .fvcoin-bar { height: 6px; margin-top: .6rem; border-radius: 3px; background: var(--fv-hover); overflow: hidden; }
 .fvcoin-bar i { display: block; height: 100%; border-radius: 3px; background: var(--fv-brand); }
 .fvcoin-text p { margin: 0 0 .8rem; font-size: .95rem; line-height: 1.6; }
@@ -194,9 +191,7 @@ moves = [("1 h", detail.change_1h), ("24 h", detail.change_24h), ("7 jours", det
          ("30 jours", detail.change_30d), ("1 an", detail.change_1y)]
 if any(value is not None for _, value in moves):
     theme.section("Variations du cours")
-    st.html(theme.card('<div class="fvcoin-moves">' + "".join(
-        f"<div><small>{label}</small><b>{theme.change(value) if value is not None else '—'}</b></div>"
-        for label, value in moves) + "</div>"))
+    st.html(theme.moves_html(moves))
 
 # C'est quoi ?
 theme.section("C'est quoi ?", detail.name)
@@ -237,8 +232,9 @@ statuses = storage.get_statuses(user) if user else {}
 news = [a for a in news if not statuses.get(a.id, NO_STATUS)["is_hidden"]][:6]
 theme.section(f"Les dépêches sur {detail.name}", "les plus récentes du fil")
 if news:
-    for article in news:
-        article_card(article, statuses.get(article.id, NO_STATUS), key_prefix="coin", user=user)
+    with st.container(key="fvpanel_coin"):
+        for article in news:
+            article_card(article, statuses.get(article.id, NO_STATUS), key_prefix="coin", user=user)
 else:
     st.caption(f"Aucune dépêche récente du fil ne parle de {detail.name}.")
 

@@ -352,7 +352,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
   background: linear-gradient(180deg, color-mix(in srgb, var(--c) 13%, transparent), transparent 70%),
     color-mix(in srgb, var(--fv-surface) 90%, transparent);
   box-shadow: inset 0 1px 0 var(--fv-hi), 0 28px 56px -26px var(--fv-shadow-deep); backdrop-filter: blur(10px); }
-.fv-float::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--c); }
+.fv-float::before { content: ""; position: absolute; inset: 0 0 auto; height: 3px; background: var(--c, var(--fv-line-strong)); }
 .fv-float.is-up { --c: var(--fv-up); }
 .fv-float.is-down { --c: var(--fv-down); }
 .fv-float:nth-child(2) { translate: 0 1.75rem; }
@@ -433,7 +433,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
 .fv-cat { display: inline-flex; align-items: center; gap: .35rem; padding: .08rem .45rem; border-radius: 5px;
   background: color-mix(in srgb, var(--c) 13%, transparent); color: color-mix(in srgb, var(--c) 55%, var(--fv-text));
   font-size: .68rem; font-weight: 600; letter-spacing: 0; text-transform: none; white-space: nowrap; }
-.fv-cat::before { content: ""; width: .42rem; height: .42rem; border-radius: 50%; background: var(--c); }
+.fv-cat::before { content: ""; width: .42rem; height: .42rem; border-radius: 50%; background: var(--c, var(--fv-line-strong)); }
 .fv-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .78rem; color: var(--fv-muted); }
 .fv-src { display: inline-flex; align-items: center; gap: .4rem; color: var(--fv-text); font-weight: 500; }
 .fv-src img { width: 16px; height: 16px; border-radius: 4px; }
@@ -701,7 +701,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
 .fv-table tbody tr:hover td { background: var(--fv-sunken); }
 .fv-table small { color: var(--fv-muted); font-weight: 400; }
 .fv-table .fv-swatch { display: inline-block; width: 10px; height: 10px; margin-right: .5rem; vertical-align: -1px;
-  border-radius: 3px; background: var(--c); }
+  border-radius: 3px; background: var(--c, var(--fv-line-strong)); }
 
 .fv-ranking { list-style: none; margin: 0; padding: 0; }
 .fv-ranking li { display: flex; justify-content: space-between; gap: 1rem; margin: 0; padding: .5rem 0;
@@ -815,7 +815,7 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 .fv-cite-text small { display: block; margin-top: .15rem; color: var(--fv-muted); font-size: .72rem; }
 .fv-legend { display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; margin: .2rem 0 0; padding: 0 .3rem; list-style: none; font-size: .86rem; color: var(--fv-muted); }
 .fv-legend li { display: inline-flex; align-items: center; gap: .45rem; margin: 0; padding: 0; }
-.fv-legend i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--c); }
+.fv-legend i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--c, var(--fv-line-strong)); }
 .fv-legend b { color: var(--fv-text); font-weight: 600; font-variant-numeric: tabular-nums; }
 .fv-plain { margin: 0; border-top: 1px solid var(--fv-line); }
 .fv-plain div { display: grid; grid-template-columns: minmax(12rem, 1fr) 3fr; gap: .2rem 2rem; padding: .95rem 0; border-bottom: 1px solid var(--fv-line); }
@@ -1770,22 +1770,22 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 @font-face { font-family: "Inter"; src: url("app/static/fonts/inter-latin-variable.woff2") format("woff2");
   font-weight: 100 900; font-style: normal; font-display: swap; }
 .stApp, [data-testid="stDialog"] {
-  --fv-bg: light-dark(#ffffff, #000000);
-  --fv-surface: light-dark(#ffffff, #161618);
-  --fv-sunken: light-dark(#f5f5f7, #0b0b0c);
-  --fv-hover: light-dark(#f2f2f4, #1f1f22);
-  --fv-line: light-dark(#e5e5ea, #2a2a2e);
-  --fv-line-strong: light-dark(#d2d2d7, #3a3a3f);
-  --fv-text: light-dark(#1d1d1f, #f5f5f7);
-  --fv-muted: light-dark(#6e6e73, #a1a1a6);
-  --fv-faint: light-dark(#8e8e93, #6e6e73);
-  --fv-brand: light-dark(#1f4ed8, #5b8cff);
+  --fv-bg: light-dark(#f1f4fb, #060a16);
+  --fv-surface: light-dark(#ffffff, #0f1730);
+  --fv-sunken: light-dark(#e8edf8, #0a1022);
+  --fv-hover: light-dark(#edf2fc, #1a2546);
+  --fv-line: light-dark(#dde4f1, #1e2947);
+  --fv-line-strong: light-dark(#c4cee2, #33426d);
+  --fv-text: light-dark(#0c1836, #f0f4ff);
+  --fv-muted: light-dark(#55617d, #a3b0cf);
+  --fv-faint: light-dark(#8290ae, #6b7aa3);
+  --fv-brand: light-dark(#1f4ed8, #7ba0ff);
   --fv-brand-2: var(--fv-brand);
-  --fv-brand-soft: light-dark(#eef3ff, #121b33);
-  --fv-up: light-dark(#1a7f37, #34c759);
-  --fv-down: light-dark(#d1242f, #ff453a);
-  --fv-up-soft: light-dark(#e8f5ec, #0f2416);
-  --fv-down-soft: light-dark(#fdecec, #2b1214);
+  --fv-brand-soft: light-dark(#e4ecff, #17275a);
+  --fv-up: light-dark(#0f7a45, #5fe0a0);
+  --fv-down: light-dark(#c9203d, #ff6b84);
+  --fv-up-soft: light-dark(#e0f5ea, #0d3034);
+  --fv-down-soft: light-dark(#fdebee, #371a34);
   --fv-down-on-soft: var(--fv-down);
   --fv-shadow: light-dark(rgba(0, 0, 0, .06), rgba(0, 0, 0, .6));
   --fv-shadow-deep: light-dark(rgba(0, 0, 0, .12), rgba(0, 0, 0, .7));
@@ -1867,8 +1867,8 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .st-key-fvplace { margin: -.4rem 0 .6rem; }
 .st-key-fvplace [data-testid="stPopover"] button { border-radius: 999px; }
 /* les panneaux sont rendus hors de .stApp (sans ses jetons) : un fond plein, aux couleurs du thème recopié sur la page entière */
-[data-testid="stPopoverBody"] { background: light-dark(#ffffff, #1c1c1e) !important; border: 1px solid light-dark(#e5e5ea, #2c2c2e) !important;
-  box-shadow: 0 18px 40px -16px light-dark(rgba(0,0,0,.18), rgba(0,0,0,.7)) !important; color: light-dark(#1d1d1f, #f5f5f7); }
+[data-testid="stPopoverBody"] { background: light-dark(#ffffff, #141d3a) !important; border: 1px solid light-dark(#dde4f1, #2a3761) !important;
+  box-shadow: 0 18px 40px -16px light-dark(rgba(0,0,0,.18), rgba(0,0,0,.7)) !important; color: light-dark(#0c1836, #f0f4ff); }
 /* ==== Étape 45 : téléphone d'abord ===================================================================================
    Sur téléphone, l'en-tête d'une page se résume au titre et à sa phrase : la maquette décorative prenait le premier
    écran (470 à 670 px sur 812) et faisait travailler la carte graphique pour rien. Celle de l'accueil reste : on la
@@ -1940,7 +1940,7 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
    jusqu'aux bords. Le fond du bloc est en CSS : un mur, un sol et une flaque de lumière là où l'objet est posé
    (--fv-px, --fv-py : donnés par le moteur). */
 .fv-obj-canvas.is-stage { inset: auto; max-width: none; pointer-events: none; -webkit-mask-image: none; mask-image: none; }
-.fv-hero.has-obj { --stage-wall: light-dark(#e9ebf0, #131417); --stage-floor: light-dark(#f7f7f9, #1a1b1f); --stage-light: light-dark(#ffffff, #2d2f36);
+.fv-hero.has-obj { --stage-wall: light-dark(#d9e5fd, #0d1630); --stage-floor: light-dark(#eef4ff, #142148); --stage-light: light-dark(#ffffff, #2c469c);
   position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
   grid-template-areas: "copy obj" "tiles obj"; grid-template-rows: 1fr auto; column-gap: 1rem; row-gap: 0; align-items: stretch;
   min-height: 24rem; margin: .4rem 0 1.6rem; padding: 0 !important; border: 1px solid var(--fv-line); border-radius: 20px;
@@ -1964,14 +1964,14 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-hero.has-obj:has(.fv-hero-aside) .fv-hero-copy { align-self: end; padding-bottom: 1.3rem; }
 
 /* la ville d'une fiche : elle sort de la brume à droite du titre, jamais sous le texte */
-.fv-hero.has-obj:has([data-obj="skyline"]) { background: linear-gradient(180deg, light-dark(#f3f6fa, #14161c) 0, light-dark(#dfe8f1, #1d2333) 55%, light-dark(#eceff2, #15171d) 100%); }
+.fv-hero.has-obj:has([data-obj="skyline"]) { background: linear-gradient(180deg, light-dark(#f1f6ff, #0b1228) 0, light-dark(#d6e3fb, #1c2b5c) 55%, light-dark(#e9effb, #0f1836) 100%); }
 .fv-hero.has-obj:has([data-obj="skyline"]) .fv-obj { inset: 1rem 0 1.6rem 0; }
 .fv-hero.has-obj [data-obj="skyline"] .fv-obj-canvas { -webkit-mask-image: linear-gradient(90deg, transparent 40%, #000 66%); mask-image: linear-gradient(90deg, transparent 40%, #000 66%); }
 .fv-hero.has-obj .fv-obj-wrap:has([data-obj="skyline"]) figcaption { left: auto; right: 1rem; bottom: .8rem; padding: .3rem .6rem; border-radius: 6px;
   background: var(--fv-surface); color: var(--fv-text); }
 /* l'accueil : la carte est une fenêtre sur la ville */
 .fv-film { isolation: isolate; border-radius: 20px !important;
-  background: linear-gradient(180deg, var(--fv-surface) 0, light-dark(#eef3f9, #171a24) 34%, light-dark(#dde7f1, #232a40) 58%, light-dark(#e6e9ec, #14161d) 80%) !important; }
+  background: linear-gradient(180deg, light-dark(#ffffff, #0a1126) 0, light-dark(#e9f1ff, #132047) 34%, light-dark(#d3e2fc, #22367a) 58%, light-dark(#e4ecfa, #0d1530) 80%) !important; }
 .fv-film-head, .fv-film-cards, .fv-film-strip { position: relative; z-index: 2; }
 .fv-film-obj { z-index: 1; min-height: 21rem; margin: 0; }
 .fv-film-sub { text-wrap: balance; }
@@ -2039,14 +2039,14 @@ html[data-fv-start] [data-testid="stElementContainer"]:has(.fv-start) { display:
   background: var(--fv-surface); color: var(--fv-text) !important; text-decoration: none !important; transition: border-color .15s ease; }
 .stApp a.fv-go:hover { border-color: var(--fv-line-strong); }
 .fv-go-pic { display: grid; place-items: center; height: 7.6rem; margin-bottom: .8rem; padding: .9rem .8rem .5rem;
-  background: radial-gradient(60% 46% at 50% 78%, light-dark(#ffffff, #2d2f36), transparent 100%), linear-gradient(180deg, light-dark(#e9ebf0, #131417), light-dark(#f7f7f9, #1a1b1f) 70%); }
+  background: radial-gradient(60% 46% at 50% 78%, light-dark(#ffffff, #2c469c), transparent 100%), linear-gradient(180deg, light-dark(#d9e5fd, #0d1630), light-dark(#eef4ff, #142148) 70%); }
 .fv-go-pic img { max-width: 100%; max-height: 6.2rem; object-fit: contain; transition: transform .25s cubic-bezier(.2,.7,.2,1); }
 .fv-go:hover .fv-go-pic img { transform: scale(1.06); }
 .fv-go b { padding: 0 .9rem; font-weight: 600; font-size: .95rem; letter-spacing: -.01em; }
 .fv-go small { padding: .15rem .9rem 0; font-size: .8rem; line-height: 1.4; color: var(--fv-muted); }
 .fv-empty { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: center; gap: 1.8rem; margin: .6rem 0 1.2rem; padding: 1.4rem 1.8rem;
-  border: 1px solid var(--fv-line); border-radius: 16px; background: radial-gradient(14rem 7rem at 8.3rem 78%, light-dark(#ffffff, #2d2f36), transparent 100%),
-    linear-gradient(180deg, light-dark(#e9ebf0, #131417), light-dark(#f7f7f9, #1a1b1f) 70%); }
+  border: 1px solid var(--fv-line); border-radius: 16px; background: radial-gradient(14rem 7rem at 8.3rem 78%, light-dark(#ffffff, #2c469c), transparent 100%),
+    linear-gradient(180deg, light-dark(#d9e5fd, #0d1630), light-dark(#eef4ff, #142148) 70%); }
 .fv-empty img { width: 100%; max-height: 10rem; object-fit: contain; }
 .fv-empty h3 { margin: 0 !important; padding: 0 !important; font-size: 1.2rem !important; letter-spacing: -.015em; }
 .fv-empty p { margin: .35rem 0 0; max-width: 52ch; color: var(--fv-muted); line-height: 1.5; }
@@ -2277,6 +2277,83 @@ kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px s
 .fv-coin3d p { display: grid; gap: .1rem; margin: .5rem 0 0 !important; text-align: center; line-height: 1.3; font-size: .95rem; color: var(--fv-text); }
 .fv-coin3d p b { font-weight: 700; } .fv-coin3d p span, .fv-coin3d p em { font-style: normal; font-variant-numeric: tabular-nums; }
 .fv-coin3d em.up { color: var(--fv-up); } .fv-coin3d em.down { color: var(--fv-down); } .fv-coin3d em { color: var(--fv-muted); font-weight: 600; }
+/* ==== Étape 68 : les couleurs de la marque dans les surfaces, des panneaux au lieu de cases ==============================
+   Le fond est un bleu nuit (sombre) ou un blanc bleuté (clair) : les cartes se détachent par leur teinte, plus par un
+   contour. Une famille de chiffres partage un seul panneau, séparée par des filets. */
+.fv-card, .fv-kpi, .fv-tile, .fv-table-wrap, .fv-start, .sp, .wd, [class*="st-key-fvpanel_"], [class*="st-key-fvbox_"], [class*="st-key-fvchart_"] {
+  border-color: light-dark(transparent, #1a2443) !important; border-radius: 18px !important;
+  box-shadow: 0 1px 2px light-dark(rgba(20, 42, 98, .06), transparent), 0 10px 30px -18px light-dark(rgba(20, 42, 98, .22), transparent) !important; }
+.fv-start { background: var(--fv-surface); }
+.fv-section { margin-top: 3.2rem; } .fv-section::after { content: none; }
+[data-testid="stDialog"] [role="dialog"] { background: var(--fv-surface); border: 1px solid var(--fv-line); }
+/* une famille d'instruments : un panneau, son nom en tête */
+.fv-tile-groups { gap: 1rem; margin-top: .4rem; }
+.fv-tile-groups > div { overflow: hidden; border-radius: 18px; border: 1px solid light-dark(transparent, #1a2443); background: var(--fv-surface);
+  box-shadow: 0 1px 2px light-dark(rgba(20, 42, 98, .06), transparent), 0 10px 30px -18px light-dark(rgba(20, 42, 98, .22), transparent); }
+.fv-tile-groups .fv-group { margin: 0; padding: .85rem 1.2rem .1rem; font-size: .95rem; color: var(--fv-text); }
+.stApp .fv-tile-groups .fv-tiles { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)) !important; gap: 0 !important; margin: 0; }
+.stApp .fv-tile-groups .fv-tile { border: 0 !important; border-radius: 0 !important; box-shadow: inset 1px 0 0 var(--fv-line) !important; transform: none !important; }
+.stApp .fv-tile-groups .fv-tile:first-child { box-shadow: none !important; }
+.stApp .fv-tile-groups .fv-tile:hover { background: var(--fv-hover) !important; }
+/* les variations par durée : une bande, une barre à la même échelle */
+.fvq-perf { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); overflow: hidden; border: 1px solid light-dark(transparent, #1a2443); border-radius: 18px; background: var(--fv-surface); }
+.fvq-perf > div { display: flex; flex-direction: column; gap: .3rem; padding: 1rem 1.1rem; font-size: 1.15rem; font-weight: 600; font-variant-numeric: tabular-nums; box-shadow: inset 1px 0 0 var(--fv-line); }
+.fvq-perf > div:first-child { box-shadow: none; }
+.fvq-perf small { font-size: .8rem; font-weight: 500; color: var(--fv-muted); }
+.fvq-perf i { display: block; width: var(--w); height: 6px; margin-top: .3rem; border-radius: 3px; background: var(--c, var(--fv-faint)); }
+/* la fiche */
+.fvq-fresh { margin: 0; color: var(--fv-muted); font-size: .88rem; } .st-key-fvq_actions > :has(.fvq-fresh) { margin-right: auto; }
+.stApp .fvq-targets dl { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+[class*="st-key-fvq_head_"] { padding: .3rem .3rem 0; } [class*="st-key-fvq_head_"] .fv-quote-big { margin: 0; }
+.stApp [class*="st-key-fvq_head_"] .fv-quote-big b { font-size: 2.2rem !important; } [class*="st-key-fvq_head_"] small { font-size: .9rem; }
+.stApp dl.fv-plain { padding: .4rem 1.5rem !important; border: 1px solid light-dark(transparent, #1a2443); border-radius: 18px; background: var(--fv-surface); }
+.fv-plain div { grid-template-columns: minmax(9rem, .8fr) 2.4fr; padding: 1.05rem 0; } .fv-plain div:last-child { border-bottom: 0; }
+[data-testid="stHtml"]:has(> .fv-card + .fv-card) { display: grid; gap: 1rem; }
+.fv-range-bar { height: 10px; border-radius: 5px; } .fv-range-bar i { top: -5px; height: 20px; } .fv-range { font-size: .86rem; }
+.fv-stats { border-color: light-dark(transparent, #1a2443); border-radius: 18px; } .fv-stats.is-facts dt { min-height: 0; } .fv-stats.is-facts > div { cursor: default; }
+.st-key-fvbox_analysis { margin-top: .2rem; padding: 1.2rem 1.4rem !important; background: var(--fv-brand-soft) !important; }
+/* le brief */
+.fv-edition { display: flex; gap: 0; margin: 1.5rem 0 0; } .fv-edition > div { padding: 0 1.4rem; border-left: 1px solid var(--fv-line-strong); } .fv-edition > div:first-child { padding-left: 0; border: 0; }
+.fv-edition dt { font-size: .82rem; color: var(--fv-muted); } .fv-edition dd { margin: .1rem 0 0; font-size: 1.3rem; font-weight: 600; letter-spacing: -.02em; }
+.stApp .fv-topics li { grid-template-columns: 1.7rem minmax(6rem, 1fr) minmax(0, 1.5fr) 9.5rem; align-items: center; padding-block: .62rem; } .fv-topics small { text-align: right; font-size: .82rem; }
+.fv-topic-bar { position: relative; height: 10px; border-radius: 5px; background: var(--fv-sunken); } .fv-topic-bar i { display: block; height: 100%; border-radius: 5px; background: var(--fv-brand); }
+.fv-topic-bar u { position: absolute; top: -3px; width: 3px; height: 16px; margin-left: -1px; border-radius: 2px; background: var(--fv-text); box-shadow: 0 0 0 2px var(--fv-surface); }
+.stApp a.fv-word.is-brand { position: relative; display: flex; flex-direction: column; min-height: 24.4rem; padding: 1.5rem 1.6rem; overflow: hidden; border: 0; border-radius: 18px; color: #fff; text-decoration: none;
+  background: linear-gradient(165deg, #2a5cf0, #1537a8); }
+.stApp .fv-word.is-brand :is(small, p, h3) { color: #fff !important; } .stApp .fv-word.is-brand small { font-size: .9rem; } .stApp .fv-word.is-brand h3 { font-size: 2rem !important; letter-spacing: -.03em; } .stApp .fv-word.is-brand p { font-size: 1.02rem; }
+.fv-word.is-brand img { position: absolute; right: .6rem; bottom: -.4rem; width: 11.5rem; transition: transform .25s cubic-bezier(.2,.7,.2,1); } .fv-word.is-brand:hover img { transform: translateY(-5px); }
+.fv-word.is-brand span { margin-top: auto; font-weight: 600; } .fv-word.is-brand:hover span { text-decoration: underline; text-underline-offset: .2em; }
+/* le glossaire : la lettre à gauche, les définitions sur deux colonnes */
+.stApp .fv-word.is-wide { position: relative; padding: 1.4rem 1.6rem; border: 0 !important; border-radius: 18px; background: linear-gradient(120deg, #2a5cf0, #1537a8); }
+.fv-card.is-letter { display: grid; grid-template-columns: 4.5rem minmax(0, 1fr); padding: 1.5rem 1.6rem; }
+.fv-card.is-letter .fv-letter { margin: 0; padding: 0; border: 0; font-size: 2.6rem; font-weight: 600; line-height: 1; letter-spacing: -.04em; }
+.fv-gloss { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.4rem 2.6rem; } .fv-gloss dt { margin: 0; font-size: 1.02rem; }
+/* la carte des performances du monde : cinq colonnes, toute la largeur */
+@media (min-width: 1001px) { .fv-heat:not(:has(.fv-heat-row > :nth-child(6))) .fv-heat-row { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .st-key-fvchart_coin { position: relative; } .st-key-fvchart_coin .st-key-coin_period { position: absolute; z-index: 2; top: 1.35rem; right: 1.2rem; width: auto !important; } }
+.fv-cell { border-radius: 9px; } .stApp ol.sp-race { margin: 0 !important; padding: 0 !important; }
+.stApp ul.fvcoin-pills { margin-left: 0 !important; padding-left: 0 !important; }
+[data-testid="stProgressBarTrack"] { background-color: light-dark(#d5def0, #1e2947); }
+/* l'accueil : la ligne des marchés en panneau ; la colonne de droite démarre à la hauteur de la liste */
+@media (min-width: 901px) { .stApp .fv-home-mkts { overflow: hidden; border: 1px solid light-dark(transparent, #1a2443); border-radius: 18px; background: var(--fv-surface); }
+  .stApp .fv-home-mkts a { padding: 1rem 1.3rem !important; } .stApp .fv-home-mkts a:first-child { padding-left: 1.3rem !important; } .stApp .fv-home-mkts a:hover { background: var(--fv-hover); }
+  .stApp [data-testid="stColumn"]:has(.fv-sources) { padding-top: 7rem; } }
+/* les réglages d'un simulateur */
+.st-key-fvbox_inputs { margin: .4rem 0 .6rem; padding: 1.3rem 1.5rem 1.1rem !important; }
+/* le pied de page : un bloc bleu nuit, le nom du site posé sur son bord */
+.fv-footer { position: relative; margin-top: 4.5rem; padding: 2.6rem 2.8rem 1.8rem; overflow: hidden; border: 0; border-radius: 28px; color-scheme: dark; color: #f0f4ff;
+  --fv-text: #f0f4ff; --fv-muted: #aebbdc; --fv-line: rgba(255, 255, 255, .14); --fv-brand: #8fb0ff; background: linear-gradient(180deg, #0f1c48, #0a1230); }
+.stApp .fv-footer-giant { margin: 1.6rem 0 0; font-weight: 700; background: linear-gradient(180deg, #3b6cff, #15307f 92%); -webkit-background-clip: text; background-clip: text; }
+.stApp .fv-footer .fv-wordmark em { color: #8fb0ff; background: none; -webkit-text-fill-color: currentColor; }
+@media (max-width: 1000px) { .stApp .fv-tile-groups .fv-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; } .stApp .fv-tile-groups .fv-tile { box-shadow: 0 0 0 .5px var(--fv-line) !important; }
+  .fvq-perf { grid-template-columns: repeat(auto-fit, minmax(7.5rem, 1fr)); } .fvq-perf > div { box-shadow: 0 0 0 .5px var(--fv-line); } }
+@media (max-width: 640px) { .fv-footer { padding: 1.6rem 1.2rem 1.3rem; border-radius: 20px; } .fv-section { margin-top: 2rem; }
+  .stApp dl.fv-plain { padding: .2rem 1rem !important; } .fv-plain div { grid-template-columns: 1fr; padding: .9rem 0; } .fvq-perf { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fvq-perf > div { padding: .8rem .9rem; } :is(.fvq-perf, .sp-strip) > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
+  .fv-edition { margin-top: 1rem; } .fv-edition > div { padding: 0 .9rem; } .fv-edition dd { font-size: 1.05rem; }
+  .stApp .fv-topics li { grid-template-columns: 1.4rem minmax(0, 1fr) auto; } .fv-topic-bar { display: none; } .stApp a.fv-word.is-brand { min-height: 17rem; } .fv-word.is-brand img { width: 8.5rem; }
+  .fv-card.is-letter, .fv-gloss { grid-template-columns: minmax(0, 1fr); } .fv-card.is-letter { gap: .8rem; padding: 1.1rem 1rem; } .fv-gloss { gap: 1rem; } .stApp .fv-word.is-wide { min-height: 0; }
+  .sp-board { padding: 1rem 1rem .3rem; border-radius: 16px; } .st-key-fvbox_inputs { padding: 1rem 1rem .8rem !important; } }
+@media (prefers-reduced-motion: reduce) { .fv-word.is-brand img { transition: none; } .fv-word.is-brand:hover img { transform: none; } }
 </style>
 
 """
@@ -2944,10 +3021,10 @@ def section(title: str, note: str = "") -> None:
 
 
 def page_header(title: str, dek: str, eyebrow: str = "", accent: str = "", quotes=(), art: str | None = None,
-                scene: str | None = None, obj_data: dict | None = None) -> None:
+                scene: str | None = None, obj_data: dict | None = None, extra: str = "") -> None:
     """En-tête de page : rubrique du menu, grand titre (sa fin d'un seul tenant), phrase d'introduction, quelques
     cours en tuiles et, à droite, la maquette 3D de la page (scene3d.OBJECTS, d'après `scene`, sinon d'après le nom de
-    l'illustration ; `obj_data` : ses données). Sans WebGL, l'illustration de l'étape 29 la remplace."""
+    l'illustration ; `obj_data` : ses données ; `extra` : du HTML sous la phrase). Sans WebGL, l'illustration de l'étape 29 la remplace."""
     import art as artwork
     import scene3d
 
@@ -2957,7 +3034,7 @@ def page_header(title: str, dek: str, eyebrow: str = "", accent: str = "", quote
     # Un titre qui nomme la page, sans surtitre ni fin de phrase colorée (étape 42 : pas de tics de site généré).
     # Seul un complément entre parenthèses (le symbole d'une cryptomonnaie) est gardé.
     title = title.rstrip(" ,") + (f" {accent}" if accent.startswith("(") else "")
-    st.html(hero_html(title, esc(dek), "", "", quotes, art_name=art, obj=obj, mini=picture))
+    st.html(hero_html(title, esc(dek), "", "", quotes, extra, art_name=art, obj=obj, mini=picture))
     scene3d.page(name)
 
 
@@ -3202,13 +3279,13 @@ def chart_ink(strong: bool = False) -> str:
     """Couleur du texte dans un graphique : un jeton de texte, jamais la couleur d'une série."""
     dark = chart_mode() == "dark"
     if strong:
-        return "#f5f5f7" if dark else "#1d1d1f"
-    return "#a1a1a6" if dark else "#6e6e73"
+        return "#f0f4ff" if dark else "#0c1836"
+    return "#a3b0cf" if dark else "#55617d"
 
 
 def chart_surface() -> str:
     """Le fond des cartes qui contiennent les graphiques : pour les anneaux et les espaces de 2 px entre les formes."""
-    return "#161618" if chart_mode() == "dark" else "#ffffff"
+    return "#0f1730" if chart_mode() == "dark" else "#ffffff"
 
 
 def _rgba(color: str, alpha: float) -> str:
@@ -3375,6 +3452,17 @@ def quote_tile(quote) -> str:
         f'<div class="fv-tile-sub">1 mois : {change(month_change, quote.unit)}</div>'
         f"</a>"
     )
+
+
+def moves_html(rows: list[tuple[str, float | None]], unit: str = "%") -> str:
+    """Les variations sur plusieurs durées, en une bande : le chiffre et une barre, à la même échelle pour toutes."""
+    largest = max((abs(value) for _, value in rows if value is not None), default=0) or 1
+    cells = "".join(
+        f"<div><small>{esc(label)}</small>"
+        + (f'{change(value, unit)}<i style="--c:var(--{direction(value)});--w:{max(abs(value) / largest, .03):.0%}"></i>'
+           if value is not None else '<span class="fv-flat">—</span>') + "</div>"
+        for label, value in rows)
+    return f'<div class="fvq-perf" style="--n:{len(rows)}">{cells}</div>'
 
 
 def ticker_tape(quotes) -> None:

@@ -23,7 +23,7 @@ HEAT_SCALE = {1: 2.0, 5: 4.0, 21: 8.0, 63: 15.0}
 # Le style propre à cette page : la ligne des places, les résultats de recherche, les noms qui mènent à une fiche
 STYLE = """<style>
 .mk-places { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: .8rem; }
-a.mk-place { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .1rem .8rem; padding: .8rem 1rem;
+a.mk-place { display: grid; grid-template-columns: 1fr auto; align-items: baseline; gap: .1rem .8rem; padding: 1.1rem 1.3rem;
   color: inherit; text-decoration: none; background: var(--fv-surface); border: 1px solid var(--fv-line);
   border-radius: var(--fv-radius); box-shadow: var(--fv-elev); transition: border-color .15s, box-shadow .2s, transform .2s; }
 a.mk-place:hover, a.mk-place:focus-visible { color: inherit; text-decoration: none; transform: translateY(-2px);
@@ -31,10 +31,11 @@ a.mk-place:hover, a.mk-place:focus-visible { color: inherit; text-decoration: no
 a.mk-place:focus-visible { outline: 2px solid var(--fv-brand); outline-offset: 2px; }
 .mk-place-name { font-weight: 650; font-size: .95rem; }
 .mk-place-name small { margin-left: .4rem; font-weight: 500; font-size: .76rem; color: var(--fv-muted); }
-.mk-place-delta { font-size: .86rem; font-weight: 600; text-align: right; }
-.mk-place-bar { grid-column: 1 / -1; display: flex; height: 5px; margin-top: .45rem; border-radius: 3px; overflow: hidden;
-  background: var(--fv-line); }
-.mk-place-sub { grid-column: 1 / -1; font-size: .76rem; color: var(--fv-muted); }
+.mk-place-delta { font-size: 1.05rem; font-weight: 600; text-align: right; }
+.mk-place-value { grid-column: 1 / -1; font-size: 2.1rem; font-weight: 600; line-height: 1.15; letter-spacing: -.035em; font-variant-numeric: tabular-nums; }
+.mk-place-bar { grid-column: 1 / -1; display: flex; gap: 3px; height: 9px; margin-top: .7rem; }
+.mk-place-bar i { border-radius: 3px; }
+.mk-place-sub { grid-column: 1 / -1; margin-top: .35rem; font-size: .82rem; color: var(--fv-muted); }
 .mk-kpis.fv-kpis { grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); margin-top: 0; }
 .mk-kpis .fv-kpi-value { font-size: 1.4rem; white-space: normal; overflow: visible; text-overflow: clip; overflow-wrap: anywhere; }
 .mk-hits { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; margin: .2rem 0 .6rem; }
@@ -125,7 +126,8 @@ def places_row(quotes) -> str:
         cards.append(
             f'<a class="mk-place" href="markets?view={key}" target="_self">'
             f'<span class="mk-place-name">{esc(name)}<small>{esc(index.name)}</small></span>'
-            f'<span class="mk-place-delta">{theme.change(index.change, index.unit)}</span>{breadth}</a>'
+            f'<span class="mk-place-delta">{theme.change(index.change, index.unit)}</span>'
+            f'<span class="mk-place-value">{theme.price(index.last)}</span>{breadth}</a>'
         )
     return f'<div class="mk-places">{"".join(cards)}</div>' if cards else ""
 
