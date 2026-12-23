@@ -26,3 +26,10 @@ Même identité, en plus spectaculaire, surtout sur ordinateur. L'outil de chaqu
   peuvent être de signe contraire.
 
 Tests : `tests/test_showpieces.py`.
+
+## La clôture manquante
+
+Le 23 décembre 2026, Yahoo n'avait pas publié la clôture du 22 pour New York, Toronto et une partie des indices. La variation
+du jour partait donc du 21 : CAC 40 à +1,63 % au lieu de +1,07 %. `core/market.py` complète maintenant une séance vide, ou
+supprimée, au milieu des cinq dernières, avec son dernier cours horaire (`fill_last_closes`, `fill_history`). Les heures sont
+rangées en temps universel, sinon l'ouverture de Tokyo passe pour la clôture de la veille. Tests : `tests/test_official_price.py`.
