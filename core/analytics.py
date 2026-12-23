@@ -129,7 +129,8 @@ def title_terms(title: str) -> set[str]:
     """Mots significatifs d'un titre (et paires de mots consécutifs) : « fed », « rate cut », « nvidia »…"""
     from core.summarizer import STOPWORDS  # import local : évite une dépendance circulaire au chargement
 
-    words = [w for w in re.findall(r"[a-z][a-z0-9'&-]+", normalize(title))
+    text = re.sub(r"\b(?:[cdjlmnst]|qu)'", "", normalize(title).replace("’", "'"))  # « l'inflation » → « inflation »
+    words = [w for w in (word.strip("'&-").removesuffix("'s") for word in re.findall(r"[a-z][a-z0-9'&-]+", text))
              if w not in STOPWORDS and w not in _NEWS_WORDS and len(w) > 2]
     return set(words) | {f"{a} {b}" for a, b in zip(words, words[1:])}
 
@@ -209,6 +210,15 @@ def is_subject(term: str, titles: list[str]) -> bool:
     """Un mot seul est un sujet s'il parle d'économie (ECONOMY) ou si c'est un nom propre, toujours écrit avec une majuscule :
     « Anthropic » oui, « grâce » ou « groupe » non."""
     return " " in term or term in ECONOMY or not any(form[:1].islower() for form in _forms(term, titles))
+
+
+def same_story(a: Article, b: Article) -> bool:
+    """Deux dépêches qui se répètent, pour une même rangée de la une : la même photo, ou au moins deux mots forts communs
+    dans leurs titres (« Bank of Canada… consensus » et « Banque du Canada… consensus »)."""
+    if a.image and a.image == b.image:
+        return True
+    first, second = ({t for t in title_terms(x.title) if " " not in t and len(t) > 3} for x in (a, b))
+    return len(first & second) >= 2
 
 
 def most_covered(articles: list[Article]) -> list[tuple[Article, int]]:

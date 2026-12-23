@@ -47,7 +47,8 @@ FEAR_GREED_LABELS = {
 
 # Des reçus : ils suivent le cours d'une autre cryptomonnaie (l'ether, le bitcoin) et la feraient compter deux fois
 WRAPPED = frozenset({"WBTC", "STETH", "WSTETH", "WBETH", "WEETH", "WETH", "CBBTC", "CBETH", "RETH", "BTCB", "LBTC", "SOLVBTC", "FBTC", "TBTC",
-                     "EETH", "EZETH", "RSETH", "METH", "OSETH", "WBNB", "WSOL", "JITOSOL", "MSOL", "BNSOL", "JLP"})
+                     "EETH", "EZETH", "RSETH", "METH", "OSETH", "WBNB", "WSOL", "JITOSOL", "MSOL", "BNSOL", "JLP",
+                     "FIGR_HELOC", "BUIDL"})  # et deux titres financiers mis en jetons, pas des cryptomonnaies
 SPARE = 12
 
 

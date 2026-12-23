@@ -3,6 +3,7 @@
 import math
 
 import pandas as pd
+import pytest
 
 from core import simulators as sim
 
@@ -76,3 +77,12 @@ def test_pouvoir_d_achat():
     table = sim.purchasing_power(100, 2, 10)
     assert round(table["pouvoir d'achat"].iloc[1], 2) == 98.04
     assert round(table["pouvoir d'achat"].iloc[-1], 2) == round(100 / 1.02 ** 10, 2)
+
+
+def test_et_si_j_avais_investi():
+    closes = pd.Series([50.0, 100.0, 60.0, 150.0], index=pd.to_datetime(["2020-01-02", "2021-01-04", "2021-06-01", "2022-01-03"]))
+    value = sim.what_if(closes, 1000, "2021-01-01")
+    assert value.iloc[0] == 1000 and value.iloc[-1] == pytest.approx(1500)
+    low, day = sim.deepest(value)
+    assert low == pytest.approx(600) and day == pd.Timestamp("2021-06-01")
+    assert sim.what_if(closes, 1000, "2030-01-01").empty

@@ -130,13 +130,18 @@ if trends := load_trends(fetched_at)[:6]:  # calculées une fois par collecte, p
                       help=f"{count} dépêches en 24 h ({'nouveau sujet' if before == 0 else f'{before} la veille'})")
 
 
-def pick_tiles(candidates, photo, count=3):
+def pick_tiles(candidates, photo, count=3, lead=None):
     """Les autres titres : des dépêches avec une vraie photo, de rubriques différentes si possible.
 
     Une rangée de vignettes reste homogène : avec au moins 2 photos, on ne garde que des vignettes illustrées ;
     sinon, toutes passent en version texte (aucune image de remplacement).
     """
-    illustrated = [a for a in candidates[:40] if photo(a)]  # photos du flux RSS sur 40, de partage sur 15
+    illustrated = []
+    for article in candidates[:40]:  # photos du flux RSS sur 40, de partage sur 15
+        # une histoire n'occupe qu'une place : ni celle de la une, ni deux vignettes sur le même sujet
+        if photo(article) and not any(photo(article) == photo(other) or analytics.same_story(article, other)
+                                      for other in ([lead] if lead else []) + illustrated):
+            illustrated.append(article)
     chosen, categories = [], set()
     for article in illustrated:  # d'abord une par rubrique…
         if article.category not in categories:
@@ -219,7 +224,7 @@ def render_body(region, query, categories, sources, hide_read, show_hidden, comp
         def photo(article):
             return (article.image or pictures.get(article.url)) if pictures_on else None
 
-        tiles = pick_tiles(others, photo, 5) if not compact else []
+        tiles = pick_tiles(others, photo, 5, lead) if not compact else []
         tiles = tiles if len(tiles) == 5 else tiles[:2]  # deux rangées pleines, ou une seule
         theme.section("À la une", why)
         with st.container(key="fvmosaic" if len(tiles) >= 2 else "fvalone"):

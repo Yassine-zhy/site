@@ -1,4 +1,4 @@
-"""Page « Simulateurs » : épargne, investissement programmé, crédit immobilier et inflation."""
+"""Page « Simulateurs » : épargne, investissement (en une fois ou chaque mois), crédit immobilier et inflation."""
 
 from datetime import date
 
@@ -83,6 +83,69 @@ def savings_view() -> None:
     with st.expander("Voir le tableau année par année", icon=":material/table:"):
         st.dataframe(plan.set_index("année").round(0), column_config={
             col: st.column_config.NumberColumn(format="%.0f €") for col in ["versé", "intérêts", "valeur"]})
+
+
+# --- Et si j'avais investi ? (étape 67) ---------------------------------------------------------------
+
+
+SPANS = [1, 2, 3, 5, 10, 15, 20]  # les durées proposées, en années
+
+
+def what_if_view() -> None:
+    choices = {"AAPL": "Apple"} | DCA_ASSETS | {s: n for s, n in company_choices(current_user()).items() if s not in DCA_ASSETS}
+    this_year, state, asked = date.today().year, st.session_state, st.query_params
+    if "whatif_symbol" not in state:   # un lien partagé rouvre le même calcul
+        state.whatif_symbol = asked.get("s") if asked.get("s") in choices else "AAPL"
+        state.whatif_amount = min(max(int(asked["m"]), 10), 10_000_000) if asked.get("m", "").isdecimal() else 1_000
+        state.whatif_years = int(asked["a"]) if asked.get("a", "") in {str(n) for n in SPANS} else 5
+    a, b, c = st.columns([1.4, 1, 1])
+    symbol = a.selectbox("J'aurais acheté", list(choices), format_func=lambda s: f"{choices[s]}, {s}", key="whatif_symbol")
+    amount = b.number_input("Pour (€)", min_value=10, step=100, key="whatif_amount")
+    years = c.selectbox("Il y a", SPANS, format_func=lambda n: f"{n} an{'s' if n > 1 else ''}",
+                        key="whatif_years")
+    asked.from_dict({"sim": "investir", "s": symbol, "m": str(amount), "a": str(years)})
+
+    closes = load_closes((symbol, "^GSPC") if symbol != "^GSPC" else (symbol,), "max")
+    if closes is None or closes.empty or symbol not in closes:
+        st.warning("Historique indisponible pour le moment.", icon=":material/cloud_off:")
+        return
+    today = date.today()
+    start = date(this_year - years, today.month, min(today.day, 28))
+    value = sim.what_if(closes[symbol], amount, start)
+    if len(value) < 2:
+        st.info("Pas de cours sur cette période : choisis une durée plus courte.")
+        return
+    if (value.index[0].date() - start).days > 20:   # l'entreprise n'était pas encore en Bourse
+        st.info(f"{choices[symbol]} n'a pas de cours avant le {theme.fr_day(value.index[0])} {value.index[0].year} : le calcul part de ce jour-là.")
+    now, (low, when) = float(value.iloc[-1]), sim.deepest(value)
+    items = [
+        ("Aujourd'hui, tu aurais", euros(now), theme.change((now / amount - 1) * 100) + " au total"),
+        ("Au pire moment", euros(low), f"le {theme.fr_day(when)} {when.year}" if low < amount else "jamais sous la mise de départ"),
+    ]
+    if "^GSPC" in closes and symbol != "^GSPC":
+        index = sim.what_if(closes["^GSPC"], amount, value.index[0])
+        if len(index):
+            items.append(("La même somme sur le S&P 500", euros(float(index.iloc[-1])), "les 500 grandes entreprises américaines"))
+    kpis(items)
+    st.html(theme.share_button("Et si j'avais investi ?", f"{euros(amount)} dans {choices[symbol]} il y a {years} an{'s' if years > 1 else ''} : "
+                                                          f"{euros(now)} aujourd'hui."))
+
+    table = value.iloc[::-max(1, len(value) // 260)].iloc[::-1].round(2).rename_axis("date").reset_index(name="valeur")
+    color = theme.UP if now >= amount else theme.DOWN
+    hover = alt.selection_point(fields=["date"], nearest=True, on="pointerover", empty=False, clear="pointerout")
+    base = alt.Chart(table).encode(
+        x=alt.X("date:T", title=None, axis=alt.Axis(format="%Y" if years > 2 else "%b %Y", grid=False, labelAngle=0, domainOpacity=0.4,
+                                                    tickCount=6, labelOverlap="greedy", labelSeparation=10)),
+        y=alt.Y("valeur:Q", title=None, stack=None, axis=alt.Axis(format=",.0f", gridOpacity=0.18, domain=False, ticks=False)))
+    rule = base.mark_rule(color=theme.NEUTRAL).encode(
+        opacity=alt.condition(hover, alt.value(1), alt.value(0)),
+        tooltip=[alt.Tooltip("date:T", title="Date", format="%d/%m/%Y"), alt.Tooltip("valeur:Q", title="Valeur (€)", format=",.0f")],
+    ).add_params(hover)
+    stake = alt.Chart(table.head(1).assign(mise=float(amount))).mark_rule(color=theme.NEUTRAL, strokeDash=[4, 4]).encode(y="mise:Q")
+    chart((base.mark_area(color=theme.area_fill(color)) + stake + base.mark_line(strokeWidth=2, color=color) + rule
+           ).properties(height=340), "whatif")
+    st.caption("En pointillé, la somme de départ. Cours réels de Yahoo Finance, sans frais ni impôts ; pour un actif coté dans une autre "
+               "devise, l'effet de change n'est pas compté. Les performances passées ne préjugent pas des performances futures.")
 
 
 # --- Investissement programmé (DCA) ----------------------------------------------------------------
@@ -246,11 +309,21 @@ def inflation_view() -> None:
 
 
 # --- La page ----------------------------------------------------------------------------------
-theme.page_header("Simulateurs", "Épargne, investissement programmé, crédit immobilier, inflation : fais tes "
+theme.page_header("Simulateurs", "Épargne, Bourse, crédit immobilier, inflation : fais tes "
                   "calculs et vois l'effet de chaque paramètre. Simulations pédagogiques, sans conseil.",
                   eyebrow="Outils", accent="d'épargne et de crédit.", art="simulators")
-SIMULATORS = {"Épargne": savings_view, "Investissement programmé": dca_view, "Crédit immobilier": loan_view,
-              "Inflation": inflation_view}
-choice = st.segmented_control("Simulateur", list(SIMULATORS), default="Épargne", key="simulator",
-                              label_visibility="collapsed")
-SIMULATORS[choice or "Épargne"]()
+SIMULATORS = {"Épargne": savings_view, "Et si j'avais investi ?": what_if_view, "Investissement programmé": dca_view,
+              "Crédit immobilier": loan_view, "Inflation": inflation_view}
+if "simulator" not in st.session_state:
+    st.session_state.simulator = "Et si j'avais investi ?" if st.query_params.get("sim") == "investir" else "Épargne"
+choice = st.segmented_control("Simulateur", list(SIMULATORS), key="simulator", label_visibility="collapsed")
+if choice != "Et si j'avais investi ?" and st.query_params.get("sim"):
+    st.query_params.clear()
+
+
+@st.fragment   # étape 67 : bouger un curseur ne recalcule que le simulateur, pas toute la page
+def show(name: str) -> None:
+    SIMULATORS[name]()
+
+
+show(choice or "Épargne")

@@ -1,0 +1,49 @@
+"""Le fil de l'accueil (étape 67) : pas de dépêche du futur, pas de rafale automatique, pas deux fois la même histoire."""
+
+from datetime import datetime, timedelta, timezone
+
+from core import aggregator, analytics, sources
+from core.models import Article
+
+NOW = datetime.now(timezone.utc)
+
+
+def article(title, source="A", image=None, published=NOW):
+    return Article(title=title, url=f"https://example.com/{abs(hash((title, source)))}", source=source, published=published, image=image)
+
+
+def test_un_decalage_horaire_faux_est_ignore():
+    entry = {"published": "Wed, 23 Dec 2020 19:31:44 -0400", "published_parsed": (2020, 12, 23, 23, 31, 44, 2, 358, 0)}
+    assert sources._entry_date(entry, "utc") == datetime(2020, 12, 23, 19, 31, 44, tzinfo=timezone.utc)
+    assert sources._entry_date(entry) == datetime(2020, 12, 23, 23, 31, 44, tzinfo=timezone.utc)
+
+
+def test_aucune_depeche_ne_vient_du_futur():
+    later = NOW + timedelta(hours=4)
+    assert sources._entry_date({"published_parsed": later.timetuple()}) <= datetime.now(timezone.utc)
+
+
+def test_les_avis_automatiques_restent_dehors():
+    noise = ["Tuttle Capital Hvy Assts LO ETF declares $0.1381 dividend", "NVIDIA stock trades reported by Lucia McBath"]
+    news = ["Apple declares $0.26 dividend", "BlackRock launches a bitcoin ETF"]
+    found, _ = aggregator.run_tasks([("test", lambda: [article(t) for t in noise + news], ())])
+    assert sorted(a.title for a in found) == sorted(news)
+
+
+def test_une_histoire_repetee_est_reconnue():
+    lead = article("Bank of Canada reached 'clear consensus' for December hike despite falling oil prices")
+    assert analytics.same_story(lead, article("Banque du Canada | Un consensus pour la hausse du taux de décembre"))
+    assert analytics.same_story(article("Un titre", image="p.jpg"), article("Autre chose", image="p.jpg"))
+    assert not analytics.same_story(lead, article("ChatGPT-maker OpenAI plans to open a new office in Toronto"))
+
+
+def test_un_sujet_est_un_nom_propre_ou_un_mot_d_economie():
+    titles = ["Le groupe Anthropic grâce à l'inflation", "Anthropic : le groupe progresse", "Anthropic et l'inflation, grâce au groupe"]
+    items = [article(t, source) for t, source in zip(titles, "ABC")]
+    found = [term for term, *_ in analytics.rising_topics(items, minimum=2)]
+    assert "Anthropic" in found and "inflation" in found and "groupe" not in found and "grâce" not in found
+
+
+def test_une_rafale_d_un_seul_media_n_est_pas_un_sujet():
+    items = [article(f"TrueShares lance le fonds numéro {n}", "Seeking Alpha") for n in range(5)] + [article("Nvidia grimpe", "B")]
+    assert "TrueShares" not in [term for term, *_ in analytics.rising_topics(items)]
