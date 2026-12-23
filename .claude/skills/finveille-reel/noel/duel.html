@@ -65,7 +65,7 @@ B.forEach((b,i)=>{const g=b.g=new THREE.Group(),pm=paper(b.c),rm=satin(b.r);S.ad
   b.el=document.createElement("div");b.el.className="v";vs.appendChild(b.el);});
 const NN="\u202f",eu=(v)=>Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,NN)+NN+"€";
 const $=(i)=>document.getElementById(i);const set=(e,h)=>{if(e._h!==h){e.innerHTML=h;e._h=h}};
-const HMAX=2.72;
+const H0=.85, HMAX=1.87;
 const CAP={2018:[1.9,"<i>Ubisoft</i> est devant 👀"],2019:[1.7,"<i>Nvidia</i> passe devant"],2022:[1.7,"<u>Nvidia plonge</u> 😬"],2024:[1.7,"<i>Nvidia</i> s’envole 🚀"]};
 window.render=(t)=>{
   let k=-1;while(k<10&&t>=ST[k+1].t)k++;
@@ -74,10 +74,10 @@ window.render=(t)=>{
   const V=new THREE.Vector3(),lead=k<0||s.v[0]===s.v[1]||(p.v[0]===p.v[1]&&m<.02)?-1:(p.v[0]+(s.v[0]-p.v[0])*m>p.v[1]+(s.v[1]-p.v[1])*m?0:1);
   const z0=out(t/3),push=q?io((t-QT)/4)*.3:0,sw=Math.sin(t*.12)*.3;
   cam.position.set(sw,4.6,18.6+(1-z0)*.8-push);cam.lookAt(0,1.9,0);cam.updateMatrixWorld(true);
-  B.forEach((b,i)=>{const v=p.v[i]+(s.v[i]-p.v[i])*m,h=k<0?.012:Math.max(.012,HMAX*v/sc);b.g.position.set(b.x,0,0);
+  B.forEach((b,i)=>{const v=p.v[i]+(s.v[i]-p.v[i])*m,h=H0+(k<0?0:HMAX*v/sc);b.g.position.set(b.x,0,0);
     const bump=k>=0&&!now?Math.sin(Math.PI*E((u-DROP)/.28))*.05:0;
     b.body.scale.y=h;b.rib.scale.y=h;b.lid.position.y=h+.06-bump;const uv=b.body.geometry.attributes.uv;for(let j=0;j<uv.count;j++){const f=Math.floor(j/4);uv.setXY(j,b.uv[j*2]*2.2,b.uv[j*2+1]*(f===2||f===3?2.2:h*1.6))}uv.needsUpdate=true;
-    const f=k<0||now?2:u/DROP,h0=k>0?HMAX*p.v[i]/p.sc:.012;b.drop.visible=f<1;
+    const f=k<0||now?2:u/DROP,h0=H0+(k>0?HMAX*p.v[i]/p.sc:0);b.drop.visible=f<1;
     if(f<1){b.drop.position.set(b.x,h0+.5+(1-f*f)*Math.max(1.2,3.3-h0),0);b.drop.rotation.set(0,(1-f)*.9,(1-f)*.12);b.drop.scale.setScalar(1.7*(f>.88?(1-f)/.12:Math.min(1,f/.16))+.001)}
     V.set(b.x,h+(k<0?.75:.72),0).project(cam);const e=b.el;e.style.left=(V.x+1)*540+"px";e.style.top=(1-V.y)*960+"px";e.style.opacity=k<0?0:k===0?E((u-DROP)/.3):1;
     e.className="v"+(i===lead&&k>0?" top":"");e.textContent=eu(v);
