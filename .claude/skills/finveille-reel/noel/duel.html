@@ -1,0 +1,94 @@
+<!doctype html><meta charset="utf-8"><style>
+*{box-sizing:border-box;margin:0}body{width:1080px;height:1920px;overflow:hidden;background:#060a18;font-family:Inter,sans-serif;color:#fff;position:relative}
+#bg{position:absolute;left:-54px;top:-96px;width:1188px;height:2112px;background:url(bg.jpg) center/cover;filter:brightness(.85) saturate(1.1)}
+#sh{position:absolute;inset:0;background:linear-gradient(180deg,rgba(5,9,24,.88) 0,rgba(5,9,24,.62) 24%,rgba(5,9,24,.12) 42%,rgba(5,9,24,0) 70%,rgba(5,9,24,.75) 100%)}
+canvas{position:absolute;inset:0}
+.a{position:absolute;left:0;width:1080px;text-align:center;white-space:nowrap}
+#ti{top:168px;font-weight:900;font-size:78px;line-height:1.2;letter-spacing:-.035em;text-shadow:0 4px 24px rgba(0,0,0,.5)}
+mark{background:#3b6cff;color:#fff;padding:0 .16em .03em;border-radius:14px;box-decoration-break:clone}mark.m{background:#6ee7a8;color:#06122b}mark.r{background:#ff5470}
+#yr{top:176px;font-weight:900;font-size:120px;letter-spacing:-.04em;font-variant-numeric:tabular-nums;text-shadow:0 4px 24px rgba(0,0,0,.5)}
+#pd{top:330px;font-weight:700;font-size:42px;color:#dbe4ff}#pd b{color:#6ee7a8;font-weight:800}
+#cap{top:412px;font-weight:800;font-size:46px;line-height:1.3}#cap span.c{display:inline-block;background:rgba(6,12,32,.86);border:3px solid #fff;border-radius:22px;padding:18px 34px}
+#cap i{font-style:normal;color:#6ee7a8}#cap u{text-decoration:none;color:#ff7089}
+.v{position:absolute;transform:translate(-50%,-100%);font-weight:800;font-size:36px;letter-spacing:-.03em;white-space:nowrap;font-variant-numeric:tabular-nums;text-shadow:0 2px 10px #000,0 0 4px rgba(0,0,0,.8)}
+.v{font-size:66px!important}.v.top{color:#6ee7a8}.v.plus{font-size:46px!important;color:#ffd37a}
+#src{top:1680px;font-size:23px;font-weight:500;color:rgba(255,255,255,.72);line-height:1.4}
+#lg{top:1612px;height:54px}#lg img{height:54px;vertical-align:middle}#lg:before,#lg:after{content:"";display:inline-block;width:300px;height:2px;background:rgba(255,255,255,.35);vertical-align:middle;margin:0 28px}
+#fl{position:absolute;inset:0;background:#fff;opacity:0}
+</style><div id="bg"></div><div id="sh"></div><canvas id="c" width="1080" height="1920"></canvas>
+<div class="a" id="ti"></div><div class="a" id="yr"></div><div class="a" id="pd"></div><div class="a" id="cap"></div><div id="vs"></div>
+<div class="a" id="lg"><img src="logo-dark.svg"></div><div class="a" id="src">Cours ajustés (dividendes réinvestis), en euros, au 22/12/2026, sans frais.<br>Pas un conseil en investissement. Photo : Aude (CC BY 4.0)</div><div id="fl"></div>
+<script type="module">
+import {THREE,RoundedBoxGeometry,random} from "./fv3d/kit.js";
+import {environment,keyLight,metal,walnut,planar,canvas,texture} from "./fv3d/studio.js";
+const DATA=await (await fetch("six.json")).json(), days=DATA.dates;
+const B=[["Ubisoft",0x2560e8,0xffffff,"ubisoft.svg",-1.2],["Nvidia",0x6fae12,0x0d1a05,"nvidia.svg",1.2]].map(([n,c,r,l,x])=>({n,c,r,l,x,d:DATA.s[n]}));
+const E=(x)=>x<=0?0:x>=1?1:x, io=(x)=>{x=E(x);return (1-Math.cos(Math.PI*x))/2}, out=(x)=>1-Math.pow(1-E(x),4);
+// une étape = un Noël : le paquet tombe, la tour bouge une seule fois, puis plus rien ne bouge
+const T0=3, LEN=[2.2,2.1,3.7,2.7,2.1,2.1,3.1,2.1,2.8,2.1,4], DROP=.75, MOVE=1.1, ST=[];
+{let t=T0;for(let y=2016;y<=2026;y++){const last=days.length-1,i=y===2026?last:days.findLastIndex((d)=>d<=`${y}-12-24`);ST.push({y,t,len:LEN[y-2016],v:B.map((b)=>b.d[i])});t+=LEN[y-2016]}}
+let mx=1450;for(const s of ST){mx=Math.max(mx,...s.v);s.sc=mx}
+const QT=ST[10].t+ST[10].len, D=QT+4.2;window.D=D;
+// --- la scène
+const R=new THREE.WebGLRenderer({canvas:document.getElementById("c"),alpha:true,antialias:true,preserveDrawingBuffer:true});
+R.setPixelRatio(1);R.setSize(1080,1920,false);R.shadowMap.enabled=true;R.shadowMap.type=THREE.PCFSoftShadowMap;R.toneMapping=THREE.NeutralToneMapping;
+const S=new THREE.Scene();S.environment=environment(R,"studio",true);S.environmentIntensity=.85;
+const pal={dark:true};keyLight(S,pal,{reach:9,at:[-6,14,11],power:1.5,color:0xffe6c4});
+const cam=new THREE.PerspectiveCamera(30,1080/1920,.1,100);
+const w=1.42;
+const table=new THREE.Mesh(planar(new RoundedBoxGeometry(12,.34,3.5,3,.06),.22).translate(0,-.17,0),walnut({dark:false},random(5)));table.receiveShadow=true;table.position.z=.35;S.add(table);
+const paper=(c)=>{const t=canvas(256,256,(x)=>{x.fillStyle="#808080";x.fillRect(0,0,256,256);x.fillStyle="#9a9a9a";for(let j=0;j<4;j++)for(let i=0;i<4;i++){x.save();x.translate(i*64+32+(j%2?32:0),j*64+32);x.rotate(Math.PI/4);x.fillRect(-9,-9,18,18);x.restore()}});
+  const bm=texture(t,{repeat:true});return new THREE.MeshPhysicalMaterial({color:c,roughness:.38,roughnessMap:null,bumpMap:bm,bumpScale:1.4,clearcoat:.5,clearcoatRoughness:.25})};
+const satin=(c)=>new THREE.MeshPhysicalMaterial({color:c,roughness:.36,sheen:.6,sheenColor:0xffffff,sheenRoughness:.4,side:THREE.DoubleSide,metalness:c===0xe7bd62?.6:0});
+function bow(m){const g=new THREE.Group();
+  const loop=(a,s)=>{const C=new THREE.CatmullRomCurve3([[0,0,0],[.16,.17,0],[.34,.21,0],[.4,.1,0],[.26,.02,0],[0,.02,0]].map((p)=>new THREE.Vector3(p[0]*s,p[1]*s,0)));
+    const n=36,P=[],I=[];for(let i=0;i<=n;i++){const p=C.getPoint(i/n),ww=.05+.05*Math.sin(Math.PI*i/n);P.push(p.x,p.y,-ww,p.x,p.y,ww);if(i)I.push(i*2-2,i*2-1,i*2,i*2-1,i*2+1,i*2)}
+    const q=new THREE.BufferGeometry();q.setAttribute("position",new THREE.Float32BufferAttribute(P,3));q.setIndex(I);q.computeVertexNormals();const o=new THREE.Mesh(q,m);o.rotation.y=a;o.castShadow=true;g.add(o)};
+  for(const a of [.35,Math.PI-.35,Math.PI/2+.25,-Math.PI/2-.25])loop(a,1);for(const a of [1.1,2.1,-.7,-2.3])loop(a,.72);
+  const k=new THREE.Mesh(new THREE.SphereGeometry(.075,24,16).scale(1,.75,1),m);k.position.y=.07;k.castShadow=true;g.add(k);return g}
+const imgs=await Promise.all(B.map((b)=>new Promise(async(ok)=>{let s=await (await fetch("logos/"+b.l)).text();const i=new Image();i.onload=()=>ok(i);i.src=URL.createObjectURL(new Blob([s],{type:"image/svg+xml"}))})));
+const vs=document.getElementById("vs");
+B.forEach((b,i)=>{const g=b.g=new THREE.Group(),pm=paper(b.c),rm=satin(b.r);S.add(g);
+  b.body=new THREE.Mesh(new THREE.BoxGeometry(w,1,w).translate(0,.5,0),pm);b.body.castShadow=b.body.receiveShadow=true;g.add(b.body);b.uv=b.body.geometry.attributes.uv.array.slice();
+  b.rib=new THREE.Group();for(const [x,z] of [[0,1],[1,0]]){const s=new THREE.Mesh(new THREE.BoxGeometry(x?w+.012:.24,1,z?w+.012:.24).translate(0,.5,0),rm);s.receiveShadow=true;b.rib.add(s)}g.add(b.rib);
+  b.lid=new THREE.Group();const l=new THREE.Mesh(new RoundedBoxGeometry(w+.09,.15,w+.09,3,.02).translate(0,.0,0),pm);l.castShadow=l.receiveShadow=true;b.lid.add(l);
+  for(const [x,z] of [[0,1],[1,0]]){const s=new THREE.Mesh(new RoundedBoxGeometry(x?w+.105:.25,.165,z?w+.105:.25,2,.01),rm);s.castShadow=true;b.lid.add(s)}
+  const bo=bow(rm);bo.position.y=.075;bo.scale.setScalar(1.45);b.lid.add(bo);g.add(b.lid);
+  // l'étiquette : une plaque blanche avec le logo, posée devant
+  const im=imgs[i],t=canvas(512,300,(x)=>{x.fillStyle="#fbf9f4";x.fillRect(0,0,512,300);const o=canvas(512,300,(y)=>{const r=(im.width||24)/(im.height||24);let W_=430,H_=W_/r,mh=b.n==="Nintendo"||b.n==="LVMH"?300:170;if(H_>mh){H_=mh;W_=H_*r}y.drawImage(im,256-W_/2,(b.n==="Nintendo"||b.n==="LVMH"?150:112)-H_/2,W_,H_);y.globalCompositeOperation="source-in";y.fillStyle=b.n==="Nvidia"?"#5f9a00":b.n==="Nintendo"?"#e0091a":b.n==="Ubisoft"?"#1a4fd6":"#15171c";y.fillRect(0,0,512,300)});if(b.n==="Nintendo"){const q=430/im.width*im.height;x.drawImage(im,41,150-q/2,430,q)}else x.drawImage(o,0,0);
+    if(!["Nintendo","LVMH"].includes(b.n)){x.fillStyle="#15171c";x.font="800 62px Inter";x.textAlign="center";x.fillText(b.n,256,268)}});
+  const tag=new THREE.Mesh(new RoundedBoxGeometry(1.36,.8,.06,3,.03),[0,0,0,0,1,0].map((k)=>new THREE.MeshPhysicalMaterial({color:k?0xffffff:0xe9e4d8,map:k?texture(t,{srgb:true}):null,roughness:.6})));
+  tag.position.set(0,-.33,2.17);tag.rotation.x=0;tag.castShadow=true;g.add(tag);
+  // le cadeau qui tombe : +100 €
+  b.drop=new THREE.Group();const db=new THREE.Mesh(new RoundedBoxGeometry(.42,.34,.42,3,.02),new THREE.MeshPhysicalMaterial({color:0xfaf7f0,roughness:.4,clearcoat:.4}));db.castShadow=true;b.drop.add(db);
+  for(const [x,z] of [[0,1],[1,0]])b.drop.add(new THREE.Mesh(new THREE.BoxGeometry(x?.43:.08,.35,z?.43:.08),satin(0xd9a441)));const b2=bow(satin(0xd9a441));b2.scale.setScalar(.6);b2.position.y=.17;b.drop.add(b2);b.drop.scale.setScalar(1.7);S.add(b.drop);b.plus=document.createElement('div');b.plus.className='v plus';b.plus.textContent='+100\u202f€';vs.appendChild(b.plus);
+  b.el=document.createElement("div");b.el.className="v";vs.appendChild(b.el);});
+const NN="\u202f",eu=(v)=>Math.round(v).toString().replace(/\B(?=(\d{3})+(?!\d))/g,NN)+NN+"€";
+const $=(i)=>document.getElementById(i);const set=(e,h)=>{if(e._h!==h){e.innerHTML=h;e._h=h}};
+const HMAX=2.72;
+const CAP={2018:[1.9,"<i>Ubisoft</i> est devant 👀"],2019:[1.7,"<i>Nvidia</i> passe devant"],2022:[1.7,"<u>Nvidia plonge</u> 😬"],2024:[1.7,"<i>Nvidia</i> s’envole 🚀"]};
+window.render=(t)=>{
+  let k=-1;while(k<10&&t>=ST[k+1].t)k++;
+  const s=ST[Math.max(0,k)],p=k>0?ST[k-1]:{v:[0,0],sc:ST[0].sc},u=t-s.t,now=k===10,q=t>=QT;
+  const m=k<0?0:io((u-(now?.25:DROP-.08))/(now?1.5:MOVE)),sc=p.sc+(s.sc-p.sc)*m;
+  const V=new THREE.Vector3(),lead=k<0||s.v[0]===s.v[1]||(p.v[0]===p.v[1]&&m<.02)?-1:(p.v[0]+(s.v[0]-p.v[0])*m>p.v[1]+(s.v[1]-p.v[1])*m?0:1);
+  const z0=out(t/3),push=q?io((t-QT)/4)*.3:0,sw=Math.sin(t*.12)*.3;
+  cam.position.set(sw,4.6,18.6+(1-z0)*.8-push);cam.lookAt(0,1.9,0);cam.updateMatrixWorld(true);
+  B.forEach((b,i)=>{const v=p.v[i]+(s.v[i]-p.v[i])*m,h=k<0?.012:Math.max(.012,HMAX*v/sc);b.g.position.set(b.x,0,0);
+    const bump=k>=0&&!now?Math.sin(Math.PI*E((u-DROP)/.28))*.05:0;
+    b.body.scale.y=h;b.rib.scale.y=h;b.lid.position.y=h+.06-bump;const uv=b.body.geometry.attributes.uv;for(let j=0;j<uv.count;j++){const f=Math.floor(j/4);uv.setXY(j,b.uv[j*2]*2.2,b.uv[j*2+1]*(f===2||f===3?2.2:h*1.6))}uv.needsUpdate=true;
+    const f=k<0||now?2:u/DROP,h0=k>0?HMAX*p.v[i]/p.sc:.012;b.drop.visible=f<1;
+    if(f<1){b.drop.position.set(b.x,h0+.5+(1-f*f)*Math.max(1.2,3.3-h0),0);b.drop.rotation.set(0,(1-f)*.9,(1-f)*.12);b.drop.scale.setScalar(1.7*(f>.88?(1-f)/.12:Math.min(1,f/.16))+.001)}
+    V.set(b.x,h+(k<0?.75:.72),0).project(cam);const e=b.el;e.style.left=(V.x+1)*540+"px";e.style.top=(1-V.y)*960+"px";e.style.opacity=k<0?0:k===0?E((u-DROP)/.3):1;
+    e.className="v"+(i===lead&&k>0?" top":"");e.textContent=eu(v);
+    const a=now||k<0?0:E((u-.6)/.2)*(1-E((u-1.6)/.35));V.set(b.x+(i?1.2:-1.2)*.0,h+.72,0).project(cam);b.plus.style.left=(V.x+1)*540+"px";b.plus.style.top=(1-V.y)*960-84-14*E(u/1.5)+"px";b.plus.style.opacity=a*(k===0?0:1);
+  });
+  R.render(S,cam);$("bg").style.transform=`translate(${-sw*16}px,0) scale(1.03)`;
+  set($("ti"),k<0?"<mark class=r>100 €</mark> d’actions<br>à chaque Noël 🎁<br>Ubisoft ou Nvidia ?":q?"Honnêtement, tu aurais<br>choisi <mark>laquelle</mark> ?<br><span style='font-size:60px'>Réponds en commentaire 👇</span>":now?"<span style='font-size:120px;line-height:1'>Aujourd’hui</span>":"");
+  set($("yr"),k<0||now?"":"Noël "+s.y);$("yr").style.opacity=1;
+  set($("pd"),k<0||q?"":now?"1\u202f000 € offerts dans chaque":`Total offert dans chaque : <b>${eu((k+1)*100)}</b>`);
+  const c=!now&&k>=0&&CAP[s.y],o=c?out((u-c[0])/.4)*(1-E((u-s.len+.25)/.25)):0;set($("cap"),c?`<span class=c>${c[1]}</span>`:"");$("cap").style.opacity=o;$("cap").style.transform=`translateY(${(1-o)*14}px)`;$("fl").style.opacity=0;
+};
+window.info=()=>[D,ST.map((s)=>[s.y,+s.t.toFixed(1),s.v.map(Math.round),Math.round(s.sc)].join(" "))];
+render(0);window.ready=1;
+</script>

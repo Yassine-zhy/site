@@ -11,3 +11,13 @@ moments forts, question à la fin. 29,6 s, 1080×1920, 30 i/s, piste muette.
 
 À changer pour un autre sujet : `B` (marques, couleurs), `SEG` (rythme), les textes dans `render`.
 Photo de fond : Aude (CC BY 4.0), Wikimedia Commons.
+
+## Version retenue : `duel.html` (deux cadeaux, 36 s, 60 i/s)
+
+L'auteur a jugé la course à six illisible (« ils bougent trop vite, on comprend rien »). Règles pour la suite :
+- deux éléments, trois au plus, qui **ne changent jamais de place** ;
+- une seule action à la fois (le paquet tombe, la tour bouge une fois, puis une pause) ;
+- 60 i/s et pas plus de 6 à 8 px par image (`python flu.py` le mesure et repère les textes qui débordent) ;
+- une phrase courte par moment fort.
+
+Rendu : `python r2.py all 0 4` … `all 3 4` → `fr2/`, puis ffmpeg avec `-framerate 60`.
