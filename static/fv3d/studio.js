@@ -71,7 +71,7 @@ export function keyLight(scene, pal, { reach = 5, at = [-5, 10, 6], power = 1, c
   key.shadow.normalBias = 0.02;
   key.shadow.radius = phone ? 2 : 5;
   scene.add(key);
-  return key;
+  return key;   // skyline.js fige ses ombres quand seules les voitures bougent
 }
 
 // --- L'objet touche la page : son ombre portée, et une ombre de contact plus dense juste dessous ----------------------
@@ -96,6 +96,7 @@ export function ground(pal, w, d, { cast = 1 } = {}) {
     new THREE.MeshBasicMaterial({ map: blobTexture(), transparent: true, depthWrite: false, opacity: pal.dark ? 0.7 : 0.38 }));
   contact.position.y = -0.004;
   catcher.raycast = contact.raycast = () => {};
+  g.userData.floor = true;   // caché dans le reflet (Mirror)
   g.add(catcher, contact);
   return g;
 }
@@ -194,4 +195,47 @@ export function dissolve(root, veil) {
       m.needsUpdate = true;
     }
   });
+}
+
+// --- Le sol poli (étape 63) : l'objet s'y reflète ------------------------------------------------------------------------
+// Un reflet dans un sol plat, c'est l'objet retourné sous le sol, vu par la même caméra : on le dessine à part, plus petit,
+// puis le sol le montre, un peu flou et de plus en plus effacé loin de l'objet.
+export class Mirror {
+  constructor(scene, pivot, dark) {
+    Object.assign(this, { scene, pivot });
+    this.target = new THREE.WebGLRenderTarget(2, 2, { type: THREE.HalfFloatType, samples: 2 });
+    this.material = new THREE.ShaderMaterial({
+      transparent: true, depthWrite: false, premultipliedAlpha: true, toneMapped: false,
+      uniforms: { map: { value: this.target.texture }, size: { value: new THREE.Vector2(1, 1) }, power: { value: dark ? 0.34 : 0.2 } },
+      vertexShader: "varying vec2 at; void main() { at = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform sampler2D map; uniform vec2 size; uniform float power; varying vec2 at;
+        void main() {
+          vec2 uv = gl_FragCoord.xy / size, px = 1.6 / size; vec4 sum = vec4(0.0);
+          for (int i = -2; i <= 2; i++) for (int j = -2; j <= 2; j++) sum += texture2D(map, uv + vec2(i, j) * px);
+          gl_FragColor = sum / 25.0 * power * (1.0 - smoothstep(2.0, 7.0, length(at)));
+        }`,
+    });
+    this.floor = new THREE.Mesh(new THREE.PlaneGeometry(40, 40).rotateX(-Math.PI / 2).translate(0, -0.006, 0), this.material);
+    this.floor.renderOrder = -1;
+    this.floor.raycast = () => {};
+    scene.add(this.floor);
+  }
+  draw(renderer, camera) {
+    const size = renderer.getDrawingBufferSize(this.material.uniforms.size.value), grounds = [], shadow = renderer.shadowMap;
+    this.target.setSize(Math.ceil(size.x / 2), Math.ceil(size.y / 2));
+    this.pivot.traverse((o) => { if (o.userData.floor && o.visible) { o.visible = false; grounds.push(o); } });
+    this.floor.visible = false;
+    const auto = shadow.autoUpdate, y = this.pivot.scale.y;
+    shadow.autoUpdate = false;
+    this.pivot.scale.y = -y;
+    renderer.setRenderTarget(this.target);
+    renderer.clear();
+    renderer.render(this.scene, camera);
+    renderer.setRenderTarget(null);
+    this.pivot.scale.y = y;
+    shadow.autoUpdate = auto;
+    this.floor.visible = true;
+    grounds.forEach((o) => { o.visible = true; });
+  }
+  dispose() { this.target.dispose(); }
 }

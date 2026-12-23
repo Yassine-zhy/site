@@ -1981,6 +1981,41 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-film .fv-film-scene { background: var(--fv-surface) !important; }
 .fv-film .fv-film-strip button { background: var(--fv-surface) !important; }
 @media (max-width: 640px) { .fv-film-obj { min-height: 17rem; } }
+/* un panorama : la ville prend toute la largeur (celle du menu), les titres et les marchés suivent dessous */
+@media (min-width: 901px) {
+  .fv-home, .fv-home:not(.has-news) { grid-template-columns: minmax(0, 1fr); gap: 1.6rem; }
+  .fv-film { margin-inline: calc(-1 * clamp(0px, (100vw - 1090px) / 2 - 2rem, 6.2rem)); border-radius: 24px !important; }
+  .fv-film-head { position: absolute; inset: 0 0 auto; padding: 1.7rem 2rem 0; }
+  .fv-film-title { font-size: clamp(2.1rem, 3.4vw, 3rem) !important; letter-spacing: -.035em !important; }
+  .fv-film-kicker { margin-top: .5rem !important; font-size: 1rem !important; color: var(--fv-text) !important; }
+  .fv-film-sub { max-width: 27rem; font-size: .92rem; }
+  .fv-film-obj { min-height: 0; height: clamp(27rem, 62vh, 40rem); flex: none; }
+  .fv-film-obj .fv-obj { inset: 1.2rem 0 6.6rem; }
+  .fv-film-cards { position: absolute; left: 1.2rem; bottom: 1.2rem; width: 23rem; height: 6.1rem; margin: 0; }
+  .stApp .fv-film ol.fv-film-strip { position: absolute; left: 25rem; right: 1.2rem; bottom: 1.2rem; height: 6.1rem; margin: 0 !important; }
+  .fv-film-strip li, .stApp .fv-film-strip button { height: 100%; }
+  .stApp .fv-film ol.fv-film-strip { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); }
+  .stApp .fv-home-news .fv-home-head { -webkit-line-clamp: 3 !important; }
+  .fv-film .fv-obj-canvas.is-stage { -webkit-mask-image: none; mask-image: none; }
+  .fv-film-scene { grid-template-columns: minmax(0, 1fr) auto; row-gap: .1rem; }
+  .fv-film-go { grid-column: 1 / -1; display: none; }
+  .fv-home-news { display: grid; grid-template-columns: minmax(0, 1fr); padding: 0 !important; border: 0 !important; }
+  .stApp .fv-home-news ul { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 0 1.6rem; margin: 0 0 1.5rem !important; }
+  .stApp .fv-home-news li { padding: .9rem 0 0 !important; border: 0 !important; border-top: 1px solid var(--fv-line-strong) !important; }
+  .fv-home-news .fv-home-head { font-size: 1.02rem; }
+  .fv-home-mkts { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 0; border-block: 1px solid var(--fv-line); }
+  .stApp .fv-home-mkts a { display: grid; grid-template-columns: auto auto; justify-content: start; gap: .1rem .6rem; padding: .8rem 1rem !important; border: 0 !important; border-left: 1px solid var(--fv-line) !important; }
+  .stApp .fv-home-mkts a:first-child { border-left: 0 !important; padding-left: 0 !important; }
+  .fv-home-mkts a > span:first-child { grid-column: 1 / -1; color: var(--fv-muted); font-size: .84rem; }
+  .fv-home-mkts a > b { font-size: 1.15rem; }
+  .fv-home-news > .fv-home-label:has(+ .fv-home-mkts) { display: none; }
+  .fv-home-all { justify-self: start; margin-top: .9rem; }
+}
+@media (min-width: 901px) and (max-width: 1180px) { .fv-film-head { position: relative; } .fv-film-obj { height: 27rem; } .fv-film-obj .fv-obj { top: 0; } .fv-film-cards { width: 17rem; } .stApp .fv-film ol.fv-film-strip { left: 19rem; } .fv-chip-gap, .fv-film-strip img { display: none; } }
+/* cinq tuiles de cours : une seule ligne de cinq, pas quatre et une orpheline */
+@media (min-width: 1101px) { .stApp .fv-tiles:has(> :nth-child(5):last-child) { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+  .stApp .fv-tiles:has(> :nth-child(5):last-child) .fv-tile { grid-template-columns: minmax(0, 1fr) 4rem; column-gap: .4rem; }
+  .stApp .fv-tiles:has(> :nth-child(5):last-child) .fv-tile img { width: 100%; } }
 /* la photo de l'objet : téléphone, pages vides, raccourcis, connexion */
 .fv-hero-mini { display: none; }
 .fv-gos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8rem; margin: .8rem 0 1.6rem; }
@@ -2553,7 +2588,7 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
             f'{model}<div class="fv-film-cards" aria-live="polite">{"".join(cards)}</div>'
             f'<ol class="fv-film-strip" aria-label="Choisir une entreprise">{"".join(chips)}</ol></div>')
     side = ""
-    if headlines or markets:
+    if headlines or markets:  # sous la ville : les titres côte à côte, puis les grands marchés sur une ligne
         items = "".join(
             f'<li><a href="{esc(a.url)}" target="_blank" rel="noopener"><span class="fv-home-meta">'
             f'{esc(a.source)}, {a.published.astimezone(DISPLAY_TZ):%H:%M}</span><span class="fv-home-head">{esc(a.title)}</span></a></li>'

@@ -31,3 +31,19 @@ Les immeubles du décor sont gris : le vert et le rouge restent réservés aux e
 ## Vérifier
 
 `python -m pytest tests/test_scene_page.py`, puis ouvrir l'accueil, `fiche?s=MC.PA` et `alerts`, en clair et en sombre.
+
+
+## Suite : le panorama
+
+- **Accueil** : sur ordinateur, la ville prend toute la largeur du menu. Le titre est dans le ciel, la fiche du jour et les
+  pastilles sont posées sur la scène ; les titres et les grands marchés suivent dessous, en lignes. Sous 1180 px, le titre
+  repasse au-dessus de la ville ; sur téléphone, rien ne change.
+- **L'arrivée** : la caméra descend vers la ville en 2,6 s (`shot()` dans `skyline.js`), puis s'arrête.
+- **Choisir une entreprise** rapproche la caméra ; la choisir encore une fois rend toute la ville (`__fvFilm.picked`).
+  Aucune tour ne passe derrière le titre : la position de la caméra est bornée par la tour la plus à gauche.
+- **Les voitures roulent** sur ordinateur, à environ 30 images par seconde : ombres figées, arrêt hors de l'écran, si le visiteur a
+  demandé moins d'animations, et pour de bon si la machine descend sous 27 images par seconde.
+- **Le sol poli** (`Mirror` dans `studio.js`) : les objets des en-têtes se reflètent dans le sol, sur ordinateur.
+- **La clôture de New York** : le matin à Paris, Yahoo a déjà une ligne pour Tokyo mais pas encore la clôture de la veille à
+  New York. `fill_last_closes` regarde maintenant les trois dernières lignes, et `fill_history` fait de même pour le
+  graphique d'une fiche. Avant, l'accueil pouvait montrer Nvidia à +0,16 % au lieu de −4,62 %.

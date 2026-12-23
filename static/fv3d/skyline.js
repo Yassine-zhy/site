@@ -173,6 +173,7 @@ export function glow(W, D, spots, size = 512) {
 // Semer des pièces de Blender : une seule instance par matière. `places` : [x, y, z, angle, taille].
 const dummy = new THREE.Object3D();
 export const scatter = (root, shared, parts, places, mats, colors = null) => {
+  const made = [];
   for (const { geo, mat } of parts || []) {
     const m = new THREE.InstancedMesh(geo, mats[mat] || shared[mat] || shared.stone, places.length);
     places.forEach(([x, y, z, turn, s], i) => {
@@ -184,7 +185,9 @@ export const scatter = (root, shared, parts, places, mats, colors = null) => {
     m.receiveShadow = true;
     m.raycast = () => {};
     root.add(m);
+    made.push(m);
   }
+  return made;
 };
 
 // L'architecte : les matières du quartier et `build`, qui monte une tour. Partagé avec Comparer et Suivi (districts.js).
@@ -284,15 +287,18 @@ function town(root, facadeMat, lids, list) {
   root.add(roof);
 }
 
+let slow = false;   // une machine qui peine : plus de voitures jusqu'au prochain chargement
 export function skyline(data, pal, scene) {
+  let shaded = false;
+  const around0 = !!data.pose;
   const phone = isPhone(), root = new THREE.Group(), rnd = random(7), given = (data.towers || []).slice(0, 8);
   // Étape 63 : plus de maquette posée sur un plateau. La ville déborde du cadre de tous les côtés et se perd au loin.
   const n = Math.max(1, given.length), step = 2.6, fw = 1.15, W = n * step + 1.4, SIDE = Math.max(phone ? 3 : 7, 9 - n), cols = n + 2 * SIDE;
   // deux avenues (devant, puis entre les deux rangs), une rue transversale entre deux entreprises du jour
-  const GW = cols * step, FRONT = 5.6, BACK = -4.4, GD = FRONT - BACK, cz = (FRONT + BACK) / 2, ROADS = [1.5, -1.25, 4.3], roadW = 0.56, crossW = 0.4;
+  const GW = cols * step, FRONT = phone ? 5.6 : 9.4, BACK = -4.4, GD = FRONT - BACK, cz = (FRONT + BACK) / 2, ROADS = [1.5, -1.25, 4.3], roadW = 0.56, crossW = 0.4;
   const cross = [...Array(cols - 1).keys()].map((k) => (k + 1 - cols / 2) * step);
   const veil = { value: new THREE.Vector2(60, 90) };
-  keyLight(scene, pal, { reach: Math.max(13, W * 0.75), at: [-9, 13, 10], power: 1.9, color: pal.dark ? 0xaebdf0 : 0xfff0da, map: 4096 });
+  const sun = keyLight(scene, pal, { reach: Math.max(13, W * 0.75), at: [-9, 13, 10], power: 1.9, color: pal.dark ? 0xaebdf0 : 0xfff0da, map: 4096 });
 
   const lampAt = [];
   for (const [z, s] of [[ROADS[0] - roadW / 2 - 0.07, 1], [ROADS[0] + roadW / 2 + 0.07, -1], [ROADS[1] - roadW / 2 - 0.07, 1], [ROADS[2] - roadW / 2 - 0.07, 1]]) {
@@ -328,6 +334,7 @@ export function skyline(data, pal, scene) {
     block(xs[i], xs[i + 1], z0, z1, CURB, walk);
     const mid = (Math.floor(i / 2) - (cols - 1) / 2) * step;
     if (r === 2) for (const s of [-1, 1]) block(mid + s * 0.92 - 0.09, mid + s * 0.92 + 0.09, -0.62, 0.62, CURB + 0.02, lawn);
+    if (r === 0 && !phone) block(xs[i] + 0.4, xs[i + 1] - 0.4, z0 + 0.45, z1 - 0.3, CURB + 0.02, lawn);
     if (r === 1) for (const s of [-1, 1]) block(mid + s * 0.52 - 0.4, mid + s * 0.52 + 0.4, z0 + 0.42, z1 - 0.42, CURB + 0.02, lawn);   // un square devant
   }
   root.children.forEach((m) => { m.receiveShadow = true; m.raycast = () => {}; });
@@ -377,7 +384,7 @@ export function skyline(data, pal, scene) {
   const clear = (x) => cross.every((v) => Math.abs(x - v) > crossW / 2 + 0.24);
   const treesAt = [[], []];
   for (const [z, gap] of [[ROADS[0] - r2 - 0.15, 0.62], [ROADS[0] + r2 + 0.17, 0.62], [ROADS[1] - r2 - 0.2, 0.62], [ROADS[1] + r2 + 0.13, 0.7],
-    [2.55, 0.7], [3.25, 0.8], [ROADS[2] - r2 - 0.17, 0.62]]) {
+    [2.55, 0.7], [3.25, 0.8], [ROADS[2] - r2 - 0.17, 0.62], ...(phone ? [] : [[ROADS[2] + r2 + 0.17, 0.62], [5.7, 0.8], [6.6, 0.7], [7.6, 0.9]])]) {
     for (let x = -GW / 2 + 0.4; x < GW / 2 - 0.3; x += gap) {
       const door = z > 0 && z < 1.4 && towers.some((t) => Math.abs(t.x - x) < 0.36);   // l'entrée reste dégagée
       if (clear(x) && !door && rnd() < (z > 2 && z < 3.5 ? 0.6 : 0.92)) treesAt[rnd() < 0.5 ? 0 : 1].push([x + (rnd() - 0.5) * 0.1, CURB, z, rnd() * 6, 0.4 + rnd() * 0.16]);
@@ -388,6 +395,26 @@ export function skyline(data, pal, scene) {
   for (const z of ROADS) for (const dir of [1, -1]) {
     for (let x = -GW / 2 + 0.4 + rnd(); x < GW / 2 - 0.3; x += phone ? 1.9 : 0.75 + rnd() * 1.3) carsAt.push([x, 0.002, z + dir * 0.135, dir > 0 ? 0 : Math.PI, 0.29]);
   }
+  // Les voitures roulent (ordinateur seulement) : 30 images par seconde, et tout s'arrête si la machine peine
+  let cars = null, wait = 0, frames = 0, spent = 0;
+  const speeds = carsAt.map(() => 0.55 + rnd() * 0.3), lively = !phone && !around0 && matchMedia("(hover: hover) and (pointer: fine)").matches
+    && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const drive = (dt) => {
+    if (!cars || !lively || slow) return false;
+    if (++frames > 8) spent += dt;   // les premières images compilent les matières : elles ne comptent pas
+    if (frames === 60) { if (spent / 52 > 1 / 27) { slow = true; return false; } frames = 8; spent = 0; }
+    if ((wait += dt) < 1 / 32) return false;
+    carsAt.forEach((c, i) => {
+      const dir = c[3] ? -1 : 1;
+      c[0] += dir * speeds[i % 2 ? i : 0] * wait;
+      if (c[0] * dir > GW / 2 - 0.3) c[0] -= dir * (GW - 0.6);
+      dummy.position.set(c[0], c[1], c[2]); dummy.rotation.set(0, c[3], 0); dummy.scale.setScalar(c[4]); dummy.updateMatrix();
+      for (const m of cars) m.setMatrixAt(i, dummy.matrix);
+    });
+    for (const m of cars) m.instanceMatrix.needsUpdate = true;
+    wait = 0;
+    return true;
+  };
   let fresh = false, gone = false;
   root.addEventListener("removed", () => { gone = true; });
   cityKit().then((kit) => {
@@ -397,12 +424,13 @@ export function skyline(data, pal, scene) {
     const wood = { bark: std(pal.dark ? 0x4a3b30 : 0x6b5644, { vertexColors: true, roughness: 0.95 }), leaf_tree: std(0xffffff, { vertexColors: true, roughness: 0.95 }) };
     ["tree_a", "tree_b"].forEach((name, i) => scatter(root, shared, kit[name], treesAt[i], wood, { leaf_tree: green(treesAt[i]) }));
     const coat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
-    scatter(root, shared, kit.car, carsAt, { paint_car: coat, glass_car: std(0x12161c, { roughness: 0.06, metalness: 0.6 }), tyre: std(0x17181a, { roughness: 0.9 }),
+    cars = scatter(root, shared, kit.car, carsAt, { paint_car: coat, glass_car: std(0x12161c, { roughness: 0.06, metalness: 0.6 }), tyre: std(0x17181a, { roughness: 0.9 }),
       head: pal.dark ? new THREE.MeshBasicMaterial({ color: 0xfff1d0 }) : std(0xf4f6f8, { roughness: 0.2 }),
       tail: pal.dark ? new THREE.MeshBasicMaterial({ color: 0xff4038 }) : std(0xb3231c, { roughness: 0.3 }) },
     { paint_car: carsAt.map((_, i) => paints[(i * 7 + Math.floor(i / 3)) % paints.length]) });
     scatter(root, shared, kit.lamp, lampAt.map(([x, z, s]) => [x, CURB, z, s > 0 ? 0 : Math.PI, 0.62]),
       { bulb: pal.dark ? new THREE.MeshBasicMaterial({ color: 0xffdca6 }) : std(0xf4f1ea) });
+    if (lively) for (const m of cars) { m.castShadow = false; m.frustumCulled = false; }
     dissolve(root, veil);
     fresh = true;
   }).catch(() => {});   // sans le fichier, les tours simples restent
@@ -414,27 +442,38 @@ export function skyline(data, pal, scene) {
   const current = () => chapter.startsWith("n:") ? towers.find((x) => x.n === chapter.slice(2)) || null : null;
   // Toute la rangée tient dans l'emplacement ; la caméra se rapproche un peu de l'entreprise montrée. Au-delà, la ville
   // continue jusqu'aux bords de la carte.
-  let asp = 2;
-  const shot = (focusX, close) => {
+  let asp = 2, clock = 0;
+  const shot = (tower, picked) => {
     const fov = (view.fov * Math.PI) / 180, tan = 2 * Math.tan(fov / 2);
     const top = Math.max(...towers.map((t) => t.top), 2) + 1.5;   // la plus haute tour et son étiquette
-    const d = around ? top / tan * 1.05 : Math.max((W - 0.6) / (tan * Math.min(asp, 3.2)), top / tan * 1.06) * (close ? 0.97 : 1.02);
-    const a = around ? -0.5 : 0.2;   // un plan fixe : la scène ne se redessine que quand on choisit une entreprise
-    const lx = focusX * (close ? 0.12 : 0), y = top * 0.5;
+    const d = around ? top / tan * 1.05 : Math.max((W - 0.6) / (tan * Math.min(asp, 3.2)), top / tan * 1.06) * (picked ? 0.78 : 1);
+    // l'arrivée : la caméra descend vers la ville en 2,6 s, puis ne bouge plus que pour montrer l'entreprise choisie
+    const far = 1 - Math.min(1, clock / 2.6), air = far * far * far;
+    const a = (around ? -0.5 : picked ? 0.2 - tower.x * 0.03 : 0.2) + air * 0.75;
+    // en panorama, la rangée se pousse à droite : le ciel de gauche reste au titre
+    const wide = around || asp < 2.2 ? 0 : -d * tan * asp * (picked ? 0.1 : 0.15);
+    let lx = (picked ? tower.x * 0.78 : 0) + wide;
+    if (picked && wide) lx = Math.min(lx, Math.min(...towers.map((t) => t.x)) + d * tan * asp * 0.03);   // aucune tour derrière le titre
+    const y = picked ? Math.max(tower.top * 0.62, top * 0.36) : top * 0.5;
     veil.value.set(d + 3.5, d + 25);
-    return { pos: [lx + Math.sin(a) * d, y + d * (around ? 0.1 : 0.15), Math.cos(a) * d + 0.3], look: [lx, y - 0.35, -0.3] };
+    const r = d * (1 + air * 0.35);
+    return { pos: [lx + Math.sin(a) * r, y + d * ((around ? 0.1 : picked ? 0.13 : 0.15) + air * 0.55), Math.cos(a) * r + 0.3], look: [lx, y - 0.35, -0.3] };
   };
   return {
-    root, studio: "sky", env: pal.dark ? 3 : 0.85, view, intro: 0.2 + n * 0.1 + 1.2, noOutline: true, fixed: true, stale: () => fresh,
+    root, studio: "sky", env: pal.dark ? 3 : 0.85, view, intro: Math.max(2.7, 0.2 + n * 0.1 + 1.2), noOutline: true, fixed: true, stale: () => fresh,
     frame(value) { asp = Math.max(0.6, value); },
-    pose(kind) {
+    pose(kind, picked = false) {
       chapter = kind;
       const t = current();
-      return t ? shot(t.x, true) : shot(0, false);
+      return shot(t, !!(picked && t && !around));
     },
     update(t, dt) {
       let moving = fresh;
+      clock = t;
+      sun.shadow.autoUpdate = t < 99 || fresh || !shaded;   // la ville est finie : ses ombres sont gardées
+      shaded = t >= 99 && !fresh;
       fresh = false;
+      if (t >= 99 && drive(dt)) moving = true;
       const shown = current(), k = 1 - Math.exp(-dt * 4);
       for (const tw of everyone) {   // les tours montent une à une, sans rebond, comme un plan qui se construit
         const s = Math.max(0.001, phase(t, tw.delay, 0.9));

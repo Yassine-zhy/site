@@ -65,9 +65,9 @@ if stock:
 else:
     dek = f"Cours, graphique et performances de {name}, d'après Yahoo Finance (cours différés)."
 # Le cours le plus frais (Finnhub en temps réel pour une action américaine, sinon Yahoo) : sa fraîcheur est dite sous
-# le titre, et c'est lui qui s'affiche dans l'en-tête s'il est en temps réel
+# le titre, et c'est lui qui s'affiche dans l'en-tête (l'historique, lui, s'arrête parfois une séance plus tôt)
 fresh = load_symbol_quotes((symbol,), {symbol: name}, "Fiche").get(symbol)
-header = [replace(fresh, unit=unit)] if fresh is not None and fresh.live else sheet.quote_for_header(symbol, name, unit)
+header = [replace(fresh, unit=unit)] if fresh is not None else sheet.quote_for_header(symbol, name, unit)
 theme.page_header(f"{name},", dek, eyebrow="Marchés", accent="la fiche complète." if stock else "en détail.",
                   quotes=header, scene="company" if stock else "markets",
                   obj_data=scene3d.company_data(symbol, name, header[0].change if header else None, company.sector_peers(symbol))
