@@ -20,7 +20,7 @@ import { UnrealBloomPass } from "./addons/postprocessing/UnrealBloomPass.js";
 import { OutputPass } from "./addons/postprocessing/OutputPass.js";
 import { MODELS } from "./models.js";
 import { outline, palette } from "./kit.js";
-import { environment } from "./studio.js";
+import { environment, Mirror } from "./studio.js";
 import { isPhone } from "./phone.js";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -111,10 +111,12 @@ class Lens {
     this.bloom.enabled = false;   // étape 42 : plus de halo autour des maquettes, en clair comme en sombre
   }
   draw() {
+    this.mirror?.draw(this.renderer, this.camera);
     if (this.composer) this.composer.render();
     else this.renderer.render(this.scene, this.camera);
   }
   dispose() {
+    this.mirror?.dispose();
     this.composer?.dispose();
     this.env.dispose();
     for (const room of this.rooms.values()) room.dispose();
@@ -181,6 +183,9 @@ class Vitrine {
     this.pivot = new THREE.Group();   // l'objet tourne dans la lumière, qui reste fixe
     this.pivot.add(this.model.root);
     this.scene.add(this.pivot);
+    // en scène, sur ordinateur : le sol reflète l'objet (la ville, elle, n'est pas posée sur un sol poli)
+    this.lens.mirror?.dispose();
+    this.lens.mirror = this.stage && !this.lens.phone && this.model.studio === "studio" ? new Mirror(this.scene, this.pivot, dark) : null;
   }
   // Le visiteur change de thème : même toile, même contexte WebGL, la scène est refaite aux nouvelles couleurs. Avant,
   // la vitrine était détruite (contexte rendu au navigateur) puis recréée sur la même toile : sur téléphone, le
@@ -331,9 +336,10 @@ class Vitrine {
     story ??= this.data.pose ? { kinds: [this.data.pose], chapter: 0 } : null;   // une pose fixe, donnée par la page (fiche)
     // le récit de l'accueil choisit la pose de la caméra (maquette du CAC 40)
     if (story && this.model.pose) {
-      const pose = this.model.pose(story.kinds[story.chapter] || "overview");
+      const pose = this.model.pose(story.kinds[story.chapter] || "overview", story.picked);
       this.goal.pos.set(...pose.pos).applyEuler(this.pivot.rotation);   // la pose suit l'objet s'il a tourné
       this.goal.look.set(...pose.look).applyEuler(this.pivot.rotation);
+      if (!this.placed) { this.placed = true; this.cam.pos.copy(this.goal.pos); this.cam.look.copy(this.goal.look); }   // déjà en place
     }
     const follow = 1 - Math.exp(-dt * 3);
     const gap = this.cam.pos.distanceTo(this.goal.pos) + this.cam.look.distanceTo(this.goal.look);

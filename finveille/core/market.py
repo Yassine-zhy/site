@@ -266,12 +266,21 @@ def fill_last_closes(data: pd.DataFrame, symbols: list[str], hourly=_hourly) -> 
     """Yahoo publie parfois la clôture quotidienne d'une action des heures après celle de son indice : la dernière
     ligne reste vide (NaN) alors que la séance a bien eu lieu, et la page mélangerait deux séances. On la complète
     avec le dernier cours horaire de ce jour-là, en une seule requête de plus, pour les seuls instruments concernés.
+    On regarde les trois dernières lignes, pas seulement la dernière : le matin à Paris, Tokyo a déjà ouvert une ligne
+    « aujourd'hui » et la clôture manquante de New York est celle d'hier (étape 63).
     Un instrument sans cours horaire ce jour-là (jour férié de sa place) reste vide."""
     if data.empty or data.columns.nlevels < 2:
         return data
-    last = data.index[-1]
     present = set(data.columns.get_level_values(0))
-    missing = [s for s in symbols if s in present and pd.isna(data[s]["Close"].iloc[-1])]
+    holes = {}  # par instrument : les jours récents sans cours, après son dernier cours publié
+    for symbol in symbols:
+        if symbol in present:
+            closes = data[symbol]["Close"]
+            known = closes.last_valid_index()
+            days = [day for day in data.index[-3:] if pd.isna(closes.loc[day]) and (known is None or day > known)]
+            if days:
+                holes[symbol] = days
+    missing = list(holes)
     if not missing:
         return data
     try:
@@ -284,10 +293,11 @@ def fill_last_closes(data: pd.DataFrame, symbols: list[str], hourly=_hourly) -> 
         if symbol not in set(bars.columns.get_level_values(0)):
             continue
         closes = bars[symbol]["Close"].dropna()
-        same_day = closes[[stamp.date() == last.date() for stamp in closes.index]]
-        if len(same_day):
-            data.loc[last, (symbol, "Close")] = float(same_day.iloc[-1])
-            data.attrs.setdefault("asof", {})[symbol] = _utc(same_day.index[-1])  # l'heure du dernier cours horaire
+        for day in holes[symbol]:
+            same_day = closes[[stamp.date() == day.date() for stamp in closes.index]]
+            if len(same_day):
+                data.loc[day, (symbol, "Close")] = float(same_day.iloc[-1])
+                data.attrs.setdefault("asof", {})[symbol] = _utc(same_day.index[-1])  # l'heure du dernier cours horaire
     return data
 
 
@@ -312,7 +322,8 @@ def fetch_quotes(watchlist: list[tuple[str, str, str, str]] = WATCHLIST, period:
 
 
 # Les indices racontés par l'accueil (theme.story_html) : leur dernier cours doit être exact au centième de point.
-STORY_INDEXES = frozenset(place[1] for place in PLACES.values())
+# Les grands indices du bandeau aussi : sinon leur clôture, tant qu'elle n'est pas publiée, vaut le dernier cours horaire.
+STORY_INDEXES = frozenset(place[1] for place in PLACES.values()) | {"^GSPC", "^IXIC", "^STOXX50E"}
 
 
 def official_price(symbol: str) -> dict | None:
@@ -563,7 +574,26 @@ def company_profile(symbol: str) -> dict:
 def price_history(symbol: str, period: str = "6mo") -> pd.DataFrame:
     """Historique quotidien (Open, High, Low, Close, Volume), index = dates."""
     with yahoo_call():
-        return yf.Ticker(symbol).history(period=period, auto_adjust=False)
+        history = yf.Ticker(symbol).history(period=period, auto_adjust=False)
+    return fill_history(history, symbol)
+
+
+def fill_history(history: pd.DataFrame, symbol: str, hourly=None) -> pd.DataFrame:
+    """La dernière séance, quand Yahoo n'en a pas encore publié la clôture quotidienne : le dernier cours horaire de ce
+    jour-là (comme `fill_last_closes`), pour que le graphique d'une fiche finisse au même cours que son en-tête."""
+    if len(history) < 2 or "Close" not in history or not pd.isna(history["Close"].iloc[-1]) or pd.isna(history["Close"].iloc[-2]):
+        return history
+    try:
+        closes = (hourly or _hourly)([symbol])[symbol]["Close"].dropna()
+        zone = history.index.tz
+        same_day = [price for stamp, price in closes.items()
+                    if (stamp.tz_convert(zone) if zone and stamp.tzinfo else stamp).date() == history.index[-1].date()]
+    except Exception:  # le complément échoue : le graphique s'arrête à la dernière clôture publiée
+        return history
+    if same_day:
+        history = history.copy()
+        history.loc[history.index[-1], "Close"] = float(same_day[-1])
+    return history
 
 
 def euro_rates() -> dict[str, float]:

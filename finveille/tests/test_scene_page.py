@@ -41,3 +41,35 @@ def test_la_ville_dune_fiche():
     html = scene3d.page_object("company", data)
     payload = re.search(r'data-obj-data="([^"]*)"', html).group(1)
     assert json.loads(__import__("html").unescape(payload))["act"]["type"] == "open"
+
+
+def test_la_cloture_de_new_york_quand_tokyo_a_deja_ouvert():
+    import pandas as pd
+
+    from core import market
+
+    days = pd.to_datetime(["2026-12-21", "2026-12-22", "2026-12-23"])
+    data = pd.DataFrame({("NVDA", "Close"): [141.44, None, None], ("7203.T", "Close"): [10.0, 11.0, 12.0]}, index=days)
+    stamps = pd.to_datetime(["2026-12-22 19:30", "2026-12-22 20:30"]).tz_localize("UTC")
+    bars = pd.DataFrame({("NVDA", "Close"): [135.05, 134.91]}, index=stamps)
+    asked = []
+    filled = market.fill_last_closes(data, ["NVDA", "7203.T"], hourly=lambda symbols: asked.append(symbols) or bars)
+    assert asked == [["NVDA"]]
+    assert filled["NVDA"]["Close"].dropna().tolist() == [141.44, 134.91]  # le 23, New York n'a pas encore ouvert
+
+
+def test_le_graphique_finit_au_cours_de_l_en_tete():
+    import pandas as pd
+
+    from core import market
+
+    days = pd.to_datetime(["2026-12-21", "2026-12-22"]).tz_localize("America/New_York")
+    bars = pd.DataFrame({("NVDA", "Close"): [135.05, 134.91]},
+                        index=pd.to_datetime(["2026-12-22 19:30", "2026-12-22 20:30"]).tz_localize("UTC"))
+    history = pd.DataFrame({"Close": [141.44, None]}, index=days)
+    assert market.fill_history(history, "NVDA", hourly=lambda s: bars)["Close"].tolist() == [141.44, 134.91]
+
+    def boom(symbols):
+        raise RuntimeError("Yahoo en pause")
+
+    assert market.fill_history(history, "NVDA", hourly=boom)["Close"].isna().iloc[-1]
