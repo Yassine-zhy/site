@@ -75,8 +75,8 @@ stories.sort(key=lambda item: not (item[1].image or pictures.get(item[1].url))) 
 keys = {label: key for key, label in CATEGORIES.items()}
 st.html(showpieces.STYLE + showpieces.front_html(
     [{"tag": theme.category_tag(keys[label], label), "title": a.title, "url": a.url, "source": a.source, "dek": a.summary,
-      "when": theme.time_ago(a.published), "echoes": echoes, "image": a.image or pictures.get(a.url)}
-     for label, a, echoes in stories],
+      "when": theme.time_ago(a.published), "echoes": echoes, "image": images.sized(a.image or pictures.get(a.url), 1600 if not i else 800)}
+     for i, (label, a, echoes) in enumerate(stories)],
     [(HEADLINE_INSTRUMENTS[s][1], theme.price(quotes[s].last), theme.change(quotes[s].change))
      for s in HEADLINE_INSTRUMENTS if s in quotes], market))
 if not headlines:
