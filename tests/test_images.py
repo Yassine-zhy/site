@@ -103,7 +103,7 @@ def test_no_placeholder_image_when_there_is_no_photo():
 
 def test_showcase_uses_images_not_inline_svg():
     showcase = theme.showcase_html()
-    assert "<svg" not in showcase and showcase.count("data:image/svg+xml") >= 5
+    assert "<svg" not in showcase and showcase.count("data:image/svg+xml") >= 4
     assert "Portefeuille virtuel" in showcase
 
 

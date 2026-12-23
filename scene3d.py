@@ -259,7 +259,7 @@ def page_object(name: str | None, data: dict | None = None, fallback: str | None
     payload = {**settings, **(data or {})}
     if name == "markets" and "markers" not in payload:
         payload["markers"] = markers()
-    return vitrine(kind, payload, label, caption, fallback)
+    return vitrine(kind, payload, label, payload.pop("caption", caption), fallback)
 
 
 def company_data(symbol: str, name: str, change: float | None, peers=()) -> dict:

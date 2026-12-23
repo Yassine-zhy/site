@@ -657,7 +657,7 @@ STYLE = """<style>
 .fvq-targets dl div.is-target { border-left-color: var(--fv-brand); }
 .fvq-targets dl div.is-now { border-left-color: var(--fv-text); }
 .fvq-targets dt { font-size: .74rem; color: var(--fv-muted); }
-.fvq-targets dd { margin: 0; font-family: var(--fv-mono); font-size: 1.05rem; font-variant-numeric: tabular-nums; }
+.fvq-targets dd { margin: 0; font-weight: 600; font-size: 1.05rem; font-variant-numeric: tabular-nums; }
 .fvq-upside { margin: 1rem 0 0; padding-top: .8rem; border-top: 1px solid var(--fv-line); font-size: .9rem; }
 .fvq-upside small { margin-left: .4rem; color: var(--fv-muted); }
 </style>"""

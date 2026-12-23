@@ -126,7 +126,7 @@ if trends := load_trends(fetched_at)[:6]:  # calculées une fois par collecte, p
     with st.container(horizontal=True, vertical_alignment="center", gap="small", key="fvtrends"):
         st.html('<span class="fv-trends-label">Tendances</span>', width="content")
         for term, count, before in trends:
-            st.button(term, key=f"trend_{term}", type="tertiary", on_click=search_for, args=(term,),
+            st.button(term[:1].upper() + term[1:], key=f"trend_{term}", type="tertiary", on_click=search_for, args=(term,),
                       help=f"{count} dépêches en 24 h ({'nouveau sujet' if before == 0 else f'{before} la veille'})")
 
 

@@ -74,3 +74,11 @@ def test_un_resume_reduit_a_une_adresse_disparait():
     assert clean_html("https://www.tradingsat.com/actualites/lvmh-1176108.html") == ""
     assert clean_html("Investing.com -- Erste a une vue positive") == "Erste a une vue positive"
     assert clean_html("Voir https://a.fr pour la suite") == "Voir https://a.fr pour la suite"
+
+
+def test_les_avis_automatiques_de_seuil_sortent_du_fil():
+    from core.aggregator import ROUTINE
+
+    assert ROUTINE.search("Le titre EFS atteint un plus bas de 52 semaines à 13,85 USD")
+    assert ROUTINE.search("Acme stock hits 52-week low at 5.68 USD")
+    assert not ROUTINE.search("Nvidia tombe à un plus bas de 52 semaines après la dégradation de S&P")

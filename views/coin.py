@@ -20,7 +20,7 @@ PAGE_CSS = """<style>
 .fvcoin-crumb b { color: var(--fv-text); font-weight: 600; }
 .fvcoin-price { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin: .1rem 0 .4rem; }
 .fvcoin-price img { width: 44px; height: 44px; border-radius: 50%; }
-.fvcoin-price b { font-family: var(--fv-mono); font-size: clamp(1.7rem, 4vw, 2.3rem); font-weight: 500; letter-spacing: -.03em; }
+.fvcoin-price b { font-variant-numeric: tabular-nums; font-size: clamp(1.7rem, 4vw, 2.3rem); font-weight: 600; letter-spacing: -.03em; }
 .fvcoin-price small { font-size: .8rem; color: var(--fv-muted); }
 .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
@@ -42,7 +42,7 @@ PAGE_CSS = """<style>
 .fvcoin-card:hover { border-color: var(--fv-brand); transform: translateY(-2px); box-shadow: var(--fv-elev-hover); }
 .fvcoin-card img { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; }
 .fvcoin-card b { font-weight: 600; }
-.fvcoin-card small { font-size: .74rem; color: var(--fv-muted); font-family: var(--fv-mono); }
+.fvcoin-card small { font-size: .74rem; color: var(--fv-muted); }
 .fvcoin-card span { font-variant-numeric: tabular-nums; font-size: .85rem; text-align: right; }
 .fvcoin-card span:last-child { font-size: .78rem; }
 </style>"""
@@ -92,7 +92,8 @@ theme.page_header(
     detail.name, f"{rank_text}Cours en euros ({source_label(detail.source)}), mis à jour toutes les 10 minutes.",
     eyebrow="Crypto", accent=f"({detail.symbol})", art="crypto",
     obj_data={"coins": [{"sym": detail.symbol, "name": detail.name, "price": coins.euros(detail.price or 0),
-                         "c": None if detail.change_24h is None else round(detail.change_24h, 2)}]},
+                         "c": None if detail.change_24h is None else round(detail.change_24h, 2)}],
+              "caption": "Variation sur 24 h.", "act": None},
 )
 
 
@@ -132,7 +133,7 @@ def price_chart() -> None:
                         width="stretch")
         first, last = series[0][1], series[-1][1]
         change = theme.signed((last / first - 1) * 100) if first else "—"  # pas de variation depuis un cours nul
-        st.caption(f"{period} : {change}, de {coins.euros(low)} à {coins.euros(high)}.")
+        st.caption(f"{period} : {change}. Plus bas {coins.euros(low)}, plus haut {coins.euros(high)}.")
 
 
 # Le cours, sa variation et le graphique

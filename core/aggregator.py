@@ -33,7 +33,9 @@ Task = tuple[str, Callable[..., list[Article]], tuple]
 
 # Les avis automatiques qui n'apprennent rien à un lecteur (dividendes de fonds, achats d'élus publiés à la chaîne) : ils
 # arrivent par rafales et repoussaient les vraies nouvelles (étape 67)
-ROUTINE = re.compile(r"\b(ETF|ETN|Fund|Trust|Portfolio)\b.*\bdeclares\b.*\b(dividend|distribution)s?\b|\bstock trades? reported by\b", re.IGNORECASE)
+ROUTINE = re.compile(r"\b(ETF|ETN|Fund|Trust|Portfolio)\b.*\bdeclares\b.*\b(dividend|distribution)s?\b|\bstock trades? reported by\b"
+                     r"|^Le titre .{1,40} atteint un (?:plus|nouveau|sommet).*52 semaines|\bstock (?:hits|reaches) .{0,20}\b52[ -]week (?:low|high)\b",
+                     re.IGNORECASE)
 
 
 def deduplicate(articles: list[Article]) -> list[Article]:
