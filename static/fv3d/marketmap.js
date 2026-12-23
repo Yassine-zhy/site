@@ -522,7 +522,7 @@
 
   // --- Les horloges de la barre des places ------------------------------------------------------------------------
   // Chaque `.tm-place` porte son fuseau (data-tz) et les minutes d'ouverture et de clôture (data-open, data-close) : l'heure
-  // et la pastille Ouvert / Fermé sont recalculées toutes les 15 s (les jours ouvrés seulement, sans jours fériés), entre
+  // et la pastille Ouvert / Fermé sont recalculées toutes les 15 s (jours ouvrés ; data-holiday : place fermée ce jour-là), entre
   // deux rafraîchissements du fragment par le serveur.
   function tickClocks() {
     for (const place of document.querySelectorAll(".tm-place[data-tz]")) {
@@ -532,11 +532,13 @@
         const get = (type) => (parts.find((p) => p.type === type) || {}).value || "";
         const hour = `${get("hour") === "24" ? "00" : get("hour")}:${get("minute")}`;
         const minutes = (Number(get("hour")) % 24) * 60 + Number(get("minute"));
-        const open = !/^(sam|dim)/i.test(get("weekday")) && minutes >= Number(place.dataset.open)
+        const holiday = "holiday" in place.dataset
+          && new Intl.DateTimeFormat("en-CA", { timeZone: place.dataset.tz }).format(new Date()) === place.dataset.day;
+        const open = !holiday && !/^(sam|dim)/i.test(get("weekday")) && minutes >= Number(place.dataset.open)
           && minutes < Number(place.dataset.close);
         const time = place.querySelector("time"), pill = place.querySelector(".tm-pill");
         if (time && time.textContent !== hour) time.textContent = hour;
-        if (pill) pill.textContent = open ? "Ouvert" : "Fermé";
+        if (pill) pill.textContent = open ? "Ouvert" : holiday ? "Férié" : "Fermé";
         place.classList.toggle("is-open", open);
       } catch { /* un fuseau inconnu : l'heure du serveur reste */ }
     }
