@@ -10,7 +10,7 @@ import requests
 
 from core.analytics import detect_companies
 from core.classifier import classify
-from core.config import FINNHUB_CATEGORIES, RSS_FEEDS
+from core.config import FINNHUB_CATEGORIES, FRENCH_SOURCES, RSS_FEEDS
 from core.models import Article
 from core.sources import (
     SourceError,
@@ -157,6 +157,11 @@ def filter_region(articles: list[Article], region: str | None) -> list[Article]:
     if not region or region == "tout":
         return articles
     return [article for article in articles if article.region == region]
+
+
+def only_french(articles: list[Article]) -> list[Article]:
+    """Les articles des sources qui écrivent en français."""
+    return [article for article in articles if article.source in FRENCH_SOURCES]
 
 
 def prefer_french(ranked: list[tuple[Article, int]]) -> tuple[Article, int]:

@@ -8,7 +8,7 @@ import streamlit as st
 import scene3d
 import theme
 from core import analytics, capacity, images, storage
-from core.aggregator import filter_region, prefer_french
+from core.aggregator import filter_region, only_french, prefer_french
 from core.config import API_KEYS, CATEGORIES, REGIONS
 from core.filters import filter_articles
 from core.market import PLACES, align_session, resolve_view
@@ -123,12 +123,20 @@ with st.container(horizontal=True, vertical_alignment="center", gap="small", key
                    + (f"{theme._plural(len(errors), 'source indisponible')} : " + " ; ".join(errors) if errors else
                       "toutes les sources répondent"))
         st.page_link("views/settings.py", label="Clés API et réglages", icon=":material/settings:")
+    french = st.toggle("En français", value=st.query_params.get("langue") == "fr" or setting(user, "french_only", False),
+                       key="feed_french")
     if st.button("Actualiser", icon=":material/refresh:", help="Interroger les sources maintenant"):
         load_articles.clear()
         st.rerun()
 
+if french != (st.query_params.get("langue") == "fr"):   # le choix reste dans l'adresse : page rechargée, lien gardé en favori
+    if french:
+        st.query_params["langue"] = "fr"
+    else:
+        del st.query_params["langue"]
+
 # --- Tendances : les sujets qui montent, cliquables ------------------------------------------------
-if trends := load_trends(fetched_at)[:6]:  # calculées une fois par collecte, pour tous les visiteurs
+if trends := load_trends(fetched_at, french)[:6]:  # calculées une fois par collecte, pour tous les visiteurs
     with st.container(horizontal=True, vertical_alignment="center", gap="small", key="fvtrends"):
         st.html('<span class="fv-trends-label">Tendances</span>', width="content")
         for term, count, before in trends:
@@ -189,12 +197,12 @@ def lead_for(ids: tuple[str, ...]) -> tuple[str, int, str]:
 
 # --- Le corps de la page : se met à jour tout seul toutes les 5 minutes --------------------
 @st.fragment(run_every="5min")
-def body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on):
+def body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, french):
     with capacity.QUEUE.slot():  # la mise à jour automatique passe aussi par la file d'attente (core/capacity.py)
-        render_body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on)
+        render_body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, french)
 
 
-def render_body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on):
+def render_body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, french):
     flush_toast()
     current, _, collected = load_articles(keys)  # la dernière collecte, refaite en fond toutes les 15 min
     statuses = storage.get_statuses(user) if user else {}
@@ -205,7 +213,8 @@ def render_body(region, query, categories, sources, hide_read, show_hidden, comp
             return show_hidden  # un article masqué n'apparaît que si on le demande
         return not (hide_read and status["is_read"])
 
-    filtered = filter_articles(filter_region(current, region), categories=categories, sources=sources, query=query)
+    pool = only_french(current) if french else current
+    filtered = filter_articles(filter_region(pool, region), categories=categories, sources=sources, query=query)
     filtered = [article for article in filtered if is_visible(article)]
 
     with st.container():  # la une, sur toute la largeur
@@ -240,6 +249,9 @@ def render_body(region, query, categories, sources, hide_read, show_hidden, comp
             for article in tiles:
                 article_card(article, statuses.get(article.id, NO_STATUS), key_prefix="feed", tile=True,
                              user=user, show_image=pictures_on, image=photo(article))
+
+    if not user:
+        st.html(theme.first_steps_html())  # montré par le navigateur, aux premières visites seulement (installStart)
 
     main, rail = st.columns([2.6, 1], gap="large")
     with rail:
@@ -325,7 +337,7 @@ else:  # première visite de cette place : le récit garde sa hauteur pendant qu
     with story:
         st.html('<div class="fv-story-wait" role="status"><p>Chargement des cours : '
                 f"{esc(PLACES[place][0])}…</p></div>")
-body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on)
+body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, french)
 
 # Une fois la page affichée, les cours de la place, frais : le récit et les couleurs des tours suivent les séances.
 # Avant, les cours déjà en mémoire étaient repris tels quels pendant 24 h (LAST_GOOD) : le récit donnait le

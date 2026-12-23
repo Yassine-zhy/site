@@ -61,7 +61,7 @@ def main(posters: Path, frames: Path) -> None:
         for shot in shots if complete else []:
             fade(Image.open(shot).convert("RGBA")).save(out / f"{shot.stem}.webp", quality=74, method=4)
         middle = 0 if spots["loop"] else spots["frames"] // 2
-        if complete and not (out / f"{middle:02d}.webp").exists():
+        if complete and f"{middle:02d}" not in {shot.stem for shot in shots}:   # l'angle de l'affiche n'est pas rendu deux fois
             poster.resize(Image.open(shots[0]).size, Image.Resampling.LANCZOS).save(out / f"{middle:02d}.webp", quality=74, method=4)
         spots["ready"] = complete
         (out / "spots.json").write_text(json.dumps(spots, separators=(",", ":")))

@@ -1845,6 +1845,7 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-film-strip button::after { display: none !important; }
 .fv-film-strip button { cursor: pointer; }
 .fv-chip-gap { display: block; height: 22px; }
+.stApp [data-testid="stCheckbox"] label { align-items: center; }   /* l'interrupteur au milieu de sa ligne, même haute au doigt */
 /* Téléphone : les choix tiennent sur une ligne qu'on fait glisser, les tuiles de cours vont par deux, sans courbe */
 @media (max-width: 640px) {
   /* étape 46 : les choix passent à la ligne, tous visibles d'un coup d'œil (plus de ligne qu'on fait glisser) */
@@ -2016,6 +2017,22 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   .stApp .fv-tiles:has(> :nth-child(5):last-child) .fv-tile img { width: 100%; } }
 /* la photo de l'objet : téléphone, pages vides, raccourcis, connexion */
 .fv-hero-mini { display: none; }
+/* « Tu débutes ? » : trois pas, montrés aux premières visites (installStart, dans engine.js) */
+[data-testid="stElementContainer"]:has(> div .fv-start), [data-testid="stElementContainer"]:has(> .fv-start) { display: none; }
+html[data-fv-start] [data-testid="stElementContainer"]:has(.fv-start) { display: block; }
+.fv-start { margin: 1.4rem 0 .6rem; padding: 1.1rem 1.2rem 1.2rem; border: 1px solid var(--fv-line); border-radius: 18px; background: var(--fv-card); }
+.fv-start header { display: flex; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-bottom: .8rem; }
+.stApp .fv-start h2 { margin: 0; padding: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -.015em; }
+.fv-start-hide { min-height: 36px; padding: 0 .7rem; border: 0; border-radius: 999px; background: none; color: var(--fv-muted); font: inherit; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+.fv-start-hide:hover { background: var(--fv-hover); color: var(--fv-text); }
+.stApp .fv-start ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.stApp .fv-start li { margin: 0; padding: 0; }
+.stApp .fv-start a { display: flex; align-items: center; gap: .9rem; height: 100%; padding: .7rem .8rem; border-radius: 12px; background: var(--fv-hover); color: var(--fv-text); text-decoration: none; }
+.fv-start img { flex: none; width: 76px; height: 60px; object-fit: contain; transition: transform .25s cubic-bezier(.2,.7,.2,1); }
+.fv-start a:hover img { transform: scale(1.06); }
+.fv-start b { display: block; font-size: .98rem; font-weight: 600; letter-spacing: -.01em; }
+.fv-start small { display: block; margin-top: .1rem; font-size: .83rem; line-height: 1.4; color: var(--fv-muted); }
+@media (max-width: 900px) { .stApp .fv-start ol { grid-template-columns: minmax(0, 1fr); gap: .5rem; } .fv-start header { align-items: flex-start; } }
 .fv-gos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8rem; margin: .8rem 0 1.6rem; }
 .stApp a.fv-go { display: flex; flex-direction: column; padding: 0 0 .9rem; overflow: hidden; border: 1px solid var(--fv-line); border-radius: 14px;
   background: var(--fv-surface); color: var(--fv-text) !important; text-decoration: none !important; transition: border-color .15s ease; }
@@ -2972,6 +2989,26 @@ def shortcuts_html(names=()) -> str:
     return f'<nav class="fv-gos" aria-label="Les autres pages">{tiles}</nav>'
 
 
+# Les trois premiers pas, dans l'ordre : lire, comprendre, essayer. Rien ne demande de compte.
+FIRST_STEPS = [
+    ("brief", "brief", "Lis le brief", "L'essentiel du jour en une minute."),
+    ("glossary", "glossary", "Comprends les mots", "PER, dividende, inflation : tout est expliqué simplement."),
+    ("simulators", "simulators", "Fais un essai", "Et si j'avais investi 1 000 € ? Le calcul avec les vrais cours."),
+]
+
+
+def first_steps_html() -> str:
+    """« Tu débutes ? » sur l'accueil : caché au départ, le navigateur le montre aux premières visites (installStart)."""
+    import scene3d
+
+    steps = "".join(
+        f'<li><a href="./{path}" target="_self"><img src="{esc(scene3d.picture(name) or "")}" alt="" loading="lazy">'
+        f'<span><b>{i}. {esc(title)}</b><small>{esc(text)}</small></span></a></li>'
+        for i, (name, path, title, text) in enumerate(FIRST_STEPS, 1))
+    return ('<section class="fv-start" aria-label="Tu débutes ?"><header><h2>Tu débutes ? Trois pas pour commencer</h2>'
+            f'<button type="button" class="fv-start-hide">Ne plus afficher</button></header><ol>{steps}</ol></section>')
+
+
 def empty_state(name: str, title: str, text: str) -> None:
     """Une page encore vide : l'objet de la page posé sur le sol, ce qui manque et comment commencer."""
     import scene3d
@@ -3187,6 +3224,14 @@ def area_fill(color: str):
                                alt.GradientStop(color=_rgba(color, 0.26), offset=1)])
 
 
+def spread(values, gap: float) -> list[float]:
+    """Des hauteurs rangées de bas en haut, écartées d'au moins `gap` : rien ne se chevauche au bout des courbes."""
+    places: list[float] = []
+    for value in values:
+        places.append(max(value, places[-1] + gap) if places else value)
+    return places
+
+
 def end_labels(ends, x, value: str, series: str, color, fmt, span: float):
     """Étiquettes directes au bout des courbes : un point de la couleur de la série (cerclé du fond) et, à côté, le
     nom et la dernière valeur, à la couleur du texte. Deux étiquettes trop proches sont écartées l'une de l'autre
@@ -3194,10 +3239,7 @@ def end_labels(ends, x, value: str, series: str, color, fmt, span: float):
     import altair as alt
 
     ends = ends.sort_values(value).reset_index(drop=True)
-    gap, positions = span * 0.13, []
-    for current in ends[value]:
-        positions.append(max(current, positions[-1] + gap) if positions else current)
-    ends = ends.assign(label_y=positions, label=[f"{name}  {fmt(v)}" for name, v in zip(ends[series], ends[value])])
+    ends = ends.assign(label_y=spread(ends[value], span * 0.13), label=[f"{name}  {fmt(v)}" for name, v in zip(ends[series], ends[value])])
     dots = alt.Chart(ends).mark_circle(size=70, opacity=1, stroke=chart_surface(), strokeWidth=2).encode(
         x=x, y=f"{value}:Q", color=color)
     # Étape 47 : l'étiquette est DANS le graphique, alignée à droite au-dessus du bout de la courbe (avant, 150 px

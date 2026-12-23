@@ -224,6 +224,24 @@ function installVisit() {
   mark();
 }
 
+// --- « Tu débutes ? » : montré pendant les trois premières visites, ou jusqu'à « Ne plus afficher » ---------------------
+function installStart() {
+  if (window.__fvStart) return;
+  window.__fvStart = true;
+  const KEY = "fv-debut", root = document.documentElement;
+  try {
+    let seen = +(localStorage.getItem(KEY) || 0);
+    if (!sessionStorage.getItem(KEY)) { sessionStorage.setItem(KEY, "1"); localStorage.setItem(KEY, ++seen); }
+    if (seen > 3) return;
+  } catch { return; }   // stockage refusé : on ne montre rien plutôt que de le montrer toujours
+  root.dataset.fvStart = "";
+  document.addEventListener("click", (e) => {
+    if (!e.target.closest?.(".fv-start-hide")) return;
+    delete root.dataset.fvStart;
+    try { localStorage.setItem(KEY, 99); } catch { /* il reviendra à la prochaine visite */ }
+  });
+}
+
 // --- Les mots que Streamlit écrit en anglais : fenêtres, listes, champs, boutons des graphiques -------------------------
 function installFrench() {
   if (window.__fvFrench) return;
@@ -346,6 +364,7 @@ export function show(data) {
   installQuizKeys();
   installShare();
   installVisit();
+  installStart();
   installFrench();
   installTips();
   installAsked();

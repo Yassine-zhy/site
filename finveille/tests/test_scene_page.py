@@ -80,3 +80,8 @@ def test_la_vignette_montre_la_piece_de_la_page():
     for symbol, kind in {"ETH": "coin-eth", "BTC": "coin-btc", "LINK": "coin-any"}.items():
         assert f"/{kind}.webp" in scene3d.picture("crypto", {"coins": [{"sym": symbol}]})
     assert "/coin-btc.webp" in scene3d.picture("crypto")
+
+
+def test_trois_pas_pour_commencer():
+    html = theme.first_steps_html()
+    assert html.count("<li>") == 3 and 'class="fv-start-hide"' in html and 'src=""' not in html

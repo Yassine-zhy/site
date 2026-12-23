@@ -63,6 +63,13 @@ RSS_FEEDS = [
     {"name": "The Block", "url": "https://www.theblock.co/rss.xml", "category": "crypto", "region": "monde"},
 ]
 
+# Les sources qui écrivent en français (étape 67, vérifiées une par une) : la BCE publie ses communiqués en anglais, et
+# trois médias canadiens sur sept aussi. La région ne suffit donc pas pour « Dépêches en français ».
+FRENCH_SOURCES = frozenset(
+    {feed["name"] for feed in RSS_FEEDS if feed["region"] == "fr"} - {"BCE"}
+    | {"Radio-Canada Économie", "La Presse Affaires", "Le Devoir Économie", "Banque du Canada", "France 24 Économie"}
+)
+
 MAX_ARTICLES_PER_FEED = 25  # on garde les N articles les plus récents de chaque flux
 REQUEST_TIMEOUT = 10  # secondes d'attente maximum par requête
 USER_AGENT = "Mozilla/5.0 (compatible; FinVeille/1.0; +https://finveille.com)"

@@ -67,6 +67,20 @@ la marge, le ROE, la croissance et le bêta, avec les définitions de Yahoo. La 
 
 Le PER prévisionnel et le ratio VE / EBITDA ne se calculent pas ainsi : sans Yahoo, ils restent « — ».
 
+## Pour un débutant francophone
+
+- **« En français »**, à côté des filtres du fil : seulement les 21 sources qui écrivent en français (`FRENCH_SOURCES`, dans
+  `core/config.py`). La région ne suffisait pas : la BCE publie en anglais, La Presse en français. Les tendances suivent. Le choix reste
+  dans l'adresse (`?langue=fr`) ; connecté, il se garde aussi dans les réglages.
+- **« Tu débutes ? »** : lire le brief, comprendre les mots, faire un essai. Le navigateur ne le montre qu'aux trois premières visites, ou
+  jusqu'à « Ne plus afficher » (`installStart`, dans `engine.js`). Rien n'est envoyé au site.
+- **Les mots anglais de Streamlit** (« Press Enter to submit form », « No results », le menu des graphiques) sont traduits dans la page
+  (`installFrench`).
+- **Un seul cadre** autour du champ où l'on écrit ; sur téléphone, tous les champs font 44 pixels de haut.
+- La fiche d'une crypto montre **sa** pièce sur téléphone (avant : toujours celle du bitcoin), et sa période « Tout » dit depuis quand
+  le cours est connu.
+- Dans Comparer, les logos s'écartent au bout des courbes quand elles finissent au même niveau (`theme.spread`).
+
 ## Pour vérifier
 
 | Contrôle | Commande |
