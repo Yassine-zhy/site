@@ -180,6 +180,35 @@ class Photo {
       b.classList.toggle("is-away", !seen);
       b.tabIndex = seen ? 0 : -1;
     }
+    this.label(at, k);
+  }
+  // Chaque étiquette se pose là où elle ne couvre ni une autre étiquette ni un autre point ; sans place libre, le point
+  // reste seul et son étiquette attend le survol
+  label(at, k) {
+    const seen = this.spots.filter(({ b, track }) => track[k][2] && !b.classList.contains("is-zone"));
+    const dots = seen.map(({ track }) => ({ x: at.x + track[k][0] * at.w, y: at.y + track[k][1] * at.h }));
+    const taken = dots.map(({ x, y }) => [x - 9, y - 9, x + 9, y + 9]);
+    const hits = (r) => taken.some((t) => r[0] < t[2] && r[2] > t[0] && r[1] < t[3] && r[3] > t[1]);
+    seen.forEach((spot, i) => {
+      const tag = spot.b.querySelector("span");
+      spot.size ??= [tag.offsetWidth, tag.offsetHeight];
+      const [w, h] = spot.size, { x, y } = dots[i];
+      const right = 13, left = -13 - w, mid = -h / 2;
+      const places = [[right, mid], [left, mid], [right, mid - h * 0.75], [left, mid - h * 0.75], [right, mid + h * 0.75], [left, mid + h * 0.75],
+        [-w / 2, -h - 13], [-w / 2, 13]];
+      const order = spot.place == null ? places.keys() : [spot.place, ...places.keys()];   // la place d'avant d'abord : rien ne saute
+      let found = -1;
+      for (const n of order) {
+        const [dx, dy] = places[n];
+        if (!hits([x + dx - 3, y + dy - 3, x + dx + w + 3, y + dy + h + 3])) { found = n; break; }
+      }
+      spot.b.classList.toggle("is-quiet", found < 0);
+      const [dx, dy] = places[Math.max(found, 0)];
+      tag.style.transform = `translate(${dx.toFixed(1)}px, ${dy.toFixed(1)}px)`;
+      if (found < 0) return;
+      spot.place = found;
+      taken.push([x + dx, y + dy, x + dx + w, y + dy + h]);
+    });
   }
   close() {
     this.stop.abort();

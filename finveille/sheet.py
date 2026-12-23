@@ -579,6 +579,7 @@ def actions_row(symbol: str, name: str, user: str | None, stock: bool) -> None:
         if stock:
             st.page_link("views/portfolio.py", label="Ajouter au portefeuille", icon=":material/add_chart:",
                          query_params={"s": symbol})
+        st.html(theme.share_button(f"{name} sur FinVeille"), width="content")
 
 
 # --- La recherche d'une valeur -------------------------------------------------------------------

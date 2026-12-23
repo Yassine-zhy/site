@@ -2197,6 +2197,15 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-hero.has-obj:has(.fv-photo) { --fv-px: 74%; --fv-py: 84%; }
 kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px solid var(--fv-line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--fv-surface);
   color: var(--fv-text); font: 600 .78em/1.4 "Inter", var(--fv-sans); text-align: center; }
+/* Le bouton « Partager » : le même dessin que les liens d'action de Streamlit, à côté desquels il est posé */
+.fv-share { display: inline-flex; align-items: center; gap: .45rem; min-height: 32px; margin: 0; padding: .25rem .5rem; border: 0; border-radius: 8px;
+  background: none; color: var(--fv-text); font: 500 .875rem/1.4 "Inter", var(--fv-sans); cursor: pointer; }
+.st-key-fvq_actions { align-items: center; }
+.fv-share::before { content: ""; width: 1.05em; height: 1.05em; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/%3E%3C/svg%3E") center / contain no-repeat; }
+.fv-share:hover { background: var(--fv-hover, color-mix(in srgb, var(--fv-text) 7%, transparent)); }
+.fv-share:focus-visible { outline: 2px solid var(--fv-brand); outline-offset: 2px; }
+.fv-share.is-done { color: var(--fv-up); }
 .sp-keys { margin-left: .8rem; font-size: .86rem; color: var(--fv-muted); }
 @media (hover: none), (max-width: 900px) { .sp-keys { display: none; } }
 /* une place boursière : un point sur le globe, son nom et sa séance */
@@ -2206,12 +2215,10 @@ kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px s
 .fv-spot i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border: 2.5px solid #fff; border-radius: 50%; background: var(--tone); box-shadow: 0 1px 4px rgb(0 0 0 / .4); transition: scale .15s ease; }
 .fv-spot i::after { content: ""; position: absolute; inset: -13px; }   /* une cible assez large pour le doigt */
 .fv-spot:hover i, .fv-spot:focus-visible i { scale: 1.3; }
-.fv-spot span { position: absolute; left: 14px; top: -14px; padding: .22rem .55rem; border: 1px solid var(--fv-line); border-radius: 8px; white-space: nowrap;
+.fv-spot span { position: absolute; left: 0; top: 0; transition: transform .25s cubic-bezier(.2,0,0,1), opacity .15s ease; padding: .22rem .55rem; border: 1px solid var(--fv-line); border-radius: 8px; white-space: nowrap;
   background: var(--fv-surface); color: var(--fv-text); font: 600 .8rem/1.25 "Inter", var(--fv-sans); box-shadow: 0 2px 10px rgb(0 0 0 / .16); }
 .fv-spot em { font-style: normal; color: var(--tone); font-variant-numeric: tabular-nums; }
-.fv-spot[data-id="^FCHI"] span { left: auto; right: 14px; top: 2px; } .fv-spot[data-id="^FTSE"] span { left: auto; right: 14px; top: -32px; }
-.fv-spot[data-id="^GDAXI"] span { top: -30px; } .fv-spot[data-id="^GSPC"] span { left: auto; right: 14px; }
-.fv-spot[data-id="000001.SS"] span { top: -26px; } .fv-spot[data-id="^HSI"] span { top: 0; }
+.fv-spot.is-quiet:not(:hover, :focus-visible) span { opacity: 0; }   /* pas de place libre : l'étiquette attend le survol */
 .fv-spot:is(:hover, :focus-visible) { z-index: 4; } .fv-spot:is(:hover, :focus-visible) span { border-color: var(--tone); }
 .fv-spot:focus-visible { outline: 0; } .fv-spot:focus-visible i { outline: 3px solid var(--fv-brand); outline-offset: 2px; }
 /* un livre du glossaire : toute sa tranche se clique */
@@ -2409,6 +2416,17 @@ def quotes_note(us_live: bool = True) -> str:
     return "Cours : temps réel pour la crypto, différés d'environ 15 min pour les actions et les indices."
 
 
+def share_button(title: str, text: str = "") -> str:
+    """Le bouton « Partager » (étape 67) : la feuille de partage du téléphone, ou le lien copié sur ordinateur (engine.js)."""
+    return (f'<button type="button" class="fv-share" data-share-title="{esc(title)}" data-share-text="{esc(text)}">'
+            '<span aria-live="polite">Partager</span></button>')
+
+
+def _span(quote) -> str:
+    """La période de la variation affichée : la séance, ou 24 heures pour une cryptomonnaie (son marché ne ferme jamais)."""
+    return "sur 24 h" if getattr(quote, "group", "") == "Crypto" else "sur la séance"
+
+
 def freshness(quote, now: datetime | None = None) -> str:
     """La fraîcheur d'un cours (Quote ou Coin), en quelques mots :
     « temps réel » (source en temps réel, dernier prix de moins de 10 min), « à 15:42 » (heure du dernier cours connu,
@@ -2469,7 +2487,7 @@ def float_tile(quote, animate: bool = True) -> str:
     """Une tuile de cours « flottante » de l'en-tête : nom, cours, variation de la séance, courbe sur un mois."""
     month_change = quote.change_over(21)
     trend = direction(quote.change).removeprefix("fv-")
-    summary = f"{quote.name} : {price(quote.last)}, {signed(quote.change, quote.unit)} sur la séance"
+    summary = f"{quote.name} : {price(quote.last)}, {signed(quote.change, quote.unit)} {_span(quote)}"
     return (
         f'<a class="fv-float is-{trend}" href="{fiche_url(quote.symbol)}" target="_self" title="{esc(summary)}">'
         f'<span class="fv-float-name">{esc(quote.name)}</span>'
@@ -3275,13 +3293,13 @@ def quote_tile(quote) -> str:
     month = quote.history.tail(22)
     month_change = quote.change_over(21)
     summary = (
-        f"{quote.name} : {price(quote.last)}, {signed(quote.change, quote.unit)} sur la séance, "
+        f"{quote.name} : {price(quote.last)}, {signed(quote.change, quote.unit)} {_span(quote)}, "
         f"{signed(month_change, quote.unit)} sur un mois"
     )
     trend = direction(quote.change).removeprefix("fv-")  # « up », « down » ou « flat » : l'accent de la tuile
     if len(quote.history) < 10:  # une seule séance connue (Lagos, BRVM, Nairobi, Casablanca) : ni courbe ni variation
         return (f'<a class="fv-tile is-{trend}" href="{fiche_url(quote.symbol)}" target="_self" '
-                f'title="{esc(quote.name)} : {price(quote.last)}, {signed(quote.change, quote.unit)} sur la séance">'
+                f'title="{esc(quote.name)} : {price(quote.last)}, {signed(quote.change, quote.unit)} {_span(quote)}">'
                 f'<div class="fv-tile-label">{esc(quote.name)}</div><div class="fv-tile-value">{price(quote.last)}</div>'
                 f'<div class="fv-tile-delta">{change(quote.change, quote.unit)}</div>'
                 f'<div class="fv-tile-sub">{esc(quote.group)}</div></a>')

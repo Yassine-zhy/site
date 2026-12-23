@@ -267,3 +267,17 @@ def test_les_requetes_de_finnhub_sont_au_plus_cinq_a_la_fois():
 def test_le_reseau_est_coupe_pendant_les_tests():
     """Le conftest remplace l'accès réseau par défaut : sans `get`, tout échoue aussitôt, rien ne sort."""
     assert crypto_spot(["BTC"]) == {} and finnhub_quotes(["AAPL"], "clé", limiter=Limiter()) == {}
+
+
+def test_le_bitcoin_du_bandeau_a_la_variation_de_la_page_crypto():
+    closes = pd.Series([48000.0, 47000.0])
+    quotes = [Quote("BTC-USD", "Bitcoin", "Crypto", "%", 47000.0, 48000.0, closes), Quote("GC=F", "Or", "Matières premières", "%", 10.0, 9.0, closes)]
+    now = datetime.now(timezone.utc)
+    bitcoin, gold = realtime.over_24h(quotes, spot=lambda symbols: {"BTC": (44000.0, 4.0, now)})
+    assert bitcoin.change == pytest.approx(4.0) and bitcoin.last == 47000.0
+    assert gold is quotes[1]
+
+    def down(symbols):
+        raise requests.ConnectionError
+
+    assert realtime.over_24h(quotes, spot=down) == quotes   # Coinbase en panne : les chiffres de Yahoo restent

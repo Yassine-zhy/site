@@ -807,7 +807,8 @@ def _realtime(quotes: list) -> list:
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 @_network
 def _quotes():
-    return _not_empty(market.sane_quotes(market.fetch_quotes_with_fallback(fetch=fetch_quotes), _known("quotes")))
+    return realtime.over_24h(
+        _not_empty(market.sane_quotes(market.fetch_quotes_with_fallback(fetch=fetch_quotes), _known("quotes"))))
 
 
 def load_quotes():

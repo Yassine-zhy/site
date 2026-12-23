@@ -177,6 +177,19 @@ def crypto_spot(symbols, usd_eur=None, get=None) -> dict[str, tuple[float, float
     return found
 
 
+def over_24h(quotes: list, spot=crypto_spot) -> list:
+    """Les cryptomonnaies du bandeau (« BTC-USD ») avec leur variation sur 24 h, celle de la page Crypto : ce marché ne
+    ferme jamais, et Yahoo compte depuis minuit (le même bitcoin pouvait monter ici et baisser là). Sans réponse : inchangées."""
+    pairs = {quote.symbol: quote.symbol.removesuffix("-USD") for quote in quotes if quote.group == "Crypto" and quote.symbol.endswith("-USD")}
+    try:
+        found = spot(tuple(pairs.values())) if pairs else {}
+    except Exception:  # la variation de Yahoo reste
+        return quotes
+    changes = {symbol: found[coin][1] for symbol, coin in pairs.items() if coin in found and found[coin][1] is not None}
+    return [replace(quote, previous=quote.last / (1 + changes[quote.symbol] / 100)) if changes.get(quote.symbol, -100) > -100 else quote
+            for quote in quotes]
+
+
 # --- Actions américaines : Finnhub ------------------------------------------------------------------------
 
 class Limiter:

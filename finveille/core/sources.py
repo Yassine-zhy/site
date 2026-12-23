@@ -5,6 +5,7 @@ from __future__ import annotations
 import html
 import re
 import textwrap
+from email.utils import parsedate
 from datetime import datetime, timezone
 from urllib.parse import quote
 from zoneinfo import ZoneInfo
@@ -52,12 +53,18 @@ def shorten(text: str, width: int = 400) -> str:
     return textwrap.shorten(text, width=width, placeholder=" …")
 
 
-def _entry_date(entry) -> datetime:
-    """Date de publication d'une entrée RSS, en UTC (maintenant si le flux n'en donne pas)."""
+def _entry_date(entry, clock: str = "") -> datetime:
+    """Date de publication d'une entrée RSS, en UTC (maintenant si le flux n'en donne pas, ou s'il annonce le futur).
+
+    `clock="utc"` (core/config.py) : le flux écrit l'heure universelle avec un mauvais décalage (« 19:31 -0400 » pour
+    19:31 UTC) ; on lit l'heure et on ignore le décalage, sans quoi ses dépêches passaient quatre heures en tête du fil."""
+    now = datetime.now(timezone.utc)
+    if clock == "utc" and (raw := parsedate(entry.get("published") or "")):
+        return min(datetime(*raw[:6], tzinfo=timezone.utc), now)
     parsed = entry.get("published_parsed") or entry.get("updated_parsed")
     if parsed:
-        return datetime(*parsed[:6], tzinfo=timezone.utc)
-    return datetime.now(timezone.utc)
+        return min(datetime(*parsed[:6], tzinfo=timezone.utc), now)
+    return now
 
 
 def _entry_image(entry) -> str | None:
@@ -93,7 +100,7 @@ def fetch_rss(feed: dict) -> list[Article]:
                 title=title,
                 url=url,
                 source=feed["name"],
-                published=_entry_date(entry),
+                published=_entry_date(entry, feed.get("clock", "")),
                 summary=shorten(clean_html(entry.get("summary"))),
                 category=feed["category"],
                 image=_entry_image(entry),

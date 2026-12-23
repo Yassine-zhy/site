@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
@@ -28,6 +29,11 @@ WORKERS = 12  # requêtes en parallèle (une quarantaine de flux)
 
 # Une « tâche » = (nom affiché, fonction à appeler, arguments de la fonction)
 Task = tuple[str, Callable[..., list[Article]], tuple]
+
+
+# Les avis automatiques qui n'apprennent rien à un lecteur (dividendes de fonds, achats d'élus publiés à la chaîne) : ils
+# arrivent par rafales et repoussaient les vraies nouvelles (étape 67)
+ROUTINE = re.compile(r"\b(ETF|ETN|Fund|Trust|Portfolio)\b.*\bdeclares\b.*\b(dividend|distribution)s?\b|\bstock trades? reported by\b", re.IGNORECASE)
 
 
 def deduplicate(articles: list[Article]) -> list[Article]:
@@ -77,7 +83,7 @@ def run_tasks(tasks: list[Task]) -> tuple[list[Article], list[str]]:
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         results = list(pool.map(_run, tasks))
 
-    articles = [article for found, _ in results for article in found]
+    articles = [article for found, _ in results for article in found if not ROUTINE.search(article.title)]
     errors = [error for _, error in results if error]
 
     for article in articles:

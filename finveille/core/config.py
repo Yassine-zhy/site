@@ -47,7 +47,8 @@ RSS_FEEDS = [
     {"name": "Le Devoir Économie", "url": "https://www.ledevoir.com/rss/section/economie.xml", "category": "macro", "region": "ca"},
     {"name": "The Globe and Mail", "url": "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/business/", "category": "entreprises", "region": "ca"},
     {"name": "Financial Post", "url": "https://financialpost.com/feed/", "category": "marches", "region": "ca"},
-    {"name": "BNN Bloomberg", "url": "https://www.bnnbloomberg.ca/arc/outboundfeeds/rss/category/business/?outputType=xml", "category": "marches", "region": "ca"},
+    {"name": "BNN Bloomberg", "url": "https://www.bnnbloomberg.ca/arc/outboundfeeds/rss/category/business/?outputType=xml", "category": "marches", "region": "ca",
+     "clock": "utc"},
     {"name": "Banque du Canada", "url": "https://www.banqueducanada.ca/content_type/communiques/feed/", "category": "macro", "region": "ca"},
     # --- Monde ---
     {"name": "MarketWatch", "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories", "category": "marches", "region": "monde"},

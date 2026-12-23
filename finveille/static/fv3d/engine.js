@@ -143,6 +143,34 @@ function installShortcut() {
     .observe(document.body, { childList: true, subtree: true });
 }
 
+// --- « Partager » (theme.share_button) : la feuille de partage sur un téléphone, le lien copié sur un ordinateur -------
+function installShare() {
+  if (window.__fvShare) return;
+  window.__fvShare = true;
+  document.addEventListener("click", async (e) => {
+    const button = e.target instanceof Element ? e.target.closest(".fv-share") : null;
+    if (!button) return;
+    const label = button.querySelector("span") || button;
+    const url = window.location.href, text = button.dataset.shareText || "";
+    let said = "";
+    try {
+      if (navigator.share && window.matchMedia("(pointer: coarse)").matches) {
+        await navigator.share({ title: button.dataset.shareTitle || document.title, text, url });
+      } else {
+        await navigator.clipboard.writeText(text ? `${text} ${url}` : url);
+        said = "Lien copié";
+      }
+    } catch (error) {
+      if (error?.name === "AbortError") return;   // partage annulé par la personne : rien à dire
+      said = "Copie impossible";
+    }
+    if (!said) return;
+    label.textContent = said;
+    button.classList.toggle("is-done", said === "Lien copié");
+    setTimeout(() => { label.textContent = "Partager"; button.classList.remove("is-done"); }, 1800);
+  });
+}
+
 // --- Le quiz au clavier : A à D (ou 1 à 4) choisit une carte, Entrée passe à la suite ---------------------------------
 function installQuizKeys() {
   if (window.__fvQuizKeys) return;
@@ -173,6 +201,7 @@ export function show(data) {
   installShortcut();
   installDialogTheme();
   installQuizKeys();
+  installShare();
   installPhotos();
   installCities();
   if (data?.scene === "none" || !webgl()) { world?.release(); return () => {}; }   // pas de décor derrière la page (étape 42)

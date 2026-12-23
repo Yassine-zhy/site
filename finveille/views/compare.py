@@ -22,11 +22,14 @@ choices = company_choices(current_user())  # mes suivis, puis les grandes valeur
 
 def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[str, str], period: str,
                      logos: dict[str, str]) -> alt.LayerChart:
-    """Courbes en base 100, une couleur par entreprise, réticule qui affiche toutes les valeurs à la même date."""
+    """Courbes en base 100, une couleur par entreprise, réticule qui affiche toutes les valeurs à la même date.
+    Sur plusieurs années, un point sur trois ou cinq : la même courbe à l'œil, une page bien plus légère."""
+    every = max(1, len(rebased) // 260)
+    rebased = rebased.iloc[::-every].iloc[::-1].round(2)   # depuis la fin : la dernière séance reste
     long = rebased.rename(columns=names).rename_axis("date").reset_index().melt("date", var_name="entreprise", value_name="base100")
     wide = rebased.rename(columns=names).rename_axis("date").reset_index()
     color = alt.Color("entreprise:N", scale=alt.Scale(domain=list(colors), range=list(colors.values())),
-                      legend=alt.Legend(title=None, orient="top"))
+                      legend=None)  # le nom est écrit au bout de chaque courbe, et le classement est juste à côté
     interval, step = TICKS[period]
     x = alt.X("date:T", title=None, axis=alt.Axis(grid=False, labelAngle=0, format="%b %Y" if interval == "month" else "%Y",
                                                   domainOpacity=0.4, tickCount={"interval": interval, "step": step}))
@@ -35,7 +38,7 @@ def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[
                      axis=alt.Axis(gridOpacity=0.18, domain=False, ticks=False)),
         color=color,
     )
-    # Étiquettes directes au bout de chaque courbe (nom + dernière valeur), en plus de la légende
+    # Étiquettes directes au bout de chaque courbe (nom + dernière valeur) : elles remplacent la légende
     ends = long.dropna().sort_values("date").groupby("entreprise").tail(1)
     span = float(long["base100"].max() - long["base100"].min()) or 1.0
     labels = theme.end_labels(ends, x, "base100", "entreprise", color, lambda v: theme.fr_number(v, 0), span)
@@ -163,7 +166,8 @@ x = alt.X("volatilité:Q", title="Risque : volatilité annualisée (%)", scale=a
           axis=alt.Axis(gridOpacity=0.18, domainOpacity=0.4))
 y = alt.Y("rendement:Q", title="Rendement annuel moyen (%)", scale=alt.Scale(zero=False),
           axis=alt.Axis(gridOpacity=0.18, domain=False))
-cloud = alt.Chart(portfolios).mark_circle(size=12, opacity=0.35, color=theme.NEUTRAL).encode(
+shown = portfolios.sample(min(len(portfolios), 1200), random_state=1).round(3)  # le nuage : assez de points pour voir sa forme
+cloud = alt.Chart(shown).mark_circle(size=12, opacity=0.35, color=theme.NEUTRAL).encode(
     x=x, y=y, tooltip=[alt.Tooltip("rendement:Q", format=".1f"), alt.Tooltip("volatilité:Q", format=".1f"),
                        alt.Tooltip("sharpe:Q", title="Sharpe", format=".2f")]
     + [alt.Tooltip(f"{s}:Q", title=names[s], format=".0%") for s in selected],
