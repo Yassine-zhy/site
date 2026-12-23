@@ -280,4 +280,8 @@ def test_le_bitcoin_du_bandeau_a_la_variation_de_la_page_crypto():
     def down(symbols):
         raise requests.ConnectionError
 
-    assert realtime.over_24h(quotes, spot=down) == quotes   # Coinbase en panne : les chiffres de Yahoo restent
+    kept = realtime.over_24h(quotes, spot=down)[0]   # Coinbase manque une fois : la variation connue sert encore
+    assert kept.change == pytest.approx(4.0)
+    later = lambda: realtime.time.monotonic() + realtime.KEEP_CHANGE + 1  # noqa: E731
+    assert realtime.over_24h(quotes, spot=down, clock=later) == quotes   # trop vieille : les chiffres de Yahoo
+    realtime._last_changes.clear()

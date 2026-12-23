@@ -2173,6 +2173,13 @@ kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px s
 .fv-share:hover { background: var(--fv-hover, color-mix(in srgb, var(--fv-text) 7%, transparent)); }
 .fv-share:focus-visible { outline: 2px solid var(--fv-brand); outline-offset: 2px; }
 .fv-share.is-done { color: var(--fv-up); }
+/* Les définitions en bulle (engine.js, installTips) */
+.fv-tip { position: fixed; z-index: 1000001; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: .7rem .85rem;
+  border-radius: 12px; background: #0d1a3a; color: #fff; font: 450 .84rem/1.45 "Inter", var(--fv-sans); box-shadow: 0 10px 30px rgba(5, 12, 32, .28);
+  pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .12s; }
+.fv-tip.is-on { visibility: visible; opacity: 1; }
+@media (prefers-color-scheme: dark) { .fv-tip { border: 1px solid rgba(255, 255, 255, .16); } }
+[data-tip] { cursor: help; }
 /* Le repère « Depuis ta dernière visite » du fil (engine.js) */
 .st-key-fvpanel_feed[data-fresh]::before { content: attr(data-fresh); display: block; box-sizing: border-box; width: 100%; padding: .7rem 1.1rem; border-bottom: 1px solid var(--fv-line);
   color: var(--fv-brand); font: 600 .86rem/1.4 "Inter", var(--fv-sans); }
@@ -2336,7 +2343,7 @@ def favicon_url(url: str, icons: Mapping[str, str] | None = None) -> str:
 def fr_number(value: float, decimals: int = 2) -> str:
     """Nombre à la française : 8 012,34 (espace fine insécable pour les milliers, virgule décimale)."""
     text = f"{value:,.{decimals}f}"
-    return text.replace(",", "\u202f").replace(".", ",")  # \u202f : espace fine insécable
+    return text.replace(",", "\u202f").replace(".", ",").replace("-", "−")  # \u202f : espace fine insécable ; « − » : le vrai signe moins
 
 
 def fr_date(moment: datetime) -> str:

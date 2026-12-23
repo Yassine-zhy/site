@@ -279,7 +279,7 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
     if INDICATORS:
         profile, computed = with_ratios(symbol, profile)
         rows = "".join(
-            f'<div title="{esc(help_text)}"><dt>{esc(title)}</dt>'
+            f'<div data-tip="{esc(help_text)}" tabindex="0"><dt>{esc(title)}</dt>'
             f"<dd>{format_indicator(profile.get(key), kind, currency)}</dd></div>"
             for key, (title, kind, help_text) in INDICATORS.items()
         )
@@ -291,7 +291,7 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
                   if block]
         for column, block in zip(st.columns(len(blocks), gap="medium") if blocks else [], blocks):
             column.html(block)
-        st.caption("Survole un indicateur pour voir sa définition. " + (
+        st.caption("Survole ou touche un indicateur pour voir sa définition. " + (
             "Données Yahoo Finance ; ce que Yahoo ne donne pas est calculé ici, d'après les derniers comptes publiés et le cours."
             if computed else "Données Yahoo Finance."))
         st.page_link("views/glossary.py", label="Tous les termes dans le glossaire", icon=":material/menu_book:")
@@ -536,7 +536,7 @@ def dividends_section(symbol: str, profile: dict, currency: str) -> None:
     left, right = st.columns([1, 1.6], gap="large")
     with left:
         yield_text = f"{theme.fr_number(rate, 2)}\u202f%" if rate is not None else "—"
-        rows = (f'<dt title="Dividendes versés sur les 12 derniers mois ÷ cours actuel.">Rendement</dt><dd>{yield_text}</dd>'
+        rows = (f'<dt tabindex="0" data-tip="Dividendes versés sur les 12 derniers mois ÷ cours actuel.">Rendement</dt><dd>{yield_text}</dd>'
                 f"<dt>Dernier dividende</dt><dd>{theme.fr_number(last_amount)}\u00a0{esc(currency)}</dd>"
                 f"<dt>Versé le</dt><dd>{date.fromisoformat(last_day):%d/%m/%Y}</dd>")
         st.html(theme.card(f'<dl class="fv-ratios">{rows}</dl>', "En un coup d'œil"))

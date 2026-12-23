@@ -15,6 +15,9 @@ d'avance dans Blender**, dans les couleurs du site : bleu nuit, bleu FinVeille, 
 | Quiz | la réponse n'apparaît plus dans la définition ; touches A à D et Entrée ; « Refaire mes erreurs » |
 | Recherche | les dépêches aussi, et les flèches ↓ ↑ pour parcourir les résultats |
 | Fiches | les indicateurs clés ne sont plus une rangée de tirets quand Yahoo refuse sa fiche : ils sont calculés ici |
+| Fiches, Comparer, Économie | la définition d'un indicateur s'ouvre dans une bulle, au survol, au doigt et au clavier (`data-tip`) |
+| Connexion, assistant | deux panneaux refaits, sans courbe qui passe sur le texte |
+| Redémarrage du serveur | la page s'affiche en 2 s au lieu de 14 : elle n'attend plus le bandeau des cours |
 | Fiches | « Partager » ; changer de période ne recalcule que le graphique |
 | Bitcoin | la même variation (24 h) dans le bandeau et sur la page Crypto |
 | Glossaire | 93 mots au lieu de 55 ; ils nourrissent aussi le quiz et la recherche |

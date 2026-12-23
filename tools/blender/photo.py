@@ -324,8 +324,10 @@ def globe():
     at(curve([(math.sin(a) * (r + 0.05), 0, math.cos(a) * (r + 0.05)) for a in way], 0.02, metal), shift(z=z) @ axis)
     for s in (1, -1):
         at(ball(0.034, metal), shift(z=z) @ axis @ shift(z=s * (r + 0.05)))
-    lathe([(0, 0), (0.29, 0), (0.31, 0.015), (0.31, 0.045), (0.29, 0.06), (0, 0.06)], night())
-    lathe([(0, 0.06), (0.06, 0.06), (0.05, 0.075), (0.028, 0.11), (0.024, 0.262), (0, 0.262)], metal)
+    # le pied se place juste sous le point le plus bas de l'arc, qui penche vers nous avec l'axe
+    low = min((axis @ Vector((math.sin(a) * (r + 0.05), 0, math.cos(a) * (r + 0.05))) for a in (math.pi * k / 360 for k in range(361))), key=lambda p: p.z)
+    at(lathe([(0, 0), (0.29, 0), (0.31, 0.015), (0.31, 0.045), (0.29, 0.06), (0, 0.06)], night()), shift(low.x, low.y))
+    at(lathe([(0, 0.06), (0.06, 0.06), (0.05, 0.075), (0.028, 0.11), (0.024, z + low.z + 0.005), (0, z + low.z + 0.005)], metal), shift(low.x, low.y))
     for name, (lat, lon) in PLACES.items():
         la, lo = math.radians(lat), math.radians(lon)
         local = Vector((math.cos(la) * math.cos(lo), math.cos(la) * math.sin(lo), math.sin(la)))
