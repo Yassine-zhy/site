@@ -255,14 +255,14 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
   outline: 2px solid var(--fv-brand); outline-offset: 2px; }
 
 /* --- Champs de saisie et listes : une même surface, une bordure, un halo de marque au focus --- */
-[data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"], [data-baseweb="select"] > div,
-[data-testid="stDateInputField"], [data-baseweb="textarea"] {
+[data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"], .react-aria-ComboBox > div,
+[data-testid="stDateInputField"], [data-testid="stTextAreaRootElement"] {
   background: var(--control-bg) !important; border-color: var(--control-border) !important;
   border-radius: var(--control-radius) !important; transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
 [data-testid="stTextInputRootElement"]:focus-within, [data-testid="stNumberInputContainer"]:focus-within,
-[data-baseweb="select"] > div:focus-within, [data-baseweb="textarea"]:focus-within {
+.stApp .react-aria-ComboBox > div:focus-within, [data-testid="stTextAreaRootElement"]:focus-within {
   border-color: var(--fv-brand) !important; box-shadow: var(--ring); }
-[data-baseweb="input"], [data-baseweb="base-input"], [data-testid="stNumberInputContainer"] input { background: transparent !important; }
+[data-testid="stNumberInputContainer"] input { background: transparent !important; }
 [data-testid="stChatInput"] > div { background: var(--control-bg); border: 1px solid var(--control-border);
   border-radius: var(--radius-lg); box-shadow: 0 18px 40px -24px var(--fv-shadow-deep); }
 [data-testid="stChatInput"] > div:focus-within { border-color: var(--fv-brand); box-shadow: var(--ring); }
@@ -798,6 +798,21 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 .fv-quote-big b { font-family: var(--fv-mono); font-size: 1.9rem; font-weight: 500; letter-spacing: -.03em; }
 .fv-quote-big span { font-size: .95rem; font-weight: 500; }
 .fv-quote-big small { font-size: .78rem; color: var(--fv-muted); }
+.fv-cites { margin-top: .6rem; }
+.fv-cites-title { margin: 0 0 .4rem !important; font-size: .7rem; font-weight: 700; letter-spacing: 0;
+  text-transform: none; color: var(--fv-muted); }
+.fv-cites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; }
+.fv-cite { display: flex; align-items: flex-start; gap: .55rem; padding: .55rem .7rem; border-radius: 10px;
+  background: var(--fv-surface); border: 1px solid var(--fv-line); color: var(--fv-text) !important;
+  text-decoration: none !important; transition: border-color .15s, box-shadow .15s; }
+.fv-cite:hover { border-color: var(--fv-brand); box-shadow: 0 2px 10px var(--fv-shadow); }
+.fv-cite-n { flex: none; display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; border-radius: 6px;
+  font: 600 .72rem/1 var(--fv-mono); background: var(--fv-brand-soft); color: var(--fv-brand); }
+.fv-cite img { flex: none; width: 16px; height: 16px; margin-top: .15rem; border-radius: 3px; }
+.fv-cite-text { min-width: 0; font-size: .8rem; line-height: 1.35; }
+.fv-cite-text b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-weight: 600; }
+.fv-cite-text small { display: block; margin-top: .15rem; color: var(--fv-muted); font-size: .72rem; }
 .fv-legend { display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; margin: .2rem 0 0; padding: 0 .3rem; list-style: none; font-size: .86rem; color: var(--fv-muted); }
 .fv-legend li { display: inline-flex; align-items: center; gap: .45rem; margin: 0; padding: 0; }
 .fv-legend i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--c); }
@@ -1318,7 +1333,7 @@ html:not(.fv-story-on) .fv-story-rail { display: none; }
 @media (pointer: coarse) {
   .stApp button, .stApp a[data-testid^="stBaseLinkButton"], .stApp [data-testid="stPopoverButton"],
   [data-testid="stSidebarNavLink"], [data-testid="stLogoLink"], [data-testid="stTextInputRootElement"],
-  [data-testid="stNumberInputContainer"], [data-baseweb="select"] > div { min-height: 44px; }
+  [data-testid="stNumberInputContainer"] { min-height: 44px; }
   [data-testid="stMainMenuButton"], [data-testid="stExpandSidebarButton"], [data-testid="stBaseButton-headerNoPadding"],
   [data-testid="stBaseButton-elementToolbar"], [data-testid="stNumberInputStepDown"], [data-testid="stNumberInputStepUp"],
   [data-testid="stChatInputSubmitButton"] { min-width: 44px; min-height: 44px; }
@@ -1837,7 +1852,7 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   .stApp [data-variant="segmented_control"] { flex: 1 1 auto !important; }
   /* les onglets aussi : sur plusieurs lignes, l'onglet ouvert en pastille */
   .stApp [role="tablist"] { flex-wrap: wrap !important; overflow: visible !important; gap: .3rem !important; }
-  .stApp [data-baseweb="tab-highlight"], .stApp [data-baseweb="tab-border"] { display: none !important; }
+  .stApp [role="tablist"] .react-aria-SelectionIndicator { display: none !important; }
   .stApp [role="tab"] { min-height: 40px; padding: 0 .8rem !important; border-radius: 999px; border: 1px solid var(--fv-line) !important; }
   .stApp [role="tab"][aria-selected="true"] { background: var(--fv-text) !important; border-color: var(--fv-text) !important; }
   .stApp [role="tab"][aria-selected="true"] p { color: var(--fv-bg) !important; }
@@ -1868,7 +1883,8 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   /* des cibles de doigt d'au moins 44 px */
   .stApp button, .stApp [data-testid="stPopoverButton"], .stApp [data-variant="segmented_control"], .stApp [data-variant="pills"],
   .stApp a.mk-hit, .stApp .fv-film-strip button { min-height: 44px; }
-  .stApp input, .stApp textarea, .stApp [data-baseweb="select"] > div { min-height: 44px; font-size: 16px !important; }   /* 16 px : pas de zoom à la saisie sur iPhone */
+  .stApp :is([data-testid="stNumberInputContainer"], [data-testid="stTextInputRootElement"], .react-aria-ComboBox > div) { height: auto !important; min-height: 44px; }
+  .stApp input, .stApp textarea { min-height: 42px; font-size: 16px !important; }   /* 16 px : pas de zoom à la saisie sur iPhone */
   /* les tableaux larges glissent dans leur carte au lieu d'élargir la page */
   .fv-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .fv-table td, .fv-table th { white-space: nowrap; }
@@ -1889,6 +1905,8 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-kpi::after, .fv-tile::after, .fv-float::after { display: none !important; }
 /* partout : un focus visible au clavier, et pas de mouvement pour qui l'a demandé */
 .stApp :focus-visible { outline: 2px solid var(--fv-brand) !important; outline-offset: 2px; }
+/* un champ de saisie : c'est son cadre qui s'allume, pas un deuxième rectangle à l'intérieur */
+.stApp :is(.stTextInput, .stNumberInput, .stTextArea, [data-testid="stChatInput"], .stMultiSelect, .stSelectbox, .stDateInput) :is(input, textarea):focus-visible { outline: none !important; }
 @media (prefers-reduced-motion: reduce) { .stApp *, .stApp *::before, .stApp *::after { animation: none !important; transition: none !important; } }
 /* ==== Étape 46 : rien ne glisse de côté sur téléphone =============================================================
    Un tableau devient une pile de fiches : le nom en titre, puis chaque valeur précédée du titre de sa colonne

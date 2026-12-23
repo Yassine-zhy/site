@@ -123,7 +123,7 @@ if engines:  # vie privée : la question part chez un tiers
     service = " ou ".join(AI_SERVICES.get(name, name) for name in engines)
     panel.caption(f"Ta question est envoyée au service d'IA qui rédige la réponse ({service}) ; FinVeille ne "
                   "l'enregistre pas. N'y écris pas d'informations personnelles.")
-question = panel.chat_input("Pose ta question : « Pourquoi le pétrole monte ? », « C'est quoi un ETF ? »…",
+question = panel.chat_input("Pose ta question…",
                             max_chars=assistant.MAX_QUESTION_CHARS)
 question = question or st.session_state.pop("fv_chat_pending", None)
 
