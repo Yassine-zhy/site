@@ -22,7 +22,7 @@ import theme
 import requests
 
 from core import accounts, analytics, assistant, capacity, crypto, images, macro, market, notify, realtime, storage
-from core.aggregator import collect_articles, collect_followed
+from core.aggregator import collect_articles, collect_followed, only_french
 from core.market import fetch_quotes
 from core.config import AI_KEYS, API_KEYS, CATEGORIES, COMPANIES
 from core.models import Article
@@ -790,11 +790,11 @@ load_articles.clear = _clear_articles
 
 
 @st.cache_data(ttl=900, max_entries=8, show_spinner=False)
-def load_trends(collected: datetime) -> list[tuple[str, int, int]]:
+def load_trends(collected: datetime, french: bool = False) -> list[tuple[str, int, int]]:
     """Les sujets qui montent, calculés une fois par collecte (`collected` sert de clé) au lieu d'une fois par
-    visiteur : le calcul parcourt toutes les dépêches."""
+    visiteur : le calcul parcourt toutes les dépêches. `french` : d'après les seules sources en français."""
     articles, _, _ = load_articles(api_keys())
-    return analytics.rising_topics(articles, now=datetime.now(timezone.utc))
+    return analytics.rising_topics(only_french(articles) if french else articles, now=datetime.now(timezone.utc))
 
 
 def realtime_note() -> str:

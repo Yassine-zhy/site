@@ -54,8 +54,9 @@ def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[
         + [alt.Tooltip(f"{field}:Q", title=names[symbol], format=".1f") for symbol, field in fields.items()],
     ).add_params(hover)
     points = theme.hover_points(long, x, "base100:Q", color, hover)
-    heads = alt.Chart(ends.assign(logo=ends["entreprise"].map(logos))).mark_image(width=22, height=22, xOffset=16).encode(
-        x=x, y="base100:Q", url="logo:N")  # le logo en tête de chaque courbe
+    ends = ends.sort_values("base100")
+    heads = alt.Chart(ends.assign(logo=ends["entreprise"].map(logos), haut=theme.spread(ends["base100"], span * 0.065))).mark_image(
+        width=22, height=22, xOffset=16).encode(x=x, y="haut:Q", url="logo:N")  # le logo en tête de chaque courbe, jamais l'un sur l'autre
     return (baseline + lines + labels + heads + rule + points).properties(height=440, background="transparent",
                                                                    padding={"left": 5, "top": 22, "bottom": 5, "right": 34})
 

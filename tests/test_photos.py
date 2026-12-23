@@ -14,7 +14,7 @@ def test_chaque_objet_de_page_a_ses_photos():
     for folder in folders():
         spots = json.loads((folder / "spots.json").read_text())
         assert (folder / "poster.webp").stat().st_size < 160_000, folder.name
-        assert spots["ready"] is False or len(list(folder.glob("[0-9][0-9].webp"))) == spots["count"], folder.name
+        assert spots["ready"] is False or len(list(folder.glob("[0-9][0-9].webp"))) == spots["frames"], folder.name
 
 
 def test_l_affiche_est_dans_la_page_et_decrite():
