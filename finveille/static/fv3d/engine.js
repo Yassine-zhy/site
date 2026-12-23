@@ -224,19 +224,38 @@ function installVisit() {
   mark();
 }
 
-// --- La fenêtre « Page not found » de Streamlit, en français ----------------------------------------------------------
+// --- Les mots que Streamlit écrit en anglais : fenêtres, listes, champs, boutons des graphiques -------------------------
 function installFrench() {
   if (window.__fvFrench) return;
   window.__fvFrench = true;
   const words = { "Page not found": "Cette page n'existe pas",
-    "The page that you have requested does not seem to exist. Running the app's main page.": "L'adresse est fausse, ou la page a changé de nom. Voici l'accueil : tout le site est dans le menu du haut." };
+    "The page that you have requested does not seem to exist. Running the app's main page.": "L'adresse est fausse, ou la page a changé de nom. Voici l'accueil : tout le site est dans le menu du haut.",
+    "Press Enter to submit form": "Entrée pour valider", "Press Enter to apply": "Entrée pour valider",
+    "No results": "Aucun résultat", "No options": "Aucun choix", "Select all": "Tout choisir", "Loading...": "Chargement…",
+    "Fullscreen": "Plein écran", "Enter fullscreen": "Plein écran", "Exit fullscreen": "Quitter le plein écran", "Close fullscreen": "Quitter le plein écran",
+    "Show data": "Voir les données", "Show chart": "Voir le graphique", "Download as CSV": "Télécharger (CSV)", "Download as PNG": "Télécharger l'image",
+    "Copy as PNG": "Copier l'image", "Copy to clipboard": "Copier", "Search": "Chercher", "Close": "Fermer", "Clear all": "Tout effacer", "Clear value": "Effacer",
+    "Show password": "Voir le mot de passe", "Hide password": "Cacher le mot de passe",
+    "Copy Vega-Lite spec": "Copier le code du graphique", "Record screen": "Filmer l'écran",
+    "Theme": "Couleurs", "Light": "Clair", "Dark": "Sombre", "System": "Comme l'appareil", "Print": "Imprimer", "Rerun": "Recharger", "Settings": "Réglages",
+    "About": "À propos", "Main menu": "Menu" };
+  const say = (text) => words[text.trim()] || (/^Help for /.test(text) ? text.replace("Help for ", "Aide : ") : "")
+    || text.match(/^You can only select up to (\d+) options?\. Remove an option first\.$/)?.[1].replace(/.+/, (n) => `${n} choix au plus : enlèves-en un d'abord.`);
+  const places = '[role="dialog"], [role="listbox"], [role="menu"], [role="tooltip"], .react-aria-Popover, [data-testid="InputInstructions"], '
+    + '[data-testid="stElementToolbar"], [data-testid="stMainMenuPopover"], [data-testid="stTextInputRootElement"], .stMultiSelect, .stSelectbox';
+  let queued = false;
   const translate = () => {
-    const dialog = document.querySelector('[role="dialog"] h2')?.closest('[role="dialog"]');
-    if (!dialog) return;
-    const walker = document.createTreeWalker(dialog, NodeFilter.SHOW_TEXT);
-    while (walker.nextNode()) { const french = words[walker.currentNode.data.trim()]; if (french) walker.currentNode.data = french; }
+    queued = false;
+    for (const place of document.querySelectorAll(places)) {
+      const walker = document.createTreeWalker(place, NodeFilter.SHOW_TEXT);
+      while (walker.nextNode()) { const french = say(walker.currentNode.data); if (french) walker.currentNode.data = french; }
+      for (const node of place.querySelectorAll("[aria-label], [title], [placeholder]"))
+        for (const name of ["aria-label", "title", "placeholder"]) { const french = say(node.getAttribute(name) || ""); if (french) node.setAttribute(name, french); }
+    }
   };
-  new MutationObserver((changes) => { if (changes.some((c) => c.addedNodes.length)) translate(); }).observe(document.body, { childList: true });
+  new MutationObserver((changes) => {
+    if (!queued && changes.some((c) => c.addedNodes.length)) { queued = true; requestAnimationFrame(translate); }
+  }).observe(document.body, { childList: true, subtree: true });
   translate();
 }
 

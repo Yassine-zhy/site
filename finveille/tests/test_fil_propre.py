@@ -82,3 +82,17 @@ def test_les_avis_automatiques_de_seuil_sortent_du_fil():
     assert ROUTINE.search("Le titre EFS atteint un plus bas de 52 semaines à 13,85 USD")
     assert ROUTINE.search("Acme stock hits 52-week low at 5.68 USD")
     assert not ROUTINE.search("Nvidia tombe à un plus bas de 52 semaines après la dégradation de S&P")
+
+
+def test_chaque_classe_affichee_a_son_style():
+    """Un ménage dans theme.py avait emporté le style des dépêches citées par l'assistant : logos énormes, liens collés."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    pages = {path: path.read_text(encoding="utf-8") for path in [*root.glob("*.py"), *root.glob("views/*.py")]}
+    scripts = "".join(path.read_text(encoding="utf-8") for path in root.glob("static/fv3d/*.js"))
+    styled = set(re.findall(r"\.(fv[\w-]+)", "".join(pages.values()) + scripts))
+    lost = {name: path.name for path, text in pages.items() for names in re.findall(r'class="([^"{}]+)"', text)
+            for name in names.split() if name.startswith("fv") and name not in styled}
+    assert not lost
