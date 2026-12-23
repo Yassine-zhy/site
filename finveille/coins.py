@@ -111,7 +111,7 @@ CSS = """<style>
   transition: border-color .15s, transform .15s, box-shadow .15s; }
 .fvcoin-hit:hover { border-color: var(--fv-brand); transform: translateY(-1px); box-shadow: var(--fv-elev-hover); }
 .fvcoin-hit img { width: 22px; height: 22px; border-radius: 50%; }
-.fvcoin-hit small { font-family: var(--fv-mono); font-size: .72rem; color: var(--fv-muted); }
+.fvcoin-hit small { font-size: .72rem; color: var(--fv-muted); }
 </style>"""
 
 

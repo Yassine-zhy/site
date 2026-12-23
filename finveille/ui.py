@@ -433,7 +433,7 @@ def login_panel(key: str, title: str, text: str, preview: str = "") -> None:
         with reset_tab:
             _reset_forms(key)
         st.caption("Ton mot de passe n'est jamais enregistré en clair (empreinte scrypt). FinVeille ne garde que ton "
-                   "nom et ton e-mail, et tu peux tout supprimer depuis « Mon compte ».")
+                   "nom et ton e-mail, et tu peux tout supprimer depuis « Mon compte ».")
 
 
 class PageEnd(Exception):
@@ -812,6 +812,11 @@ def _realtime(quotes: list) -> list:
 def _quotes():
     return realtime.over_24h(
         _not_empty(market.sane_quotes(market.fetch_quotes_with_fallback(fetch=fetch_quotes), _known("quotes"))))
+
+
+def quotes_ready() -> bool:
+    """Vrai si les cours du bandeau sont déjà en mémoire : les afficher ne fera attendre personne."""
+    return _known("quotes") is not None
 
 
 def load_quotes():

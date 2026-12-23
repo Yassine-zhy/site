@@ -192,57 +192,27 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
 
 /* Écran de connexion et assistant de configuration */
 /* L'assistant IA (views/assistant.py) */
-.fv-ai-hero { margin-top: .4rem; padding: 1.4rem 1.6rem 1.5rem; }
-.fv-ai-hero .fv-show-list { margin-top: 1.1rem; }
-.fv-ai-hero .fv-show-list { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.fv-ai-status { display: inline-flex; align-items: center; gap: .45rem; padding: .25rem .7rem; border-radius: 99px;
-  font-size: .74rem; font-weight: 600; background: rgba(255, 255, 255, .14); color: var(--ink-0); }
-.fv-ai-status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--blue-150); }
-.fv-ai-status.is-on::before { background: var(--mint-300); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint-300) 25%, transparent); }
-.fv-cites { margin-top: .6rem; }
-.fv-cites-title { margin: 0 0 .4rem !important; font-size: .7rem; font-weight: 700; letter-spacing: 0;
-  text-transform: none; color: var(--fv-muted); }
-.fv-cites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; }
-.fv-cite { display: flex; align-items: flex-start; gap: .55rem; padding: .55rem .7rem; border-radius: 10px;
-  background: var(--fv-surface); border: 1px solid var(--fv-line); color: var(--fv-text) !important;
-  text-decoration: none !important; transition: border-color .15s, box-shadow .15s; }
-.fv-cite:hover { border-color: var(--fv-brand); box-shadow: 0 2px 10px var(--fv-shadow); }
-.fv-cite-n { flex: none; display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; border-radius: 6px;
-  font: 600 .72rem/1 var(--fv-mono); background: var(--fv-brand-soft); color: var(--fv-brand); }
-.fv-cite img { flex: none; width: 16px; height: 16px; margin-top: .15rem; border-radius: 3px; }
-.fv-cite-text { min-width: 0; font-size: .8rem; line-height: 1.35; }
-.fv-cite-text b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  font-weight: 600; }
-.fv-cite-text small { display: block; margin-top: .15rem; color: var(--fv-muted); font-size: .72rem; }
-[data-testid="stChatMessage"] { padding: .9rem 1rem; border-radius: 14px; background: var(--fv-surface);
-  border: 1px solid var(--fv-line); }
-[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--fv-hover); }
-[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] a { font-weight: 600; text-decoration: none; }
-[class*="st-key-fvanalysis_"], .st-key-fvdigest { padding: 1.1rem 1.25rem; border-radius: 12px;
-  border: 1px solid var(--fv-line); border-left: 4px solid var(--fv-brand); background: var(--fv-surface); }
-.st-key-fvdigest p { font-family: var(--fv-serif); font-size: 1.08rem; line-height: 1.65; }
+.stApp ul.fv-promises { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; margin: 1rem 0 .6rem !important; padding: 0 !important; list-style: none; }
+.stApp .fv-promises li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: .7rem; margin: 0 !important; padding: 0 !important;
+  font-size: .9rem; line-height: 1.5; color: var(--fv-muted); }
+.fv-promises img { width: 22px; height: 22px; }
+@media (max-width: 760px) { .stApp ul.fv-promises { grid-template-columns: 1fr; gap: .8rem; } }
+.fv-ai-status { display: inline-flex; align-items: center; gap: .45rem; font-size: .82rem; font-weight: 600; color: var(--fv-text); }
+.fv-ai-status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--fv-faint); }
+.fv-ai-status.is-on::before { background: var(--fv-up); }
 
 /* L'illustration de la page de connexion (theme.showcase_html) */
-.fv-showcase { position: relative; overflow: hidden; margin-top: 1rem; padding: 2rem 2rem 2.2rem; border-radius: 16px;
-  color: var(--ink-0); background: var(--curve) center bottom / 100% 45% no-repeat,
-    radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--mint-300) 28%, transparent), transparent 45%),
-    linear-gradient(150deg, var(--blue-600) 0%, var(--blue-700) 55%, var(--blue-900) 100%); box-shadow: 0 12px 40px color-mix(in srgb, var(--blue-700) 25%, transparent); }
-.fv-show-eyebrow { margin: 0 0 .4rem; font-size: .72rem; font-weight: 700; letter-spacing: 0;
-  text-transform: none; color: var(--blue-200); }
-.fv-show-title { margin: 0 0 1.4rem !important; padding: 0 !important; color: var(--ink-0) !important; max-width: 22ch;
-  font: 600 1.7rem/1.2 var(--fv-serif) !important; letter-spacing: -.01em; }
-.stApp ul.fv-show-list { position: relative; display: grid; gap: .8rem; margin: 0 !important; padding: 0 !important;
-  list-style: none; }
-.fv-show-list li { display: flex; gap: .85rem; align-items: center; margin: 0 !important; padding: .7rem .85rem;
-  border-radius: 12px; background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .14);
-  backdrop-filter: blur(4px); font-size: .86rem; line-height: 1.35; color: var(--blue-100); }
-.fv-show-list b { display: block; color: var(--ink-0); font-size: .93rem; }
-.fv-show-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px;
-  background: var(--ink-0); color: var(--blue-700); }
-.fv-show-icon img { width: 21px; height: 21px; }
-.fv-show-foot { position: relative; display: flex; align-items: center; gap: .5rem; margin: 1.4rem 0 0;
-  font-size: .82rem; color: var(--blue-100); }
-.fv-show-foot img { width: 18px; height: 18px; }
+.fv-showcase { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 0 1.5rem; align-items: center; margin-top: 1rem;
+  padding: 1.8rem 2rem 1.6rem; border-radius: 20px; color: #fff; background: linear-gradient(160deg, #14264f, #0b1735); }
+.fv-show-title { margin: 0 !important; padding: 0 !important; color: #fff !important; font: 650 1.9rem/1.12 "Inter", var(--fv-sans) !important;
+  letter-spacing: -.035em; text-wrap: balance; }
+.fv-show-pic { width: 100%; height: auto; }
+.stApp ul.fv-show-list { grid-column: 1 / -1; margin: 1.2rem 0 0 !important; padding: 0 !important; list-style: none; }
+.stApp .fv-show-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 1rem; align-items: center; margin: 0 !important;
+  padding: .85rem 0 !important; border-top: 1px solid rgba(255, 255, 255, .14); font-size: .88rem; line-height: 1.45; color: #c3cde6; }
+.fv-show-list b { display: block; color: #fff; font-size: .96rem; font-weight: 600; }
+.fv-show-list img { width: 24px; height: 24px; }
+.fv-show-foot { grid-column: 1 / -1; margin: .4rem 0 0; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, .14); font-size: .86rem; color: #c3cde6; }
 @media (max-width: 640px) { .fv-showcase { display: none; } }
 
 .fv-or { display: flex; align-items: center; gap: .8rem; margin: .6rem 0 .2rem; font-size: .76rem; color: var(--fv-muted); }
@@ -704,7 +674,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
   margin: 0; padding: .45rem 0; border-bottom: 1px solid var(--fv-line); font-size: .85rem; }
 .fv-list li:last-child { border-bottom: 0; }
 .fv-list li img { width: 18px; height: 18px; border-radius: 4px; }
-.fv-list small { color: var(--fv-muted); font-family: var(--fv-mono); font-size: .7rem; margin-left: .35rem; }
+.fv-list small { color: var(--fv-muted); font-size: .7rem; margin-left: .35rem; }
 .fv-tone { list-style: none; margin: 0; padding: 0; }
 .fv-tone li { display: grid; grid-template-columns: 8rem 1fr 3.6rem; align-items: center; gap: .7rem; margin: 0;
   padding: .55rem 0; border-bottom: 1px solid var(--fv-line); font-size: .82rem; }
@@ -1223,8 +1193,7 @@ html.fv-3d .fv-3d-caption::before { content: ""; display: inline-block; width: .
   background: var(--card-bg); box-shadow: var(--card-shadow); }
 .fv-bento > .is-wide { grid-column: span 2; }
 .fv-bento b { display: block; font: 700 2rem/1.05 var(--fv-sans); letter-spacing: -.03em; color: var(--fv-text); }
-.fv-bento b em { font-style: normal; background: linear-gradient(90deg, var(--fv-brand), var(--fv-brand-2));
-  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fv-bento b em { font-style: normal; }
 .fv-bento span { display: block; margin-top: .35rem; font-size: .88rem; line-height: 1.5; color: var(--fv-muted); }
 .fv-stack { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 0; padding: 0; list-style: none; }
 .stApp .fv-stack li { margin: 0; padding: .35rem .8rem; border: 1px solid var(--fv-line-strong); border-radius: 999px;
@@ -2034,13 +2003,11 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-empty img { width: 100%; max-height: 10rem; object-fit: contain; }
 .fv-empty h3 { margin: 0 !important; padding: 0 !important; font-size: 1.2rem !important; letter-spacing: -.015em; }
 .fv-empty p { margin: .35rem 0 0; max-width: 52ch; color: var(--fv-muted); line-height: 1.5; }
-.fv-show-pic { position: absolute; right: 1rem; top: 1.1rem; width: 11rem; height: auto; }
-.fv-showcase .fv-show-title { max-width: calc(100% - 11.5rem); }
 @media (max-width: 1100px) {   /* tablette : les cours par deux */
   .fv-hero.has-obj .fv-hero-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .8rem; }
   .stApp .fv-hero.has-obj .fv-float:nth-child(odd) { padding-left: 0 !important; border-left: 0 !important; }
 }
-@media (max-width: 1100px) { .fv-gos { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fv-show-pic { width: 8rem; } }
+@media (max-width: 1100px) { .fv-gos { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fv-showcase { grid-template-columns: minmax(0, 1fr) 8rem; } }
 @media (max-width: 640px) {
   .fv-gos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
   .fv-go-pic { height: 6.4rem; } .fv-go-pic img { max-height: 5rem; }
@@ -3012,30 +2979,23 @@ def icon(name: str, color: str = "#1536b4") -> str:
     return f'<img src="{svg_uri(svg)}" alt="">'
 
 
-_CURVE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" preserveAspectRatio="none">'
-          '<path d="M0 130 C40 120 60 135 95 110 S150 70 185 85 S245 60 280 45 S350 30 400 12 V160 H0Z" fill="#fff" '
-          'fill-opacity=".08"/><path d="M0 130 C40 120 60 135 95 110 S150 70 185 85 S245 60 280 45 S350 30 400 12" '
-          'fill="none" stroke="#6ee7a8" stroke-opacity=".7" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>')
-
-
 def showcase_html() -> str:
-    """L'illustration de la page de connexion : le logo, ce que le compte apporte, une courbe et des cartes
-    décoratives (un dessin, pas des données réelles)."""
+    """À côté du formulaire de connexion : ce que le compte apporte, et la carte de membre."""
+    import scene3d
+
     features = [
         ("star", "Favoris et notes", "Garde les articles importants avec tes remarques."),
         ("wallet", "Portefeuille virtuel", "Entraîne-toi à investir, sans risquer un euro."),
         ("bell", "Alertes de cours", "Un e-mail dès qu'un seuil est franchi."),
         ("mail", "Le brief du matin", "L'essentiel de la veille dans ta boîte, chaque matin de Bourse."),
     ]
-    rows = "".join(f'<li><span class="fv-show-icon">{icon(name)}</span><span><b>{esc(title)}</b>{esc(text)}</span></li>'
+    rows = "".join(f'<li>{icon(name, "#6ee7a8")}<span><b>{esc(title)}</b>{esc(text)}</span></li>'
                    for name, title, text in features)
     return (
-        f'<div class="fv-showcase" style="--curve:url({svg_uri(_CURVE)})">'
-        '<img class="fv-show-pic" src="app/static/renders/member.webp" alt="" loading="lazy">'
-        '<p class="fv-show-eyebrow">Ton compte FinVeille</p>'
-        '<h3 class="fv-show-title">Ta veille financière, partout avec toi.</h3>'
+        '<div class="fv-showcase"><h3 class="fv-show-title">Ta veille financière, partout avec toi.</h3>'
+        f'<img class="fv-show-pic" src="app/static/objects/member/poster.webp?v={scene3d.VERSION}" alt="" loading="lazy">'
         f'<ul class="fv-show-list">{rows}</ul>'
-        f'<p class="fv-show-foot">{icon("spark", "#6ee7a8")}Gratuit, sans publicité, tes données t\'appartiennent.</p></div>'
+        f'<p class="fv-show-foot">Gratuit, sans publicité, tes données t\'appartiennent.</p></div>'
     )
 
 
@@ -3068,11 +3028,10 @@ def assistant_hero_html(engine: str | None, articles: int) -> str:
         ("star", "Il cite ses sources : clique sur [1], [2]… pour vérifier dans l'article."),
         ("mail", "Il explique les termes difficiles, comme un professeur patient."),
     ]
-    rows = "".join(f'<li><span class="fv-show-icon">{icon(name)}</span><span>{esc(text)}</span></li>'
+    rows = "".join(f'<li>{icon(name, "#3b6cff")}<span>{esc(text)}</span></li>'
                    for name, text in points)
     # Le grand titre est dans l'en-tête de la page : la carte ne garde que l'état de l'IA et ses trois promesses
-    return (f'<div class="fv-showcase fv-ai-hero" style="--curve:url({svg_uri(_CURVE)})">{status}'
-            f'<ul class="fv-show-list">{rows}</ul></div>')
+    return f'{status}<ul class="fv-promises">{rows}</ul>'
 
 
 def category_tag(key: str, label: str) -> str:
