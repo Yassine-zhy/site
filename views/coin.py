@@ -23,6 +23,7 @@ PAGE_CSS = """<style>
 .fvcoin-price { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem clamp(.55rem, 2.4vw, 1rem); margin: .1rem 0 .4rem; }
 .fvcoin-price img { width: 44px; height: 44px; border-radius: 50%; }
 .fvcoin-price b { font-variant-numeric: tabular-nums; font-size: clamp(1.55rem, 4vw, 2.3rem); font-weight: 600; letter-spacing: -.03em; }
+.fvcoin-kpis .fv-kpi-sub > span { white-space: nowrap; }   /* la flèche reste avec son pourcentage */
 .fvcoin-price small { font-size: .8rem; color: var(--fv-muted); }
 .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }

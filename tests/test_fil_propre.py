@@ -96,3 +96,22 @@ def test_chaque_classe_affichee_a_son_style():
     lost = {name: path.name for path, text in pages.items() for names in re.findall(r'class="([^"{}]+)"', text)
             for name in names.split() if name.startswith("fv") and name not in styled}
     assert not lost
+
+
+def test_les_ventes_de_dirigeants_a_la_chaine_sortent_du_fil():
+    from datetime import datetime, timezone
+
+    from core.aggregator import is_noise
+    from core.models import Article
+
+    def noise(title):
+        return is_noise(Article(title=title, url="https://x.fr", source="Investing.com France", published=datetime.now(timezone.utc)))
+
+    for title in ["Le directeur financier de Viasat vend des actions pour 261.218$", "Un directeur de FibroBiologics achète pour 157.699$ d’actions",
+                  "KM&T Investment cède des actions Compass Minerals pour 1,03M$", "Le directeur juridique de Maplebear vend des actions pour 1,04 million $",
+                  "Consumers Bancorp CEO Ralph J. Lober II buys $15,830 in stock", "L’action WesBanco Inc ADR atteint un plus bas de 52 semaines à 23,21 USD"]:
+        assert noise(title), title
+    for title in ["Le PDG de Nvidia vend des actions pour 40 millions $", "Cipher Pharmaceuticals acquires Azelex® from Almirall for $30M",
+                  "Danone achète une marque de yaourts pour 300 millions €", "L’action NVIDIA atteint 200 $ pour la première fois",
+                  "Un milliardaire vend son yacht pour 30 millions $", "Pourquoi les actions chutent en Bourse aujourd'hui"]:
+        assert not noise(title), title
