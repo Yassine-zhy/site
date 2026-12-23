@@ -58,10 +58,10 @@ CURRENCIES = {
 INDEX_CODES = {"BRVM-C", "BRVM-30", "BRVM-PRES", "ASI", "N20", "N25", "MASI", "MSI20", "ESGI", "MASIMS"}
 
 CSS = """
-:root{--bg:#fff;--fg:#1d1d1f;--muted:#5b6677;--accent:#1f4ed8;--on-accent:#fff;--line:#e4e8ee;--card:#f5f7fb;
---up:#0a7d38;--down:#c62828}
-@media (prefers-color-scheme:dark){:root{--bg:#111214;--fg:#f5f5f7;--muted:#a3abb8;--accent:#6f95ff;
---on-accent:#0b1020;--line:#2b2e34;--card:#1a1c20;--up:#4cd47f;--down:#ff7b7b}}
+:root{--bg:#f1f4fb;--fg:#0c1836;--muted:#55617d;--accent:#1f4ed8;--on-accent:#fff;--line:#dde4f1;--card:#fff;
+--up:#0f7a45;--down:#c9203d}
+@media (prefers-color-scheme:dark){:root{--bg:#060a16;--fg:#f0f4ff;--muted:#a3b0cf;--accent:#7ba0ff;
+--on-accent:#0b1020;--line:#1e2947;--card:#0f1730;--up:#5fe0a0;--down:#ff6b84}}
 *{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--fg);font:17px/1.6 Inter,system-ui,sans-serif}

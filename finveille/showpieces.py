@@ -80,7 +80,7 @@ def front_html(stories: list[dict], strip: list[tuple[str, str, str]], market: s
     band = f'<div class="sp-strip" style="--n:{len(strip)}">{band}</div>' if band else ""
     lede = f'<p class="fv-lede">{esc(market)}</p>' if market else ""
     if not stories:
-        return f'<section class="sp-front">{band}{lede}</section>'
+        return f'<section class="sp-front"><div class="sp-board">{lede}{band}</div></section>'
 
     def story(item: dict, lead: bool) -> str:
         tag = "h2" if lead else "h3"
@@ -94,7 +94,7 @@ def front_html(stories: list[dict], strip: list[tuple[str, str, str]], market: s
         return f'<article class="{"sp-lead" if lead else "sp-story"}">{text + image if lead else image + text}</article>'
 
     rest = "".join(story(item, False) for item in stories[1:4])
-    return (f'<section class="sp-front">{band}{story(stories[0], True)}{lede}'
+    return (f'<section class="sp-front"><div class="sp-board">{lede}{band}</div>{story(stories[0], True)}'
             + (f'<div class="sp-rest" style="--n:{len(stories[1:4])}">{rest}</div>' if rest else "") + "</section>")
 
 
@@ -190,7 +190,8 @@ STYLE = """<style>
 .sp-inf-gap { font-size: .95rem; font-weight: 550; }
 /* première page */
 .sp-front { margin: .6rem 0 1.6rem; }
-.sp-strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-block: 1px solid var(--fv-line-strong); }
+.sp-strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-top: 1px solid var(--fv-line); }
+.sp-board { padding: 1.3rem 1.6rem .5rem; border-radius: 20px; background: var(--fv-surface); }
 .sp-strip > div { display: flex; flex-direction: column; min-width: 0; padding: .7rem .8rem .65rem; border-left: 1px solid var(--fv-line); font-size: .82rem; font-variant-numeric: tabular-nums; }
 .sp-strip > div:first-child { border-left: 0; padding-left: 0; } .sp-strip span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fv-muted); } .sp-strip b { font-size: 1.05rem; }
 .sp-front a { color: var(--fv-text) !important; text-decoration: none !important; } .sp-front :is(h2, h3) a:hover { color: var(--fv-brand) !important; }
@@ -206,8 +207,8 @@ STYLE = """<style>
 .sp-photo { display: block; overflow: hidden; } .sp-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; }
 .sp-story .sp-photo { aspect-ratio: 16 / 9; margin-bottom: .8rem; border-radius: 14px; }
 .sp-photo.is-broken { display: none !important; }
-.sp-front .fv-lede { margin: .4rem 0 1.8rem; }
-.sp-rest { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.6rem; padding-top: 1.5rem; border-top: 1px solid var(--fv-line-strong); }
+.sp-front .fv-lede { margin: 0 0 1.1rem; font-size: clamp(1.15rem, 1.5vw, 1.45rem); text-wrap: pretty; }
+.sp-rest { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 1.6rem; padding-top: .2rem; }
 .sp-story h3 { margin: .35rem 0 .4rem !important; padding: 0 !important; font-size: 1.25rem !important; line-height: 1.25 !important; letter-spacing: -.02em !important; text-wrap: pretty; }
 /* montant géant */
 .sp-big { display: grid; grid-template-columns: minmax(0, 1.5fr) minmax(0, 1fr); align-items: end; gap: 1rem 2.4rem; margin: 1.4rem 0 .4rem; }
@@ -217,7 +218,7 @@ STYLE = """<style>
 .stApp .sp-big .fv-kpi { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: baseline; gap: 0 1rem; padding: .9rem 0 !important; border: 0 !important; border-top: 1px solid var(--fv-line-strong) !important; border-radius: 0 !important; background: none !important; box-shadow: none !important; }
 .stApp .sp-big .fv-kpi-value { grid-row: 1; grid-column: 2; margin: 0; font-size: 1.35rem; } .stApp .sp-big .fv-kpi-sub { grid-column: 1 / -1; margin: 0; }
 /* classement */
-.sp-race { margin: 0; padding: 0; list-style: none; } .sp-race li { margin: 0; padding: 0; border-bottom: 1px solid var(--fv-line); }
+.sp-race { margin: 0; padding: 0; list-style: none; } .sp-race li { margin: 0; padding: 0; border-bottom: 1px solid var(--fv-line); } .sp-race li:last-child { border-bottom: 0; }
 .sp-race a { display: grid; grid-template-columns: 1.5rem 34px minmax(0, 1fr) auto; align-items: center; gap: .9rem; padding: 1.25rem .2rem; color: var(--fv-text) !important; text-decoration: none !important; }
 .sp-race a:hover b { color: var(--fv-brand); } .sp-race em { font-style: normal; font-size: 1.5rem; font-weight: 600; color: var(--fv-muted); }
 .sp-race img { width: 34px; height: 34px; border-radius: 9px; background: #fff; } .sp-race b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; } .sp-race strong.fv-up { color: var(--fv-up); } .sp-race strong.fv-down { color: var(--fv-down); }
@@ -234,7 +235,7 @@ STYLE = """<style>
 /* aperçus */
 .sp-preview { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 1rem 3rem; align-items: start; min-height: 25rem; overflow: hidden; }
 .sp-preview > :not(img):not(.sp-tag) { position: relative; z-index: 1; } .sp-preview > img { position: absolute; inset: auto 0 0 0; width: 100%; height: 11.5rem; object-fit: fill; }
-.sp-pre-main p { max-width: 26ch; margin: 0; font-size: 1.15rem; color: var(--fv-muted); } .sp-pre-main > b { display: block; margin: .3rem 0; font-size: clamp(3rem, 8.4vw, 6.4rem); font-weight: 600; line-height: 1; letter-spacing: -.055em; white-space: nowrap; }
+.sp-pre-main p { max-width: 34ch; text-wrap: balance; margin: 0; font-size: 1.15rem; color: var(--fv-muted); } .sp-pre-main > b { display: block; margin: .3rem 0; font-size: clamp(3rem, 8.4vw, 6.4rem); font-weight: 600; line-height: 1; letter-spacing: -.055em; white-space: nowrap; }
 .sp-pre-chg { font-size: 1.3rem; font-weight: 600; } .sp-pre-chg small { margin-left: .5rem; font-size: .88rem; font-weight: 400; color: var(--fv-muted); }
 .sp-preview ul { margin: 2.2rem 0 0; padding: 0; list-style: none; } .sp-preview li { display: flex; justify-content: space-between; margin: 0; padding: .55rem 0; border-bottom: 1px solid var(--fv-line); font-weight: 550; }
 .sp-follow ul { margin: 1.1rem 0 0; padding: 0; list-style: none; } .sp-follow li { display: flex; justify-content: space-between; gap: 1rem; margin: 0; padding: .7rem 0; border-top: 1px solid var(--fv-line); }

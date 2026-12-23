@@ -15,7 +15,7 @@ theme.page_header("Glossaire", f"{len(GLOSSARY)} termes de la finance et de l'é
 word = term_of_the_day()
 section_name, definition = GLOSSARY[word]
 st.html(
-    f'<div class="fv-word"><small>Le mot du jour, {esc(section_name)}</small>'
+    f'<div class="fv-word is-brand is-wide"><small>Le mot du jour, {esc(section_name)}</small>'
     f"<h3>{esc(word)}</h3><p>{esc(definition)}</p></div>"
 )
 
@@ -43,7 +43,7 @@ if not entries:
 # groupby regroupe les termes consécutifs qui ont la même première lettre (d'où le tri juste avant)
 for letter, terms in groupby(entries, key=lambda term: normalize(term)[0].upper()):
     items = "".join(
-        f"<dt>{esc(term)}<small>{esc(GLOSSARY[term][0])}</small></dt><dd>{esc(GLOSSARY[term][1])}</dd>"
+        f"<div><dt>{esc(term)}<small>{esc(GLOSSARY[term][0])}</small></dt><dd>{esc(GLOSSARY[term][1])}</dd></div>"
         for term in terms
     )
-    st.html(f'<section class="fv-card"><div class="fv-letter">{letter}</div><dl class="fv-gloss">{items}</dl></section>')
+    st.html(f'<section class="fv-card is-letter"><div class="fv-letter">{letter}</div><dl class="fv-gloss">{items}</dl></section>')

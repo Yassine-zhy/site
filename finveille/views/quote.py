@@ -78,17 +78,17 @@ theme.page_header(f"{name},", dek, eyebrow="Marchés", accent="la fiche complèt
                   quotes=header, scene="company" if stock else "markets",
                   obj_data=scene3d.company_data(symbol, name, header[0].change if header else None, company.sector_peers(symbol))
                   if stock else None)
+note = ""
 if fresh is not None:
     small = {"GBp": " Il est en pence : 100 pence font 1 livre.", "ZAc": " Il est en cents : 100 cents font 1 rand."}.get(currency, "")
-    st.caption(f"Cours : {theme.freshness(fresh).rstrip('.')}.{small}")
-sheet.actions_row(symbol, name, user, stock)
+    note = f"Cours : {theme.freshness(fresh).rstrip('.')}.{small}"
+sheet.actions_row(symbol, name, user, stock, note)
 
 if stock:
     names = [name, overview.get("shortName"), overview.get("longName"), *COMPANIES.get(symbol, ("", "", []))[2]]
     feed, _, _ = load_articles(api_keys())
     articles = company.related_news(feed, sheet.load_ticker_news(symbol), symbol, [n for n in names if n], limit=40)
     sheet.company_sheet(symbol, name, articles, user)
-    sheet.performance_section(symbol)
     results, analysts = st.columns([1.5, 1], gap="large")
     with results:
         sheet.results_section(symbol, sheet.accounts_currency(symbol, overview))

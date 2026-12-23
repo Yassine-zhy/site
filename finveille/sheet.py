@@ -263,12 +263,15 @@ def range_html(low, high, current, stats: dict | None = None) -> str:
 def price_block(symbol: str, currency: str, articles, stats: dict, unit: str = "%") -> None:
     """Le cours, sa variation et le graphique annoté, avec le choix de la période. `stats` reçoit les chiffres
     calculés (pour l'analyse). Unité « pb » : un taux d'intérêt, dont la variation se lit en points de base."""
-    period = st.segmented_control("Période du graphique", list(CHART_PERIODS), default="6 mois",
-                                  key=f"period_{symbol}", label_visibility="collapsed")
+    panel = st.container(key=f"fvchart_{symbol}")   # étape 68 : la variation, la période et la courbe dans un seul panneau
+    head = panel.container(horizontal=True, horizontal_alignment="distribute", vertical_alignment="center", key=f"fvq_head_{symbol}")
+    figure = head.empty()
+    period = head.segmented_control("Période du graphique", list(CHART_PERIODS), default="6 mois", width="content",
+                                    key=f"period_{symbol}", label_visibility="collapsed")
     history = load_history(symbol, CHART_PERIODS[period or "6 mois"])
     closes = history["Close"].dropna() if history is not None and not history.empty else pd.Series(dtype=float)
     if len(closes) < 2:
-        st.caption("Historique indisponible pour le moment.")
+        panel.caption("Historique indisponible pour le moment.")
         return
     closes = up_to_quote(closes, load_symbol_quotes((symbol,), {}, "Fiche").get(symbol))  # finit au cours de l'en-tête
     # dropna() : la ligne du jour peut être vide (week-end, séance pas encore ouverte)
@@ -279,16 +282,15 @@ def price_block(symbol: str, currency: str, articles, stats: dict, unit: str = "
         span = (last / first - 1) * 100 if first else 0.0
     stats["Variation sur la période affichée (%)"] = round(span, 1)
     stats["Période affichée"] = period or "6 mois"
-    st.html(
+    figure.html(
         f'<div class="fv-quote-big"><b class="{theme.direction(span)}">{theme.signed(span, unit)}</b>'
         f"<small>sur {esc(period or '6 mois')}, de {theme.price(first)} à {theme.price(last)} {esc(theme.sign(currency))}</small></div>"
     )
     markers = news_markers(closes, list(articles))
-    with st.container(key=f"fvchart_{symbol}"):
-        chart = price_chart(closes, currency, period in ("1 an", "5 ans"), markers)
-        st.altair_chart(theme.french(chart), width="stretch")
+    chart = price_chart(closes, currency, period in ("1 an", "5 ans"), markers)
+    panel.altair_chart(theme.french(chart), width="stretch")
     if not markers.empty:
-        st.caption(f"◆ {theme._plural(len(markers), "dépêche placée")} sur la courbe : survole ou touche un losange pour lire le titre.")
+        panel.caption(f"◆ {theme._plural(len(markers), "dépêche placée")} sur la courbe : survole ou touche un losange pour lire le titre.")
 
 
 def company_sheet(symbol: str, label: str, articles=(), user: str | None = None) -> None:
@@ -299,6 +301,7 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
     currency = profile.get("currency", "")
     stats = {}  # les chiffres calculés ici, transmis à l'analyse (IA ou lecture automatique)
     price_block(symbol, currency, articles, stats)  # l'identité et le cours sont dans l'en-tête (views/quote.py)
+    performance_section(symbol)
 
     if INDICATORS:
         profile, computed = with_ratios(symbol, profile)
@@ -310,14 +313,18 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
         range_block = range_html(profile.get("fiftyTwoWeekLow"), profile.get("fiftyTwoWeekHigh"),
                                  profile.get("regularMarketPrice"), stats)
         said = company.plain_words(profile, _closes(symbol), theme.sign(company.SUBUNITS.get(currency, (currency,))[0]) or "€")
+        accounts = profile.get("financialCurrency") or ("" if currency in company.SUBUNITS else currency)  # la monnaie des prévisions
+        blocks = [block for block in (theme.card(range_block, "Sur un an") if range_block else "", agenda_html(symbol, accounts))
+                  if block]
         if len(said) >= 3:
             theme.section("En clair", "les chiffres de la fiche, en phrases")
-            st.html('<dl class="fv-plain">' + "".join(f"<div><dt>{q}</dt><dd>{a}</dd></div>" for q, a in said) + "</dl>")
+            told, side = st.columns([1.75, 1], gap="medium") if len(blocks) > 1 else (st.container(), None)
+            told.html('<dl class="fv-plain">' + "".join(f"<div><dt>{theme.tidy(q)}</dt><dd>{a}</dd></div>" for q, a in said) + "</dl>")
+            if side:
+                side.html("".join(blocks))
+                blocks = []
         theme.section("Indicateurs clés")
         st.html(f'<dl class="fv-stats">{rows}</dl>')
-        accounts = profile.get("financialCurrency") or ("" if currency in company.SUBUNITS else currency)  # la monnaie des prévisions
-        blocks = [block for block in (agenda_html(symbol, accounts), theme.card(range_block, "Sur un an") if range_block else "")
-                  if block]
         for column, block in zip(st.columns(len(blocks), gap="medium") if blocks else [], blocks):
             column.html(block)
         st.caption("Survole ou touche un indicateur pour voir sa définition. " + (
@@ -349,9 +356,11 @@ def analysis(symbol: str, name: str, profile: dict, stats: dict, articles: list,
     theme.section("L'analyse", "rédigée par l'IA" if use_ai else "lecture automatique des indicateurs")
     flag = f"fv_analysis_{symbol}"
     if not st.session_state.get(flag):
-        st.button("Analyser cette entreprise", icon=":material/analytics:", key=f"{flag}_button",
-                  on_click=lambda: st.session_state.update({flag: True}))
-        st.caption("Points forts, points de vigilance et ce qu'il faut surveiller, expliqués simplement.")
+        with st.container(key="fvbox_analysis", horizontal=True, horizontal_alignment="distribute", vertical_alignment="center"):
+            st.html(f'<div class="fvq-ask"><b>Que faut-il retenir de {esc(company.known_name(symbol) or name)} ?</b>'
+                    "<span>Points forts, points de vigilance et ce qu'il faut surveiller, expliqués simplement.</span></div>")
+            st.button("Analyser cette entreprise", icon=":material/analytics:", key=f"{flag}_button", type="primary",
+                      on_click=lambda: st.session_state.update({flag: True}))
         return
     result, sources = {"text": None, "note": None, "engine": ""}, []
     if use_ai:
@@ -414,9 +423,11 @@ def market_sheet(symbol: str, name: str, profile: dict, kind: str, articles=()) 
                  ("Cotation en", "pourcentage (taux)" if unit == "pb" else currency or "—")]
         rows = "".join(f"<div><dt>{label}</dt><dd>{esc(value)}</dd></div>" for label, value in facts)
         theme.section("Repères")
-        st.html(f'<dl class="fv-stats" style="--k:{len(facts)}">{rows}</dl>')
-        if bar := range_html(low, high, current):
-            st.html(theme.card(bar, "Sur un an"))
+        bar = range_html(low, high, current)
+        known, year_range = st.columns(2, gap="medium") if bar else (st.container(), None)
+        known.html(f'<dl class="fv-stats is-facts" style="--k:2">{rows}</dl>')
+        if bar:
+            year_range.html(theme.card(bar, "Sur un an"))
         st.caption("Données Yahoo Finance, différées.")
     return unit
 
@@ -431,12 +442,7 @@ def performance_section(symbol: str, unit: str = "%") -> None:
     if not rows:
         st.caption("Performances indisponibles pour le moment.")
         return
-    cells = "".join(
-        f"<div><small>{esc(label)}</small>"
-        + (theme.change(value, unit) if value is not None else '<span class="fv-flat">—</span>') + "</div>"
-        for label, value in rows
-    )
-    st.html(f'<div class="fvq-perf">{cells}</div>')
+    st.html(theme.moves_html(rows, unit))
     st.caption("Dernier cours comparé à la clôture de la date indiquée. « — » : l'historique est trop court.")
 
 
@@ -636,9 +642,11 @@ def peers_section(symbol: str) -> None:
         st.caption("Les cours de ces valeurs ne sont pas disponibles pour le moment.")
 
 
-def actions_row(symbol: str, name: str, user: str | None, stock: bool) -> None:
-    """Suivre la valeur (une entreprise seulement), créer une alerte, l'ajouter au portefeuille (une action seulement)."""
+def actions_row(symbol: str, name: str, user: str | None, stock: bool, note: str = "") -> None:
+    """À gauche, la fraîcheur du cours (`note`) ; à droite, les actions. Suivre la valeur (une entreprise seulement), créer une alerte, l'ajouter au portefeuille (une action seulement)."""
     with st.container(horizontal=True, gap="small", key="fvq_actions"):
+        if note:
+            st.html(f'<p class="fvq-fresh">{esc(note)}</p>', width="content")
         if stock and user is None:
             st.page_link("views/account.py", label="Connecte-toi pour suivre", icon=":material/login:")
         elif stock and symbol in {f["value"] for f in storage.list_follows(user, "company")}:
@@ -675,11 +683,8 @@ STYLE = """<style>
 .fvq-crumbs a { color: var(--fv-brand); text-decoration: none; font-weight: 500; }
 .fvq-crumbs a:hover { text-decoration: underline; }
 .fvq-crumbs [aria-current] { color: var(--fv-text); font-weight: 600; }
-.fvq-perf { display: grid; grid-template-columns: repeat(auto-fit, minmax(7.2rem, 1fr)); gap: .6rem; }
-.fvq-perf div { display: flex; flex-direction: column; gap: .25rem; margin: 0; padding: .7rem .85rem; border: 1px solid var(--fv-line);
-  border-radius: var(--radius-md); background: var(--fv-surface); box-shadow: var(--fv-elev); font-size: 1rem; font-weight: 600;
-  font-variant-numeric: tabular-nums; }
-.fvq-perf small { font-size: .74rem; font-weight: 500; color: var(--fv-muted); }
+.fvq-ask { display: flex; flex-direction: column; gap: .2rem; } .fvq-ask b { font-size: 1.15rem; font-weight: 600; letter-spacing: -.015em; }
+.fvq-ask span { color: var(--fv-muted); font-size: .93rem; }
 .fvq-margins { display: flex; flex-wrap: wrap; align-items: baseline; gap: .3rem 1rem; margin: .5rem 0 .2rem;
   font-size: .85rem; }
 .fvq-margins > span { color: var(--fv-muted); font-weight: 600; }

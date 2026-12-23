@@ -39,16 +39,21 @@ def chart(layer, key: str) -> None:
 # --- Épargne à intérêts composés -----------------------------------------------------------------
 
 
+def inputs(*widths) -> list:
+    """Les réglages d'un simulateur, côte à côte dans un seul panneau."""
+    return st.container(key="fvbox_inputs").columns(list(widths), gap="medium")
+
+
 def savings_view() -> None:
-    a, b, c, d = st.columns(4)
+    a, b, c, d, e = inputs(1, 1, 1, 1, 1)
     initial = a.number_input("Capital de départ (€)", min_value=0, value=1_000, step=500)
     monthly = b.number_input("Versement mensuel (€)", min_value=0, value=200, step=50)
     rate = c.slider("Rendement annuel (%)", 0.0, 12.0, 5.0, 0.5, format="localized",
                     help="Ordres de grandeur historiques, avant inflation : livret 1 à 3 %, obligations 2 à 4 %, "
                          "actions mondiales 6 à 8 % (avec de fortes variations d'une année à l'autre).")
     years = d.slider("Durée (années)", 1, 40, 20)
-    fees = st.slider("Frais annuels (%)", 0.0, 3.0, 0.5, 0.1, format="localized",
-                     help="Frais de gestion d'un contrat d'assurance vie, d'un fonds ou d'un ETF, retirés chaque année.")
+    fees = e.slider("Frais annuels (%)", 0.0, 3.0, 0.5, 0.1, format="localized",
+                    help="Frais de gestion d'un contrat d'assurance vie, d'un fonds ou d'un ETF, retirés chaque année.")
 
     plan = sim.savings_plan(initial, monthly, rate, years, fees)
     final = plan.iloc[-1]
@@ -98,7 +103,7 @@ def what_if_view() -> None:
         state.whatif_symbol = asked.get("s") if asked.get("s") in choices else "AAPL"
         state.whatif_amount = min(max(int(asked["m"]), 10), 10_000_000) if asked.get("m", "").isdecimal() else 1_000
         state.whatif_years = int(asked["a"]) if asked.get("a", "") in {str(n) for n in SPANS} else 5
-    a, b, c = st.columns([1.4, 1, 1])
+    a, b, c = inputs(1.4, 1, 1)
     symbol = a.selectbox("J'aurais acheté", list(choices), format_func=lambda s: f"{choices[s]}, {s}", key="whatif_symbol")
     amount = b.number_input("Pour (€)", min_value=10, step=100, key="whatif_amount")
     years = c.selectbox("Il y a", SPANS, format_func=lambda n: f"{n} an{'s' if n > 1 else ''}",
@@ -153,7 +158,7 @@ def what_if_view() -> None:
 
 def dca_view() -> None:
     choices = DCA_ASSETS | {s: n for s, n in company_choices(current_user()).items() if s not in DCA_ASSETS}
-    a, b, c = st.columns([1.4, 1, 1])
+    a, b, c = inputs(1.4, 1, 1)
     symbol = a.selectbox("Actif", list(choices), format_func=lambda s: f"{choices[s]}, {s}")
     monthly = b.number_input("Chaque mois (€)", min_value=10, value=200, step=50)
     start_year = c.selectbox("Depuis", list(range(date.today().year - 1, 1999, -1)), index=9)
@@ -210,14 +215,14 @@ def dca_view() -> None:
 
 
 def loan_view() -> None:
-    a, b, c, d = st.columns(4)
+    a, b, c, d, e = inputs(1, 1, 1, 1, 1)
     principal = a.number_input("Montant emprunté (€)", min_value=10_000, value=200_000, step=10_000)
     rate = b.number_input("Taux annuel (%)", min_value=0.0, max_value=15.0, value=3.5, step=0.05, format="%.2f")
     years = c.select_slider("Durée (années)", options=[7, 10, 12, 15, 20, 25], value=20)
     insurance = d.number_input("Assurance (% par an)", min_value=0.0, max_value=1.0, value=0.30, step=0.05,
                                format="%.2f", help="Taux annuel de l'assurance emprunteur, appliqué au capital emprunté.")
-    income = st.number_input("Revenus nets du foyer, par mois (€)", min_value=0, value=4_000, step=100,
-                             help="Pour calculer le taux d'endettement. Laisse 0 pour l'ignorer.")
+    income = e.number_input("Revenus du foyer, par mois (€)", min_value=0, value=4_000, step=100,
+                             help="Revenus nets, pour calculer le taux d'endettement. Laisse 0 pour l'ignorer.")
 
     table = sim.amortization(principal, rate, years, insurance)
     payment = sim.loan_payment(principal, rate, years)
@@ -276,12 +281,12 @@ def loan_view() -> None:
 def inflation_view() -> None:
     macro_data, _ = load_macro(f"{date.today().year - 10}-01-01")
     latest = float(macro_data["infl_ea"].iloc[-1]) if "infl_ea" in macro_data else 2.0
-    a, b, c = st.columns(3)
+    a, b, c, d = inputs(1, 1, 1, 1)
     amount = a.number_input("Somme (€)", min_value=0, value=10_000, step=1_000)
     inflation = b.slider("Inflation annuelle (%)", 0.0, 10.0, round(latest * 2) / 2, 0.5, format="localized",
                          help=f"Par défaut, l'inflation actuelle de la zone euro ({theme.fr_number(latest, 1)} %).")
     years = c.slider("Durée (années)", 1, 40, 10, key="inflation_years")
-    nominal = st.slider("Rendement de ton placement (%)", 0.0, 10.0, 3.0, 0.25, format="localized",
+    nominal = d.slider("Rendement de ton placement (%)", 0.0, 10.0, 3.0, 0.25, format="localized",
                         help="Exemple : le taux d'un livret, d'un fonds en euros ou d'une obligation.")
 
     table = sim.purchasing_power(amount, inflation, years)
