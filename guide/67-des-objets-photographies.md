@@ -22,6 +22,7 @@ d'avance dans Blender**, dans les couleurs du site : bleu nuit, bleu FinVeille, 
 | Fiches étrangères | les comptes en dollars, en livres ou en rands sont convertis au taux du jour : TotalEnergies et Shell ont leur PER ; « SHELL PLC ORD EUR0.07 » s'écrit « Shell plc » |
 | Variation des cryptos | le même chiffre partout : elle part du vrai prix d'il y a 24 h (à cinq minutes près), et non de l'heure ronde de Coinbase |
 | Cryptomonnaies | les 14 plus connues ont une présentation en français (`core/coin_notes.py`), et `BTC-USD`, `SOL-USD`… ouvrent leur vraie page |
+| Téléphone | chiffres clés deux par deux, liste des cryptos sur deux lignes par pièce, introductions plus courtes |
 | Redémarrage du serveur | la page s'affiche en 2 s au lieu de 14 : elle n'attend plus le bandeau des cours |
 | Fiches | « Partager » ; changer de période ne recalcule que le graphique |
 | Bitcoin | la même variation (24 h) dans le bandeau et sur la page Crypto |

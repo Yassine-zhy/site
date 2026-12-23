@@ -1,6 +1,8 @@
 """Fiche d'une cryptomonnaie (adresse « fiche-crypto?c=bitcoin ») : cours, graphique, chiffres clés, description et
 dépêches du fil. Les données viennent de CoinGecko (core/crypto.py), chargées et gardées en cache par coins.py."""
 
+from dataclasses import replace
+
 import altair as alt
 import pandas as pd
 import streamlit as st
@@ -50,6 +52,9 @@ st.html(coins.CSS + PAGE_CSS)
 
 coin_id = str(st.query_params.get("c", "")).strip().lower()
 detail, state = coins.load_coin(coin_id) if coin_id else (None, "")
+if detail is not None and (listed := next((c for c in load_crypto()[0] if c.id == coin_id and c.live), None)):
+    # le cours et la variation de la liste (temps réel) : le même chiffre que sur la page Crypto, à la même seconde
+    detail = replace(detail, price=listed.price, change_24h=listed.change_24h)
 
 
 def crumb(last: str) -> str:
