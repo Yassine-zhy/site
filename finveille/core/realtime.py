@@ -177,16 +177,26 @@ def crypto_spot(symbols, usd_eur=None, get=None) -> dict[str, tuple[float, float
     return found
 
 
-def over_24h(quotes: list, spot=crypto_spot) -> list:
+KEEP_CHANGE = 1800  # secondes : au-delà, une variation sur 24 h qu'on n'a pas pu rafraîchir ne veut plus rien dire
+_last_changes: dict[str, tuple[float, float]] = {}  # symbole → (heure, variation sur 24 h)
+
+
+def over_24h(quotes: list, spot=crypto_spot, clock=time.monotonic) -> list:
     """Les cryptomonnaies du bandeau (« BTC-USD ») avec leur variation sur 24 h, celle de la page Crypto : ce marché ne
-    ferme jamais, et Yahoo compte depuis minuit (le même bitcoin pouvait monter ici et baisser là). Sans réponse : inchangées."""
+    ferme jamais, et Yahoo compte depuis minuit (le même bitcoin pouvait monter ici et baisser là). Si la réponse manque une
+    fois, la variation connue sert encore une demi-heure : sinon le chiffre sauterait d'une méthode à l'autre."""
     pairs = {quote.symbol: quote.symbol.removesuffix("-USD") for quote in quotes if quote.group == "Crypto" and quote.symbol.endswith("-USD")}
     try:
         found = spot(tuple(pairs.values())) if pairs else {}
-    except Exception:  # la variation de Yahoo reste
-        return quotes
-    changes = {symbol: found[coin][1] for symbol, coin in pairs.items() if coin in found and found[coin][1] is not None}
-    return [replace(quote, previous=quote.last / (1 + changes[quote.symbol] / 100)) if changes.get(quote.symbol, -100) > -100 else quote
+    except Exception:  # la variation connue, sinon celle de Yahoo
+        found = {}
+    now = clock()
+    for symbol, coin in pairs.items():
+        if coin in found and found[coin][1] is not None and found[coin][1] > -100:
+            _last_changes[symbol] = (now, found[coin][1])
+    changes = {symbol: _last_changes[symbol][1] for symbol in pairs
+               if symbol in _last_changes and now - _last_changes[symbol][0] < KEEP_CHANGE}
+    return [replace(quote, previous=quote.last / (1 + changes[quote.symbol] / 100)) if quote.symbol in changes else quote
             for quote in quotes]
 
 

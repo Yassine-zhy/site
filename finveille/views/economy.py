@@ -49,7 +49,7 @@ def cell(key: str) -> str:
     recent = series[series.index >= series.index[-1] - pd.DateOffset(years=3)]
     change = theme.move(info["change_year"]) + " sur un an, " if info["change_year"] is not None else ""
     return (
-        f'<span class="fv-mcell" title="{esc(macro.BY_KEY[key].help)}"><b>{theme.fr_number(info["value"], 2)} %</b>'
+        f'<span class="fv-mcell" tabindex="0" data-tip="{esc(macro.BY_KEY[key].help)}"><b>{theme.fr_number(info["value"], 2)} %</b>'
         f'<img src="{theme.sparkline_uri(recent.tolist(), "fv-flat", 64, 24)}" alt="">'
         f"<small>{change}{theme.period_label(info['date'], freq)}</small></span>"
     )

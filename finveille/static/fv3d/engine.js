@@ -240,6 +240,44 @@ function installFrench() {
   translate();
 }
 
+// --- Les définitions : une bulle sur tout élément `data-tip` (indicateurs des fiches) ---------------------------------
+// Au survol, au clavier (Tab) et au toucher : l'attribut `title` du navigateur ne marche ni au doigt ni au clavier.
+function installTips() {
+  if (window.__fvTips) return;
+  window.__fvTips = true;
+  const bubble = document.createElement("div");
+  bubble.className = "fv-tip";
+  bubble.id = "fv-tip";
+  bubble.setAttribute("role", "tooltip");
+  document.body.appendChild(bubble);
+  let owner = null, timer = 0;
+  const hide = () => { clearTimeout(timer); owner?.removeAttribute("aria-describedby"); owner = null; bubble.classList.remove("is-on"); };
+  const show = (el) => {
+    if (owner === el) return;
+    hide();
+    owner = el;
+    bubble.textContent = el.dataset.tip;
+    el.setAttribute("aria-describedby", "fv-tip");
+    const box = el.getBoundingClientRect(), width = bubble.offsetWidth, height = bubble.offsetHeight, edge = 12;
+    const above = box.top - height - 8 > 72;   // sous la barre du haut, sinon la bulle passe dessous
+    bubble.style.left = `${Math.max(edge, Math.min(window.innerWidth - width - edge, box.left + 12))}px`;
+    bubble.style.top = `${above ? box.top - height - 8 : box.bottom + 8}px`;
+    bubble.classList.add("is-on");
+  };
+  const target = (e) => (e.target instanceof Element ? e.target.closest("[data-tip]") : null);
+  document.addEventListener("pointerover", (e) => {
+    if (e.pointerType !== "mouse") return;
+    const el = target(e);
+    clearTimeout(timer);
+    if (el) timer = setTimeout(() => show(el), 120); else if (owner) hide();
+  });
+  document.addEventListener("click", (e) => { const el = target(e); if (el && el !== owner) { clearTimeout(timer); show(el); } else hide(); });
+  document.addEventListener("focusin", (e) => { const el = target(e); if (el && el.matches(":focus-visible")) show(el); });
+  document.addEventListener("focusout", hide);
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape") hide(); });
+  document.addEventListener("scroll", hide, { capture: true, passive: true });
+}
+
 // --- Le quiz au clavier : A à D (ou 1 à 4) choisit une carte, Entrée passe à la suite ---------------------------------
 function installQuizKeys() {
   if (window.__fvQuizKeys) return;
@@ -273,6 +311,7 @@ export function show(data) {
   installShare();
   installVisit();
   installFrench();
+  installTips();
   installPhotos();
   installCities();
   if (data?.scene === "none" || !webgl()) { world?.release(); return () => {}; }   // pas de décor derrière la page (étape 42)

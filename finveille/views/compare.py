@@ -9,6 +9,7 @@ import theme
 from core import metrics, shapes
 from core.config import COMPANIES
 from core.market import INDICATORS
+from sheet import load_overview, with_ratios
 from theme import esc
 from ui import company_choices, current_user, end_page, favicons, load_closes, load_profile
 
@@ -117,7 +118,8 @@ st.html(theme.table(
 left, right = st.columns([1.3, 1], gap="large")
 with left:
     theme.section("Valorisation")
-    profiles = {s: load_profile(s) for s in selected}
+    # comme sur les fiches : ce que Yahoo ne donne pas est calculé d'après les comptes publiés (étape 67)
+    profiles = {s: with_ratios(s, load_overview(s))[0] for s in selected}
 
     def cell(symbol: str, key: str) -> str:
         value = profiles[symbol].get(key)
@@ -131,7 +133,7 @@ with left:
         return theme.fr_number(value, 1) + ("×" if kind == "x" else "")
 
     body = "".join(
-        f'<tr><td title="{esc(INDICATORS[key][2])}">{esc(INDICATORS[key][0])}</td>'
+        f'<tr><td tabindex="0" data-tip="{esc(INDICATORS[key][2])}">{esc(INDICATORS[key][0])}</td>'
         + "".join(f"<td>{cell(s, key)}</td>" for s in selected) + "</tr>"
         for key in RATIOS
     )
