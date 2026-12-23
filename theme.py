@@ -1849,10 +1849,10 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 @media (max-width: 640px) {
   /* étape 46 : les choix passent à la ligne, tous visibles d'un coup d'œil (plus de ligne qu'on fait glisser) */
   .stApp [role="radiogroup"]:has(> [data-variant="segmented_control"]) { flex-wrap: wrap !important; overflow: visible; max-width: 100%; }
-  .stApp [data-variant="segmented_control"] { flex: 1 1 auto !important; }
+  .stApp [data-variant="segmented_control"] { flex: 1 1 auto !important; padding-inline: .6rem !important; }
   /* les onglets aussi : sur plusieurs lignes, l'onglet ouvert en pastille */
   .stApp [role="tablist"] { flex-wrap: wrap !important; overflow: visible !important; gap: .3rem !important; }
-  .stApp [role="tablist"] .react-aria-SelectionIndicator { display: none !important; }
+  .stApp [role="tablist"] .react-aria-SelectionIndicator, .stApp [role="tablist"]::after { display: none !important; }
   .stApp [role="tab"] { min-height: 40px; padding: 0 .8rem !important; border-radius: 999px; border: 1px solid var(--fv-line) !important; }
   .stApp [role="tab"][aria-selected="true"] { background: var(--fv-text) !important; border-color: var(--fv-text) !important; }
   .stApp [role="tab"][aria-selected="true"] p { color: var(--fv-bg) !important; }
@@ -2934,7 +2934,7 @@ def page_header(title: str, dek: str, eyebrow: str = "", accent: str = "", quote
     import scene3d
 
     name = scene or art
-    picture = scene3d.picture(name)
+    picture = scene3d.picture(name, obj_data)
     obj = scene3d.page_object(name, obj_data, fallback=picture or (artwork.spot(art) if art else None))
     # Un titre qui nomme la page, sans surtitre ni fin de phrase colorée (étape 42 : pas de tics de site généré).
     # Seul un complément entre parenthèses (le symbole d'une cryptomonnaie) est gardé.

@@ -108,10 +108,19 @@ RENDERS = Path(__file__).parent / "static" / "renders"
 OBJECTS_DIR = Path(__file__).parent / "static" / "objects"
 
 
-def picture(name: str | None) -> str | None:
-    """L'adresse de la photo de l'objet de la page `name` (OBJECTS), ou None (la ville d'une fiche n'en a pas)."""
+def coin_kind(symbol: str) -> str:
+    """La pièce d'une cryptomonnaie, ou la pièce FinVeille quand elle n'a pas la sienne."""
+    name = f"coin-{symbol.lower()}"
+    return name if (OBJECTS_DIR / name / "poster.webp").exists() else "coin-any"
+
+
+def picture(name: str | None, data: dict | None = None) -> str | None:
+    """L'adresse de la photo de l'objet de la page `name` (OBJECTS), ou None (la ville d'une fiche n'en a pas).
+    `data` : celles de l'objet, pour montrer la pièce de la cryptomonnaie de la page, et non toujours le bitcoin."""
     kind = OBJECTS[name][0] if name in OBJECTS else None
-    kind = "coin-btc" if kind == "coins" else kind
+    if kind == "coins":
+        pieces = (data or {}).get("coins") or [{"sym": "btc"}]
+        kind = coin_kind(str(pieces[0]["sym"]))
     path = RENDERS / f"{kind}.webp"
     return f"app/static/renders/{kind}.webp?v={int(path.stat().st_size)}" if kind and path.exists() else None
 
@@ -218,8 +227,7 @@ def coins_photo(data: dict, label: str, caption: str, classes: str) -> str:
     """Les pièces de la page Crypto (ou la seule pièce d'une fiche) : chacune sa photo, son cours et sa variation dessous."""
     items = []
     for coin in data.get("coins", [])[:3]:
-        name = f"coin-{coin['sym'].lower()}"
-        name = name if (OBJECTS_DIR / name / "poster.webp").exists() else "coin-any"
+        name = coin_kind(coin["sym"])
         change = coin.get("c")
         tone = "" if not change else "up" if change > 0 else "down"
         text = "" if change is None else f"{'+' if change > 0 else '−' if change < 0 else ''}{abs(change):.2f} %".replace(".", ",")
