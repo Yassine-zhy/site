@@ -86,3 +86,39 @@ def test_des_statistiques_incompletes_gardent_les_precedentes_et_reessaient_vite
     value = ui._remember("macro|('2016',)", ui._raw(ui._macro)("2016"))
     assert value[0] == {"a": 3, "b": 2}
     assert ui._ttl("macro") - ui._age("macro|('2016',)") == pytest.approx(300, abs=5)
+
+
+def test_une_fiche_demande_tout_ensemble_et_une_seule_fois(monkeypatch):
+    """La page attend la réponse déjà en route au lieu de la commander une deuxième fois."""
+    import threading
+    import time
+
+    import ui
+    from core import market
+
+    calls, started = [], threading.Event()
+
+    def slow(missing, labels, group):
+        calls.append(sorted(missing))
+        started.set()
+        time.sleep(0.2)
+        quotes = {s: market.Quote(s, s, group, "%", 10.0, 9.0, None) for s in missing}
+        for symbol, quote in quotes.items():
+            ui.SYMBOL_QUOTES.put(f"{group}|{symbol}", quote)
+        return quotes
+
+    monkeypatch.setattr(ui, "_fetch_symbols", slow)
+    monkeypatch.setitem(ui.LIVE, "on", True)
+    symbols = ("AVANCE1", "AVANCE2")
+    ui.prepare(("voisines-essai", lambda: ui.load_symbol_quotes(symbols, {}, "Essai")))
+    assert started.wait(2)
+    assert set(ui.load_symbol_quotes(symbols, {}, "Essai")) == set(symbols)
+    assert calls == [["AVANCE1", "AVANCE2"]]
+
+
+def test_rien_en_avance_pendant_les_tests(monkeypatch):
+    import ui
+
+    monkeypatch.setitem(ui.LIVE, "on", False)
+    ui.prepare(("jamais", lambda: (_ for _ in ()).throw(AssertionError("ne doit pas partir"))))
+    assert "avance|jamais" not in ui._BEHIND

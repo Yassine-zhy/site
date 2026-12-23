@@ -644,6 +644,14 @@ def _behind(key: str, job) -> None:
     threading.Thread(target=run, name="fv-behind", daemon=True).start()
 
 
+def prepare(*jobs: tuple[str, object]) -> None:
+    """Lance ensemble, en arrière-plan, ce qu'une page va demander l'un après l'autre : (clé, chargement). La page attend
+    ensuite chaque réponse déjà en route (`_flight`), au lieu de la commander à son tour. Rien pendant les tests."""
+    if LIVE["on"]:
+        for key, load in jobs:
+            _behind(f"avance|{key}", load)
+
+
 def _warm_list() -> list[tuple]:
     """Ce que les pages montrent : (nom, chargement, intervalle en secondes). L'accueil d'abord."""
     year = date.today().year
@@ -895,7 +903,10 @@ def load_symbol_quotes(symbols: tuple[str, ...], labels: dict[str, str] | None =
             _behind(f"symbols|{group}|{sorted(missing)}", lambda: _fetch_symbols(missing, labels, group))
             return found | recent
     if missing:
-        found |= _fetch_symbols(missing, labels, group)
+        with capacity.QUEUE.released(), _flight(f"symbols|{group}|{sorted(missing)}"):  # déjà en route (`prepare`) : on l'attend
+            found |= {s: q for s in missing if (q := SYMBOL_QUOTES.get(f"{group}|{s}")) is not None}
+            if left := [s for s in missing if s not in found]:
+                found |= _fetch_symbols(left, labels, group)
         for symbol in missing:  # pas de réponse : le dernier cours connu, s'il y en a un
             if symbol not in found and (last := LAST_GOOD.get(f"symbol|{group}|{symbol}")) is not None:
                 found[symbol] = last
