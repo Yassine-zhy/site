@@ -428,7 +428,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
 .fv-sessions li.is-open { color: var(--fv-text); }
 .fv-sessions li.is-open::before { background: var(--fv-up); box-shadow: 0 0 0 3px var(--fv-up-soft); }
 .fv-sessions b { font-weight: 600; color: var(--fv-text); }
-.fv-sessions time { font-family: var(--fv-mono); font-size: .72rem; }
+.fv-sessions time { font-size: .72rem; font-variant-numeric: tabular-nums; }
 
 .fv-cat { display: inline-flex; align-items: center; gap: .35rem; padding: .08rem .45rem; border-radius: 5px;
   background: color-mix(in srgb, var(--c) 13%, transparent); color: color-mix(in srgb, var(--c) 55%, var(--fv-text));
@@ -437,7 +437,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
 .fv-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .78rem; color: var(--fv-muted); }
 .fv-src { display: inline-flex; align-items: center; gap: .4rem; color: var(--fv-text); font-weight: 500; }
 .fv-src img { width: 16px; height: 16px; border-radius: 4px; }
-.fv-time { font-family: var(--fv-mono); font-size: .74rem; }
+.fv-time { font-size: .76rem; font-variant-numeric: tabular-nums; }
 .fv-flag { padding: .05rem .4rem; border-radius: 5px; background: var(--fv-hover); font-size: .68rem; font-weight: 600; }
 .fv-echo { padding: .05rem .45rem; border-radius: 5px; background: var(--fv-brand-soft); color: var(--fv-brand);
   font-size: .7rem; font-weight: 600; }
@@ -854,9 +854,10 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 .fv-topics li { display: grid; grid-template-columns: 1.7rem 1fr auto; gap: .5rem; align-items: baseline; margin: 0;
   padding: .5rem 0; border-bottom: 1px solid var(--fv-line); counter-increment: topic; font-size: .92rem; }
 .fv-topics li:last-child { border-bottom: 0; }
-.fv-topics li::before { content: counter(topic); font-family: var(--fv-mono); font-size: .8rem; font-weight: 500;
+.fv-topics li::before { content: counter(topic); font-size: .8rem; font-weight: 500;
   color: var(--fv-brand); }
-.fv-topics li span:first-child { font-weight: 600; }
+.fv-topics li a { font-weight: 600; color: inherit !important; text-decoration: none !important; }
+.fv-topics li a:hover { color: var(--fv-brand) !important; text-decoration: underline !important; text-underline-offset: .2em; }
 .fv-topics small { color: var(--fv-muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 
 /* =============================================================================================
@@ -2027,7 +2028,7 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .stApp .st-key-fvmosaic [class*="st-key-fvlead_"], .stApp .st-key-fvmosaic [class*="st-key-fvtile_"] { position: relative; height: 100%; padding: 0 !important;
   overflow: hidden; border-radius: 18px !important; }
 .st-key-fvmosaic [data-testid="stElementContainer"], .st-key-fvmosaic [data-testid="stHtml"] { position: static !important; }
-.stApp .st-key-fvmosaic .fv-item { position: absolute; inset: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; border: 0; }
+.stApp .st-key-fvmosaic .fv-item { position: absolute; inset: 0; padding: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; border: 0; }
 .stApp .st-key-fvmosaic .fv-media { position: absolute; inset: 0; border-radius: 0; }
 .stApp .st-key-fvmosaic .fv-media > img { width: 100%; height: 100%; aspect-ratio: auto; transition: transform .6s cubic-bezier(.2,.7,.2,1) !important; }
 .stApp .st-key-fvmosaic .fv-item:hover .fv-media > img { transform: scale(1.03) !important; }

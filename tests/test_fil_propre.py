@@ -41,7 +41,7 @@ def test_un_sujet_est_un_nom_propre_ou_un_mot_d_economie():
     titles = ["Le groupe Anthropic grâce à l'inflation", "Anthropic : le groupe progresse", "Anthropic et l'inflation, grâce au groupe"]
     items = [article(t, source) for t, source in zip(titles, "ABC")]
     found = [term for term, *_ in analytics.rising_topics(items, minimum=2)]
-    assert "Anthropic" in found and "inflation" in found and "groupe" not in found and "grâce" not in found
+    assert "Anthropic" in found and "Inflation" in found and "groupe" not in found and "grâce" not in found
 
 
 def test_une_rafale_d_un_seul_media_n_est_pas_un_sujet():

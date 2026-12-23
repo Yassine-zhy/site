@@ -17,6 +17,8 @@ d'avance dans Blender**, dans les couleurs du site : bleu nuit, bleu FinVeille, 
 | Fiches | les indicateurs clés ne sont plus une rangée de tirets quand Yahoo refuse sa fiche : ils sont calculés ici |
 | Fiches, Comparer, Économie | la définition d'un indicateur s'ouvre dans une bulle, au survol, au doigt et au clavier (`data-tip`) |
 | Connexion, assistant | deux panneaux refaits, sans courbe qui passe sur le texte |
+| La une et le brief | à reprises égales, une banque centrale ou une grande entreprise passe avant un communiqué ; Investing.com et sa version française comptent pour une seule source ; un même rendez-vous n'occupe pas deux rubriques |
+| Sujets qui montent | un clic ouvre le fil déjà filtré (`/?q=inflation`), directement sur les résultats |
 | Redémarrage du serveur | la page s'affiche en 2 s au lieu de 14 : elle n'attend plus le bandeau des cours |
 | Fiches | « Partager » ; changer de période ne recalcule que le graphique |
 | Bitcoin | la même variation (24 h) dans le bandeau et sur la page Crypto |

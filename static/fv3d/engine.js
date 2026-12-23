@@ -240,6 +240,23 @@ function installFrench() {
   translate();
 }
 
+// --- Une recherche dans l'adresse (« /?q=inflation ») : la page s'ouvre sur les résultats, pas sur l'affiche ------------
+function installAsked() {
+  if (window.__fvAsked) return;
+  window.__fvAsked = true;
+  if (!new URLSearchParams(window.location.search).get("q")) return;
+  let tries = 0;
+  const go = () => {
+    const bar = document.querySelector(".st-key-fvtoolbar"), page = document.querySelector('[data-testid="stMain"]');
+    if (bar && page && bar.getBoundingClientRect().top > 100 && document.querySelector(".st-key-fvpanel_feed, .fv-empty")) {
+      page.scrollBy({ top: bar.getBoundingClientRect().top - 90, behavior: "instant" });
+      return;
+    }
+    if (tries++ < 60) setTimeout(go, 150);
+  };
+  go();
+}
+
 // --- Les définitions : une bulle sur tout élément `data-tip` (indicateurs des fiches) ---------------------------------
 // Au survol, au clavier (Tab) et au toucher : l'attribut `title` du navigateur ne marche ni au doigt ni au clavier.
 function installTips() {
@@ -312,6 +329,7 @@ export function show(data) {
   installVisit();
   installFrench();
   installTips();
+  installAsked();
   installPhotos();
   installCities();
   if (data?.scene === "none" || !webgl()) { world?.release(); return () => {}; }   // pas de décor derrière la page (étape 42)

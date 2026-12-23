@@ -182,7 +182,8 @@ def rising_topics(articles: list[Article], now: datetime | None = None, recent_h
         chosen.append((term, count, before))
         if len(chosen) == top:
             break
-    return [(original_spelling(term, titles), count, before) for term, count, before in chosen]
+    spelled = [(original_spelling(term, titles), count, before) for term, count, before in chosen]
+    return [(name[:1].upper() + name[1:] if name.islower() else name, count, before) for name, count, before in spelled]
 
 
 def _forms(term: str, titles: list[str]) -> Counter:
@@ -206,9 +207,15 @@ def original_spelling(term: str, titles: list[str]) -> str:
     return forms.most_common(1)[0][0] if forms else term
 
 
+# Des morceaux de noms de sociétés (« Suncor Energy ») ou des mots passe-partout : seuls, ils ne disent rien
+VAGUE = frozenset("energy growth group groupe holdings capital resources ressources financial partners global international".split())
+
+
 def is_subject(term: str, titles: list[str]) -> bool:
     """Un mot seul est un sujet s'il parle d'économie (ECONOMY) ou si c'est un nom propre, toujours écrit avec une majuscule :
     « Anthropic » oui, « grâce » ou « groupe » non."""
+    if term in VAGUE:
+        return False
     return " " in term or term in ECONOMY or not any(form[:1].islower() for form in _forms(term, titles))
 
 
@@ -221,21 +228,58 @@ def same_story(a: Article, b: Article) -> bool:
     return len(first & second) >= 2
 
 
-def most_covered(articles: list[Article]) -> list[tuple[Article, int]]:
-    """Classe les articles selon le nombre d'AUTRES sources qui racontent la même histoire.
+# Les éditions d'un même éditeur ne comptent que pour une source : Investing.com qui traduit Investing.com ne confirme rien
+PUBLISHERS = ("investing.com", "cnbc", "le figaro", "bfm", "la presse")
+
+# Les grands rendez-vous de l'économie, en français et en anglais : à reprises égales, ils passent avant un communiqué
+EVENTS = {
+    "Banque du Canada": r"banque du canada|bank of canada|\bboc\b",
+    "Fed": r"\bfed\b|federal reserve|réserve fédérale|\bfomc\b",
+    "BCE": r"\bbce\b|\becb\b|banque centrale européenne|european central bank",
+    "Banque d'Angleterre": r"banque d.angleterre|bank of england|\bboe\b",
+    "Banque du Japon": r"banque du japon|bank of japan|\bboj\b",
+    "Inflation": r"\binflation\b|\bcpi\b|\bipc\b|\bpce\b",
+    "PIB": r"\bpib\b|\bgdp\b",
+    "Emploi": r"chômage|unemployment|jobless|payrolls",
+    "Wall Street": r"wall street|s&p 500|\bnasdaq\b(?! (?:notice|listing|minimum|compliance|delisting))|dow jones",
+    "CAC 40": r"\bcac ?40\b|bourse de paris",
+    "Pétrole": r"\bpétrole\b|\bopep\b|\bopec\b|\boil prices?\b|\bcrude\b|\bbrent\b",
+}
+_EVENTS = {name: re.compile(pattern, re.IGNORECASE) for name, pattern in EVENTS.items()}
+
+
+def publisher(source: str) -> str:
+    """L'éditeur derrière une source : « Investing.com France » et « Investing.com » sont le même."""
+    name = source.lower()
+    return next((house for house in PUBLISHERS if name.startswith(house)), name)
+
+
+def events(title: str) -> set[str]:
+    """Les grands rendez-vous dont parle un titre, le même nom en français et en anglais."""
+    return {name for name, pattern in _EVENTS.items() if pattern.search(title)}
+
+
+def weighty(article: Article) -> bool:
+    """Un titre sur un grand rendez-vous de l'économie, ou une dépêche sur une entreprise suivie."""
+    return bool(events(article.title) or detect_companies(article))
+
+
+def most_covered(articles: list[Article], pool: list[Article] | None = None) -> list[tuple[Article, int]]:
+    """Classe les articles selon le nombre d'AUTRES éditeurs qui racontent la même histoire (cherchés dans `pool`, sinon
+    dans `articles`). À reprises égales : un grand rendez-vous ou une entreprise suivie d'abord, puis le plus récent.
 
     Deux titres « racontent la même histoire » s'ils partagent au moins 30 % de leurs mots significatifs
     (indice de Jaccard : taille de l'intersection ÷ taille de l'union).
     """
-    terms = [{t for t in title_terms(a.title) if " " not in t} for a in articles]
+    def words(article: Article) -> set[str]:
+        return {t for t in title_terms(article.title) if " " not in t}
+
+    others = [(publisher(other.source), words(other)) for other in (articles if pool is None else pool)]
     ranked = []
-    for i, article in enumerate(articles):
-        echoes = {
-            other.source
-            for j, other in enumerate(articles)
-            if j != i and other.source != article.source and terms[i] and terms[j]
-            and len(terms[i] & terms[j]) / len(terms[i] | terms[j]) >= 0.3
-        }
+    for article in articles:
+        house, terms = publisher(article.source), words(article)
+        echoes = {other for other, theirs in others
+                  if other != house and terms and theirs and len(terms & theirs) / len(terms | theirs) >= 0.3}
         ranked.append((article, len(echoes)))
-    ranked.sort(key=lambda item: (item[1], item[0].published), reverse=True)
+    ranked.sort(key=lambda item: (item[1], weighty(item[0]), item[0].published), reverse=True)
     return ranked

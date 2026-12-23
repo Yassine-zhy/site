@@ -97,6 +97,8 @@ def fetch_rss(feed: dict) -> list[Article]:
     articles = []
     for entry in parsed.entries:
         title = clean_html(entry.get("title"))
+        if feed["name"].startswith("La Presse"):  # « Octobre | Le PIB a progressé » : la barre est leur surtitre
+            title = title.replace(" | ", " : ", 1)
         url = entry.get("link", "")
         if not title or not url:
             continue  # entrée incomplète : on l'ignore
