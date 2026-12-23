@@ -16,7 +16,7 @@ notes = storage.get_notes(user)
 theme.section("Gardés", f"{len(favorites)} article{'s' if len(favorites) > 1 else ''}")
 
 if not favorites:
-    st.info("Aucun favori pour l'instant. Clique sur « Garder » sous un article pour le retrouver ici.")
+    theme.empty_state("favorites", "Aucun favori pour l'instant", "Clique sur « Garder » sous un article pour le retrouver ici.")
 
 with st.container(key="fvpanel_favorites"):
     for article in favorites:

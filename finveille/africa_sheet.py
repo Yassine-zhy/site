@@ -9,6 +9,7 @@ from __future__ import annotations
 import pandas as pd
 import streamlit as st
 
+import scene3d
 import theme
 from core import storage
 from theme import esc
@@ -45,7 +46,8 @@ def show(raw: str) -> None:
         currency = "points"
     session = quote.history.index[-1]
     theme.page_header(quote.name, f"{'Indice' if is_index else 'Action'} de la {exchange}, {esc(quote.group)}. "
-                      f"Dernière séance publiée par la bourse, cours en {currency}.")
+                      f"Dernière séance publiée par la bourse, cours en {currency}.", scene="markets" if is_index else "company",
+                      obj_data=None if is_index else scene3d.company_data(symbol, quote.name, quote.change))
     st.html('<div class="fv-kpis">'
             f'<div class="fv-kpi"><div class="fv-kpi-label">Dernier cours</div><div class="fv-kpi-value">{theme.price(quote.last)}</div>'
             f'<div class="fv-kpi-sub">{esc(currency)}</div></div>'

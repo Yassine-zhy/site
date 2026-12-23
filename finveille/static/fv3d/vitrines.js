@@ -91,7 +91,13 @@ class Lens {
         if (any(isnan(texel)) || any(isinf(texel))) texel = vec4(0.0);
         texel = min(texel, vec4(64.0));`);
       this.composer.addPass(bloom);
-      this.composer.addPass(new OutputPass());
+      const out = new OutputPass();
+      // les couleurs arrivent multipliées par leur transparence : on les en libère le temps des tons et du passage à
+      // l'écran, sinon tout ce qui est à demi effacé (bords, lointain voilé) sort trop clair
+      out.material.fragmentShader = out.material.fragmentShader
+        .replace("gl_FragColor = texture2D( tDiffuse, vUv );", "gl_FragColor = texture2D( tDiffuse, vUv ); float cover = gl_FragColor.a; if (cover > 0.0) gl_FragColor.rgb /= cover;")
+        .replace(/}\s*$/, "  gl_FragColor.rgb *= cover;\n}");
+      this.composer.addPass(out);
       this.retheme(this.dark);
     }
     this.pass.scene = scene;   // la scène a pu être refaite (changement de thème)
@@ -139,6 +145,10 @@ class Vitrine {
       this.canvas.style.visibility = "hidden";
       el.dispatchEvent(new CustomEvent("fv-obj-lost", { bubbles: true }));   // jusqu'au moteur (document)
     });
+    // Une maquette « en scène » (étape 63) : la toile couvre tout le bloc qui l'entoure (l'en-tête, la carte de l'accueil),
+    // pas seulement son emplacement. Le sol, l'ombre et la ville continuent sous le texte ; l'objet, lui, reste à sa place.
+    this.stage = el.closest("[data-fv-stage]");
+    this.canvas.classList.toggle("is-stage", !!this.stage);
     this.lens = new Lens(this.canvas, dark);
     this.data = data;
     this.build(dark);
@@ -194,16 +204,27 @@ class Vitrine {
     });
   }
   resize() {
-    const w = Math.max(1, this.el.clientWidth), h = Math.max(1, this.el.clientHeight);
+    const slotW = Math.max(1, this.el.clientWidth), slotH = Math.max(1, this.el.clientHeight);
+    let w = slotW, h = slotH, ox = 0, oy = 0;
+    if (this.stage) {   // la toile déborde de l'emplacement, jusqu'aux bords du bloc
+      const a = this.el.getBoundingClientRect(), b = this.stage.getBoundingClientRect();
+      ox = b.left + this.stage.clientLeft - a.left; oy = b.top + this.stage.clientTop - a.top;
+      w = Math.max(1, this.stage.clientWidth); h = Math.max(1, this.stage.clientHeight);
+      this.canvas.style.setProperty("--fv-slot", `${((slotH - oy) / h * 100).toFixed(1)}%`);   // le bas de l'emplacement : le sol s'y efface
+      Object.assign(this.canvas.style, { left: `${ox}px`, top: `${oy}px`, width: `${w}px`, height: `${h}px` });
+    }
     // un téléphone dessine moins de pixels : l'objet reste net, la batterie tient
     // un écran ordinaire (1 pixel par point) en dessine 1,5 fois plus : les bords ne sont plus en escalier
     const dpr = isPhone() ? Math.min(window.devicePixelRatio || 1, this.model.studio ? 1.5 : 1.25)
       : Math.min(Math.max(window.devicePixelRatio || 1, 1.5), coarse() || w * h > 400_000 ? 1.5 : 2);
-    this.css = [w, h];
+    this.css = [slotW, slotH];
+    this.full = { w, h, ox, oy };
+    this.model.frame?.(slotW / slotH);
     this.lens.setup(this.scene, this.camera, w, h, dpr);
-    this.camera.aspect = w / h;
+    this.camera.aspect = slotW / slotH;
     // un emplacement plus étroit que prévu : la caméra recule pour que l'objet tienne en largeur
     this.reach = Math.max(1, (this.model.view.aspect || 1.25) / this.camera.aspect);
+    if (this.stage) this.camera.setViewOffset(slotW, slotH, ox, oy, w, h);   // même cadrage, vu plus large
     this.camera.updateProjectionMatrix();
     this.dirty = true;
   }
@@ -257,11 +278,13 @@ class Vitrine {
     el.addEventListener("pointerleave", this.onLeave);
     this.resizer = new ResizeObserver(() => this.resize());
     this.resizer.observe(el);
+    if (this.stage) this.resizer.observe(this.stage);
   }
   pick(x, y, e) {   // ce qu'il y a sous le pointeur : son nom, son chiffre, et ce que fait un clic
     let hit = null;
     if (x != null) {
-      this.ray.setFromCamera(new THREE.Vector2(x * 2 - 1, -(y * 2 - 1)), this.camera);
+      const { w, h, ox, oy } = this.full, px = (x * this.css[0] - ox) / w, py = (y * this.css[1] - oy) / h;
+      this.ray.setFromCamera(new THREE.Vector2(px * 2 - 1, -(py * 2 - 1)), this.camera);
       hit = this.model.pick ? this.model.pick(this.ray) : null;
       // l'objet tout entier se vise quand il n'a pas de parties nommées (ou entre elles)
       if (!hit && this.data.act && this.ray.intersectObject(this.model.root, true).some((h) => h.object.isMesh && h.object.visible)) {
@@ -275,7 +298,8 @@ class Vitrine {
       this.dirty = true;
     }
     const act = this.data.act;
-    let hint = hit && act ? (hit.key != null || !act.keyed ? act.hint : act.hintAll) : "";
+    const own = act?.type === "open" ? !!this.data.links?.[hit?.key] : hit?.key != null;   // la pièce visée a sa propre action
+    let hint = hit && act ? (own || !act.keyed ? act.hint : act.hintAll) : "";
     if (e && e.pointerType !== "mouse") hint = hint.replace(/^Cliquer/, "Toucher encore");   // au doigt : deux touchers
     this.tip.replaceChildren();
     if (hit?.text) this.tip.append(Object.assign(document.createElement("b"), { textContent: hit.text }));
@@ -292,6 +316,8 @@ class Vitrine {
   activate(hit) {   // le clic : l'objet rebondit, et la page fait ce que l'objet annonce
     if (!reduced()) { this.bump = 1; this.model.poke?.(hit.id); }   // la réaction propre à l'objet (la cloche sonne)
     this.dirty = true;
+    const url = hit.key != null && this.data.links?.[hit.key];   // une voisine de la ville d'une fiche : sa page
+    if (url) { location.href = url; return; }
     if (this.data.act) perform(this.data.act, hit.key, this.el);
   }
   step(dt, pointer, story) {   // avance d'une image ; vrai s'il faut redessiner
@@ -302,6 +328,7 @@ class Vitrine {
       busy = true;
       if (this.t > (this.model.intro || 2.4)) this.t = 99;
     }
+    story ??= this.data.pose ? { kinds: [this.data.pose], chapter: 0 } : null;   // une pose fixe, donnée par la page (fiche)
     // le récit de l'accueil choisit la pose de la caméra (maquette du CAC 40)
     if (story && this.model.pose) {
       const pose = this.model.pose(story.kinds[story.chapter] || "overview");
@@ -333,6 +360,11 @@ class Vitrine {
     this.camera.lookAt(this.cam.look);
     this.camera.updateMatrixWorld();
     this.placeLabels();
+    if (this.stage) {   // où l'objet touche le sol : la page y pose sa flaque de lumière (theme.py)
+      const p = new THREE.Vector3(0, 0, 0).project(this.camera);
+      this.stage.style.setProperty("--fv-px", `${((p.x + 1) * 50).toFixed(1)}%`);
+      this.stage.style.setProperty("--fv-py", `${((1 - p.y) * 50).toFixed(1)}%`);
+    }
     return true;
   }
   placeLabels() {   // les étiquettes sont du texte de la page, posé au-dessus du point 3D qu'elles nomment
@@ -352,7 +384,7 @@ class Vitrine {
       node.dataset.tone = item.tone || "";
       const p = this.model.root.localToWorld(item.pos.clone());
       p.project(this.camera);
-      const x = (p.x + 1) / 2 * this.css[0], y = (1 - p.y) / 2 * this.css[1];
+      const x = (p.x + 1) / 2 * this.full.w + this.full.ox, y = (1 - p.y) / 2 * this.full.h + this.full.oy;
       node.style.left = `${x}px`;
       node.style.top = `${Math.max(y, reach)}px`;   // le sommet frôle le bord : l'étiquette reste dans la vitrine
       // une étiquette dont le point sort de la vitrine s'efface : elle ne doit jamais couvrir le texte voisin

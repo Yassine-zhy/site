@@ -8,6 +8,7 @@ from dataclasses import replace
 
 import streamlit as st
 
+import scene3d
 import sheet
 import theme
 from core import company
@@ -34,7 +35,7 @@ else:
 if not known:  # pas de symbole, ou un symbole inconnu de Yahoo : on propose de chercher
     theme.page_header("Chercher une valeur", "Une action, un indice, une devise, une matière première : tape un nom ou "
                       "un symbole pour ouvrir sa fiche (cours, graphique, indicateurs, performances).",
-                      eyebrow="Marchés", accent="")
+                      eyebrow="Marchés", accent="", scene="markets")
     if symbol:
         st.warning(f"Yahoo Finance ne connaît pas {theme.md_code(symbol)}, ou ne répond pas pour le moment. Vérifie le symbole "
                    "ou cherche la valeur par son nom.", icon=":material/search_off:")
@@ -68,9 +69,11 @@ else:
 fresh = load_symbol_quotes((symbol,), {symbol: name}, "Fiche").get(symbol)
 header = [replace(fresh, unit=unit)] if fresh is not None and fresh.live else sheet.quote_for_header(symbol, name, unit)
 theme.page_header(f"{name},", dek, eyebrow="Marchés", accent="la fiche complète." if stock else "en détail.",
-                  quotes=header)
+                  quotes=header, scene="company" if stock else "markets",
+                  obj_data=scene3d.company_data(symbol, name, header[0].change if header else None, company.sector_peers(symbol))
+                  if stock else None)
 if fresh is not None:
-    st.caption(f"Cours : {theme.freshness(fresh)}.")
+    st.caption(f"Cours : {theme.freshness(fresh).rstrip('.')}.")
 sheet.actions_row(symbol, name, user, stock)
 
 if stock:

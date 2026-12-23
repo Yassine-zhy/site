@@ -62,6 +62,9 @@ OBJECTS = {
                                   "hintAll": "Cliquer : les indices"}},
                 "Un globe de bureau : une épingle par grande place boursière.",
                 "Une épingle par place : verte si l'indice monte, rouge s'il baisse. Clique-la pour voir son cours."),
+    "company": ("skyline", {"act": {"type": "open", "keyed": True, "hint": "Cliquer : sa fiche", "hintAll": "Cliquer : la suite"}},
+                "L'immeuble de l'entreprise dans sa ville, entouré des autres valeurs de son secteur.",
+                "Plus la tour est haute, plus l'entreprise pèse. Son sommet suit la séance."),
     "about": ("logo", {"act": _next("FinVeille", "Cliquer : le projet")}, "Le logo de FinVeille, en relief.", ""),
     "crypto": ("coins", {"act": {"type": "reveal", "in": ".fv-table tbody tr", "keyed": True,
                                  "hint": "Cliquer : sa ligne du classement", "hintAll": "Cliquer : le classement"}},
@@ -100,6 +103,17 @@ OBJECTS = {
     "setup": ("console", {"act": _next("La configuration", "Cliquer : les services")},
               "Un pupitre avec un voyant, un bouton et un interrupteur par service : la configuration du site.", ""),
 }
+# Les photos des objets (tools/render_objects.py) : légères, sans carte graphique, pour le téléphone et les pages vides
+RENDERS = Path(__file__).parent / "static" / "renders"
+
+
+def picture(name: str | None) -> str | None:
+    """L'adresse de la photo de l'objet de la page `name` (OBJECTS), ou None (la ville d'une fiche n'en a pas)."""
+    kind = OBJECTS[name][0] if name in OBJECTS else None
+    path = RENDERS / f"{kind}.webp"
+    return f"app/static/renders/{kind}.webp?v={int(path.stat().st_size)}" if kind and path.exists() else None
+
+
 # La maquette du CAC 40 (le récit de l'accueil) : une tour cliquée cherche ses dépêches dans le fil
 CITY_ACT = {"type": "search", "input": "Rechercher", "keyed": True, "then": "#fv-fil", "hint": "Cliquer : ses dépêches",
             "hintAll": "Cliquer : aller au fil"}
@@ -205,6 +219,20 @@ def page_object(name: str | None, data: dict | None = None, fallback: str | None
     if name == "markets" and "markers" not in payload:
         payload["markers"] = markers()
     return vitrine(kind, payload, label, caption, fallback)
+
+
+def company_data(symbol: str, name: str, change: float | None, peers=()) -> dict:
+    """La ville d'une fiche : la tour de l'entreprise au centre, les valeurs de son secteur autour (`peers` : [(symbole,
+    nom), …]), grises, car leur séance n'est pas donnée ici. Un clic sur une voisine ouvre sa fiche."""
+    from core import market
+    from theme import fiche_url
+
+    weights, default = CITY_WEIGHTS.get(market.place_of(symbol) or "monde", CITY_WEIGHTS["monde"])
+    style = sum(map(ord, symbol)) % 6   # chaque entreprise garde toujours la même architecture
+    near = sorted(peers, key=lambda peer: -weights.get(peer[0], default))[:6]
+    return {"towers": [{"n": name, "w": weights.get(symbol, default), "c": None if change is None else round(change, 2)}],
+            "crowd": [{"n": label, "w": weights.get(other, default), "c": None} for other, label in near],
+            "pose": f"n:{name}", "style": style, "links": {label: fiche_url(other) for other, label in near}}
 
 
 def markers() -> list[dict]:
