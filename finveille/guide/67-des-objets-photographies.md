@@ -72,6 +72,8 @@ Le PER prévisionnel et le ratio VE / EBITDA ne se calculent pas ainsi : sans Ya
 - **« En français »**, à côté des filtres du fil : seulement les 19 sources qui écrivent en français (`FRENCH_SOURCES`, dans
   `core/config.py`). La région ne suffisait pas : la BCE publie en anglais, La Presse en français. Les tendances suivent. Le choix reste
   dans l'adresse (`?langue=fr`) ; connecté, il se garde aussi dans les réglages.
+- **Moins de bruit** : « Le directeur financier de X vend des actions pour 261 218 $ » arrive par dizaines le soir. `is_noise`
+  (`core/aggregator.py`) écarte ces avis automatiques, sauf pour une grande entreprise.
 - **« Tu débutes ? »** : lire le brief, comprendre les mots, faire un essai. Le navigateur ne le montre qu'aux trois premières visites, ou
   jusqu'à « Ne plus afficher » (`installStart`, dans `engine.js`). Rien n'est envoyé au site.
 - **Les mots anglais de Streamlit** (« Press Enter to submit form », « No results », le menu des graphiques) sont traduits dans la page
