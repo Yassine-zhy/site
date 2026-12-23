@@ -50,7 +50,7 @@ def test_lecture_du_classement_coinpaprika():
     assert bitcoin.price == pytest.approx(67788.74, abs=0.01) and bitcoin.market_cap > 1e12  # déjà en euros
     assert bitcoin.change_24h == -5.77 and bitcoin.change_7d == -2.36 and bitcoin.change_30d == -8.61
     assert bitcoin.from_ath == -39.84
-    assert bitcoin.image == "" and bitcoin.sparkline == []
+    assert bitcoin.image.endswith("/btc-bitcoin/logo.png") and bitcoin.sparkline == []
     assert coins[1].id == "ethereum"
 
 
@@ -133,7 +133,7 @@ def test_classement_coingecko_en_panne_coinpaprika_prend_le_relais(monkeypatch):
     coins = crypto.fetch_markets(20)
     assert [c.source for c in coins] == ["CoinPaprika"] * 3 and coins[0].price > 60000
     url, params, timeout = net.calls[1]
-    assert url.endswith("/tickers") and params == {"quotes": "EUR", "limit": 20} and timeout == crypto.TIMEOUT_SECOURS
+    assert url.endswith("/tickers") and params == {"quotes": "EUR", "limit": 20 + crypto.SPARE} and timeout == crypto.TIMEOUT_SECOURS
     assert not any("coinlore" in call[0] for call in net.calls)
 
 
@@ -150,7 +150,7 @@ def test_classement_coinlore_converti_quand_les_deux_premiers_echouent(monkeypat
     assert [c.source for c in coins] == ["CoinLore"] * 3
     assert coins[0].price == pytest.approx(76045.71 * RATE)  # en euros
     lore = [call for call in net.calls if "coinlore" in call[0]][0]
-    assert lore[1] == {"start": 0, "limit": 20}
+    assert lore[1] == {"start": 0, "limit": 20 + crypto.SPARE}
 
 
 def test_classement_coinlore_abandonne_sans_taux(monkeypatch):
@@ -278,3 +278,10 @@ def test_fiche_sans_secours_l_erreur_de_coingecko_remonte(monkeypatch):
     Answers(monkeypatch, coinpaprika={"currencies": []})  # CoinPaprika ne la connaît pas non plus
     with pytest.raises(crypto.UnknownCoin):
         crypto.fetch_coin("inconnue")
+
+
+def test_les_jetons_qui_recopient_une_autre_cryptomonnaie_sont_ecartes(monkeypatch):
+    rows = [{"id": f"{s.lower()}-x", "name": s, "symbol": s, "rank": i, "quotes": {"EUR": {"price": 10.0}}}
+            for i, s in enumerate(["BTC", "ETH", "STETH", "WBTC", "SOL", "ADA"], 1)]
+    monkeypatch.setattr(crypto, "_first_answer", lambda *attempts: crypto.parse_paprika_markets(rows))
+    assert [coin.symbol for coin in crypto.fetch_markets(3)] == ["BTC", "ETH", "SOL"]

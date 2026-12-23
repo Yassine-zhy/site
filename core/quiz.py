@@ -18,11 +18,21 @@ class Question:
 
 
 def mask(definition: str, term: str) -> str:
-    """Cache le terme (et son sigle entre parenthèses) s'il apparaît dans sa propre définition."""
-    words = [term] + re.findall(r"\(([^)]+)\)", term)  # « Produit intérieur brut (PIB) » → aussi « PIB »
-    for word in sorted(words, key=len, reverse=True):
-        definition = re.sub(rf"\b{re.escape(word)}\b", "…", definition, flags=re.IGNORECASE)
-    return definition
+    """Cache le terme s'il apparaît dans sa propre définition : entier, son sigle entre parenthèses, et chacun de ses mots
+    importants (« points de base », « les dividendes »…), au singulier comme au pluriel."""
+    words = [term, *re.findall(r"\(([^)]+)\)", term)]  # « Produit intérieur brut (PIB) » → aussi « PIB »
+    words += [word for word in re.findall(r"[^\W\d_]+", term) if len(word) >= 4 or word.isupper() and len(word) >= 3]
+    for word in sorted({word.rstrip("s") if len(word) >= 4 else word for word in words}, key=len, reverse=True):
+        definition = re.sub(rf"\b{re.escape(word)}s?\b", "…", definition, flags=re.IGNORECASE)
+    return re.sub(r"…(?:[ ’'](?:de |d'|du |des )?…)+", "…", definition)
+
+
+def streak(answers: list[str], quiz: list[Question]) -> int:
+    """Le nombre de bonnes réponses d'affilée, jusqu'à la dernière donnée."""
+    count = 0
+    for given, question in zip(answers, quiz):
+        count = count + 1 if given == question.answer else 0
+    return count
 
 
 def make_question(answer: str, rng: random.Random, glossary=GLOSSARY) -> Question:

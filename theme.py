@@ -2188,6 +2188,45 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   .stApp .fv-hero.has-obj:has([data-obj="quiz"]) .fv-hero-copy { padding-block: 1rem; }
   .stApp .fv-hero.has-obj:has([data-obj="quiz"]) .fv-hero-title { font-size: 3.2rem !important; }
 }
+/* ==== Étape 67 : les objets photographiés (scene3d.photo, photos.js) ====================================================
+   Une image posée sur le sol de l'en-tête ; une toile de la même taille la remplace pendant qu'elle pivote. */
+.fv-photo { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.fv-photo.can-turn { cursor: grab; } .fv-photo.can-turn:active { cursor: grabbing; }
+.fv-photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.fv-photo-canvas { position: absolute; pointer-events: none; }
+.fv-hero.has-obj:has(.fv-photo) { --fv-px: 74%; --fv-py: 84%; }
+kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px solid var(--fv-line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--fv-surface);
+  color: var(--fv-text); font: 600 .78em/1.4 "Inter", var(--fv-sans); text-align: center; }
+.sp-keys { margin-left: .8rem; font-size: .86rem; color: var(--fv-muted); }
+@media (hover: none), (max-width: 900px) { .sp-keys { display: none; } }
+/* une place boursière : un point sur le globe, son nom et sa séance */
+.fv-spot { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; transition: opacity .2s ease; --tone: var(--fv-muted); }
+.fv-spot[data-tone="up"] { --tone: var(--fv-up); } .fv-spot[data-tone="down"] { --tone: var(--fv-down); }
+.fv-spot.is-away { opacity: 0; pointer-events: none; }
+.fv-spot i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border: 2.5px solid #fff; border-radius: 50%; background: var(--tone); box-shadow: 0 1px 4px rgb(0 0 0 / .4); transition: scale .15s ease; }
+.fv-spot i::after { content: ""; position: absolute; inset: -13px; }   /* une cible assez large pour le doigt */
+.fv-spot:hover i, .fv-spot:focus-visible i { scale: 1.3; }
+.fv-spot span { position: absolute; left: 14px; top: -14px; padding: .22rem .55rem; border: 1px solid var(--fv-line); border-radius: 8px; white-space: nowrap;
+  background: var(--fv-surface); color: var(--fv-text); font: 600 .8rem/1.25 "Inter", var(--fv-sans); box-shadow: 0 2px 10px rgb(0 0 0 / .16); }
+.fv-spot em { font-style: normal; color: var(--tone); font-variant-numeric: tabular-nums; }
+.fv-spot[data-id="^FCHI"] span { left: auto; right: 14px; top: 2px; } .fv-spot[data-id="^FTSE"] span { left: auto; right: 14px; top: -32px; }
+.fv-spot[data-id="^GDAXI"] span { top: -30px; } .fv-spot[data-id="^GSPC"] span { left: auto; right: 14px; }
+.fv-spot[data-id="000001.SS"] span { top: -26px; } .fv-spot[data-id="^HSI"] span { top: 0; }
+.fv-spot:is(:hover, :focus-visible) { z-index: 4; } .fv-spot:is(:hover, :focus-visible) span { border-color: var(--tone); }
+.fv-spot:focus-visible { outline: 0; } .fv-spot:focus-visible i { outline: 3px solid var(--fv-brand); outline-offset: 2px; }
+/* un livre du glossaire : toute sa tranche se clique */
+.fv-spot.is-zone { left: -1.6rem; top: -5.5rem; width: 3.2rem; height: 11rem; border-radius: 8px; }
+.fv-spot.is-zone:focus-visible { outline: 3px solid var(--fv-brand); }
+/* les pièces : une photo et, dessous, le nom, le cours et la variation */
+.fv-coins3d { position: absolute; inset: 1rem 1.4rem 2.6rem 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; }
+.fv-coins3d[data-count="3"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+.fv-coin3d { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; min-width: 0; }
+.stApp .fv-hero.has-obj .fv-coin3d .fv-obj { position: relative; inset: auto; width: 100%; height: 100%; margin: 0; }
+.fv-coins3d[data-count="3"] .fv-coin3d:not(:first-child) .fv-photo { scale: .94; transform-origin: 50% 100%; }
+.fv-coins3d[data-count="3"] .fv-coin3d:first-child { order: 2; } .fv-coins3d[data-count="3"] .fv-coin3d:nth-child(2) { order: 1; } .fv-coins3d[data-count="3"] .fv-coin3d:nth-child(3) { order: 3; }
+.fv-coin3d p { display: grid; gap: .1rem; margin: .5rem 0 0 !important; text-align: center; line-height: 1.3; font-size: .95rem; color: var(--fv-text); }
+.fv-coin3d p b { font-weight: 700; } .fv-coin3d p span, .fv-coin3d p em { font-style: normal; font-variant-numeric: tabular-nums; }
+.fv-coin3d em.up { color: var(--fv-up); } .fv-coin3d em.down { color: var(--fv-down); } .fv-coin3d em { color: var(--fv-muted); font-weight: 600; }
 </style>
 
 """

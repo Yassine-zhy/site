@@ -105,7 +105,24 @@ _NEWS_WORDS = {
     "court", "courte", "trimestre", "quarter", "premier", "premiere",
     # étape 66 : vus dans « Les sujets qui montent »
     "prix", "close", "closes", "higher", "lower", "canadian", "livret", "declares", "rises", "falls", "gains", "drops", "valeur",
+    # étape 67 : des adverbes et des mots de communiqué, jamais un sujet à eux seuls
+    "ahead", "etf", "etfs", "dividend", "dividends", "dividende", "dividendes", "fund", "funds", "announces", "announce", "declared",
+    "distribution", "distributions", "monthly", "quarterly", "results", "resultats", "earnings", "outcome", "structured", "launches",
+    "investors", "investor", "analyst", "analysts", "forecast", "outlook", "surge", "surges", "jump", "jumps", "slips", "slump",
+    "record", "since", "reuters", "bloomberg", "agence", "before", "during", "while", "without", "despite", "against", "between", "across", "under", "near", "holiday",
 }
+
+
+# Les noms communs qui font un vrai sujet (écrits comme normalize() les rend : sans majuscule ni accent)
+ECONOMY = frozenset("""
+    inflation recession croissance growth budget deficit dette debt impots tax taxes tarifs tariff tariffs douane droits
+    chomage emploi jobs unemployment salaires wages taux rates obligations bonds treasury yields
+    petrole oil gaz gas essence electricite energie energy nucleaire nuclear uranium or gold argent silver cuivre copper lithium ble wheat
+    cacao cocoa cafe coffee immobilier housing mortgage loyers rent banques banks assurance insurance epargne retraite retraites pensions
+    crypto bitcoin ether ethereum stablecoin stablecoins blockchain tokenisation chips semiconductors semi-conducteurs puces
+    intelligence robots automobile autos aviation defense luxe luxury retail pharma ipo fusion merger mergers acquisition greve strike
+    sanctions elections shutdown consommation spending exportations exports importations imports productivite faillite bankruptcy
+""".split())
 
 
 def title_terms(title: str) -> set[str]:
@@ -122,22 +139,30 @@ def rising_topics(articles: list[Article], now: datetime | None = None, recent_h
     """Les sujets dont on parle beaucoup plus ces dernières heures qu'avant.
 
     Pour chaque terme : nombre de dépêches récentes qui le contiennent, comparé à ce qu'on attendrait d'après les
-    dépêches plus anciennes (à volume égal). On garde les plus fortes « surprises ».
+    dépêches plus anciennes (à volume égal). On garde les plus fortes « surprises ». Un sujet est repris par au moins deux
+    médias : une série de communiqués du même émetteur n'en est pas un, ni le nom d'un média.
     Renvoie [(terme, dépêches récentes, dépêches plus anciennes), …].
     """
     now = now or datetime.now(timezone.utc)
     cutoff = now - timedelta(hours=recent_hours)
-    recent = [title_terms(a.title) for a in articles if a.published >= cutoff]
+    fresh = [a for a in articles if a.published >= cutoff]
+    recent = [title_terms(a.title) for a in fresh]
     older = [title_terms(a.title) for a in articles if a.published < cutoff]
     if not recent:
         return []
     recent_counts = Counter(term for terms in recent for term in terms)
     older_counts = Counter(term for terms in older for term in terms)
+    media: dict[str, set[str]] = {}
+    for article, terms in zip(fresh, recent):
+        for term in terms:
+            media.setdefault(term, set()).add(article.source)
+    names = {word for a in articles for word in (normalize(a.source), *normalize(a.source).split()) if len(word) > 3}
+    several = len({a.source for a in fresh}) > 1
     ratio = len(recent) / max(len(older), 1)
 
     scored = []
     for term, count in recent_counts.items():
-        if count < minimum:
+        if count < minimum or term in names or several and len(media[term]) < 2:
             continue
         surprise = count - older_counts[term] * ratio  # au-delà de ce qu'on attendait
         if surprise > 0:
@@ -147,28 +172,43 @@ def rising_topics(articles: list[Article], now: datetime | None = None, recent_h
 
     # Une paire de mots (« rate cut ») remplace les mots seuls qu'elle contient, pour éviter les doublons.
     chosen: list[tuple[str, int, int]] = []
+    titles = [a.title for a in fresh]
     for _, term, count, before in scored:
+        if not is_subject(term, titles):
+            continue
         if any(term in other or other in term for other, _, _ in chosen):
             continue
         chosen.append((term, count, before))
         if len(chosen) == top:
             break
-    titles = [a.title for a in articles if a.published >= cutoff]
     return [(original_spelling(term, titles), count, before) for term, count, before in chosen]
 
 
-def original_spelling(term: str, titles: list[str]) -> str:
-    """Retrouve l'écriture la plus fréquente d'un terme dans les titres (« spacex » -> « SpaceX »).
+def _forms(term: str, titles: list[str]) -> Counter:
+    """Les écritures d'un terme dans les titres. Les petits mots sautés entre deux mots reviennent (« Bank of Canada »).
 
     normalize() ne change pas la longueur d'un texte latin (« é » devient « e ») : la position du terme dans le
     titre normalisé est donc aussi sa position dans le titre d'origine.
     """
+    pattern = re.compile(r"(?<![a-z0-9])" + r"\W+(?:\w{1,3}\W+){0,2}?".join(map(re.escape, term.split())) + r"(?![a-z0-9])")
     forms: Counter = Counter()
     for title in titles:
-        position = normalize(title).find(term)
-        if position >= 0:
-            forms[title[position:position + len(term)]] += 1
+        found = pattern.search(normalize(title))
+        if found:
+            forms[title[found.start():found.end()]] += 1
+    return forms
+
+
+def original_spelling(term: str, titles: list[str]) -> str:
+    """Retrouve l'écriture la plus fréquente d'un terme dans les titres (« spacex » -> « SpaceX »)."""
+    forms = _forms(term, titles)
     return forms.most_common(1)[0][0] if forms else term
+
+
+def is_subject(term: str, titles: list[str]) -> bool:
+    """Un mot seul est un sujet s'il parle d'économie (ECONOMY) ou si c'est un nom propre, toujours écrit avec une majuscule :
+    « Anthropic » oui, « grâce » ou « groupe » non."""
+    return " " in term or term in ECONOMY or not any(form[:1].islower() for form in _forms(term, titles))
 
 
 def most_covered(articles: list[Article]) -> list[tuple[Article, int]]:

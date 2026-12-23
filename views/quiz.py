@@ -8,7 +8,7 @@ import showpieces
 import theme
 from core import storage
 from core.glossary import GLOSSARY, SECTIONS
-from core.quiz import make_quiz, verdict
+from core.quiz import make_quiz, streak, verdict
 from theme import esc
 from ui import current_user, end_page
 
@@ -34,6 +34,13 @@ def next_question() -> None:
         if best["total"] == 0 or score / len(state.quiz) > best["score"] / best["total"]:
             storage.set_setting(user, "quiz_best", {"score": score, "total": len(state.quiz)})
         storage.set_setting(user, "quiz_played", storage.get_setting(user, "quiz_played", 0) + 1)
+
+
+def again(questions: list) -> None:
+    """Callback : les questions ratées seulement, leurs réponses dans un autre ordre."""
+    for question in questions:
+        random.shuffle(question.choices)
+    state.quiz, state.quiz_index, state.quiz_answers = questions, 0, []
 
 
 def restart() -> None:
@@ -83,7 +90,12 @@ if index >= len(quiz):
             for given, q in mistakes
         )
         st.html(theme.card(f'<dl class="fv-gloss">{items}</dl>'))
-    st.button("Rejouer", type="primary", icon=":material/replay:", on_click=restart)
+    with st.container(horizontal=True, gap="small"):
+        if mistakes:
+            many = len(mistakes) > 1
+            st.button("Refaire mes erreurs" if many else "Refaire mon erreur", type="primary", icon=":material/replay:", on_click=again,
+                      args=([q for _, q in mistakes],))
+        st.button("Nouveau quiz", type="secondary" if mistakes else "primary", icon=":material/shuffle:", on_click=restart)
     end_page()
 
 # --- Une question ----------------------------------------------------------------------------------
@@ -96,14 +108,17 @@ st.html(f'<section class="sp-ask"><p>{esc(question.definition)}</p></section>')
 # quand on répond, et la suite est toujours sous les yeux.
 with st.container(key="fvquizbar", horizontal=True, vertical_alignment="center"):
     if not answered:
-        st.html('<p class="sp-hint">Quel terme correspond à cette définition ?</p>')
+        st.html('<p class="sp-hint">Quel terme correspond à cette définition ?'
+                '<span class="sp-keys"> Au clavier : <kbd>A</kbd> <kbd>B</kbd> <kbd>C</kbd> <kbd>D</kbd></span></p>')
     else:
         last = index + 1 == len(quiz)
         st.button("Voir mon score" if last else "Question suivante", type="primary",
                   icon=":material/flag:" if last else ":material/arrow_forward:", on_click=next_question)
         correct = answers[index] == question.answer
+        run = streak(answers[:index + 1], quiz)
+        praise = f"Bonne réponse, {run} d'affilée !" if run > 1 else "Bonne réponse !"
         st.html(f'<p class="fv-quiz-feedback {"is-right" if correct else "is-wrong"}">'
-                + ("Bonne réponse !" if correct else f"Raté : la bonne réponse était « {esc(question.answer)} ».")
+                + (praise if correct else f"Raté : la bonne réponse était « {esc(question.answer)} ».")
                 + "</p>")
 
 with st.container(key="fvcards"):

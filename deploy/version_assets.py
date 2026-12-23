@@ -34,7 +34,7 @@ def stamp(source: str, version: str) -> str:
 
 def main(root: Path = FV3D) -> str:
     files = sorted(root.rglob("*.js"))
-    version = fingerprint([*files, *root.glob("img/*")])   # les images et les pièces de Blender portent la même version
+    version = fingerprint([*files, *root.glob("img/*"), *root.parent.glob("objects/*/*")])   # les images et les photos de Blender portent la même version
     for path in files:
         source = path.read_text(encoding="utf-8")
         if (stamped := stamp(source, version)) != source:

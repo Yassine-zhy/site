@@ -22,6 +22,8 @@ import { MODELS } from "./models.js";
 import { outline, palette } from "./kit.js";
 import { environment, Mirror } from "./studio.js";
 import { isPhone } from "./phone.js";
+import { power } from "./power.js";
+import { perform } from "./act.js";
 
 const reduced = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 const finePointer = () => window.matchMedia("(hover: hover) and (pointer: fine)").matches;
@@ -77,7 +79,7 @@ class Lens {
     this.scene = scene; this.camera = camera;
     if (this.phone) return;   // téléphone : ni halo ni composeur, draw() rend la scène directement
     if (!this.composer) {   // l'image passe par trois étapes : la scène, le halo, puis les couleurs de l'écran
-      const target = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: coarse() ? 2 : 4 });
+      const target = new THREE.WebGLRenderTarget(w * dpr, h * dpr, { type: THREE.HalfFloatType, samples: coarse() || power().level ? 2 : 4 });
       this.composer = new EffectComposer(this.renderer, target);
       this.pass = new RenderPass(scene, camera);
       this.composer.addPass(this.pass);
@@ -160,7 +162,7 @@ class Vitrine {
     this.goal = { pos: this.cam.pos.clone(), look: this.cam.look.clone() };
     const last = recent.get(this.kind);
     // le temps du montage, en secondes ; un objet que la page vient de redessiner (nouveaux cours) ne le rejoue pas
-    this.t = reduced() || (last && performance.now() - last < 30_000) ? 99 : 0;
+    this.t = reduced() || power().level > 2 || (last && performance.now() - last < 30_000) ? 99 : 0;
     this.yaw = 0; this.yawGoal = 0; this.spin = 0; this.tiltX = 0; this.tiltY = 0;
     this.hover = null; this.touched = null; this.visible = false; this.dirty = true; this.bump = 0;
     this.labels = new Map();
@@ -185,7 +187,7 @@ class Vitrine {
     this.scene.add(this.pivot);
     // en scène, sur ordinateur : le sol reflète l'objet (la ville, elle, n'est pas posée sur un sol poli)
     this.lens.mirror?.dispose();
-    this.lens.mirror = this.stage && !this.lens.phone && this.model.studio === "studio" ? new Mirror(this.scene, this.pivot, dark) : null;
+    this.lens.mirror = this.stage && !this.lens.phone && !power().level && this.model.studio === "studio" ? new Mirror(this.scene, this.pivot, dark) : null;
   }
   // Le visiteur change de thème : même toile, même contexte WebGL, la scène est refaite aux nouvelles couleurs. Avant,
   // la vitrine était détruite (contexte rendu au navigateur) puis recréée sur la même toile : sur téléphone, le
@@ -221,7 +223,7 @@ class Vitrine {
     // un téléphone dessine moins de pixels : l'objet reste net, la batterie tient
     // un écran ordinaire (1 pixel par point) en dessine 1,5 fois plus : les bords ne sont plus en escalier
     const dpr = isPhone() ? Math.min(window.devicePixelRatio || 1, this.model.studio ? 1.5 : 1.25)
-      : Math.min(Math.max(window.devicePixelRatio || 1, 1.5), coarse() || w * h > 400_000 ? 1.5 : 2);
+      : power().level ? 1 : Math.min(Math.max(window.devicePixelRatio || 1, 1.5), coarse() || w * h > 400_000 ? 1.5 : 2);
     this.css = [slotW, slotH];
     this.full = { w, h, ox, oy };
     this.model.frame?.(slotW / slotH);
@@ -348,7 +350,7 @@ class Vitrine {
     if (Math.abs(this.spin) > 0.001 && !reduced()) { this.yawGoal += this.spin * dt; this.spin *= Math.exp(-dt * 3); busy = true; }
     // l'objet se tourne un peu vers le pointeur (souris seulement)
     let tx = 0, ty = 0;
-    if (pointer && !reduced() && !this.model.fixed) {   // une maquette « fixe » ne suit pas la souris
+    if (pointer && !reduced() && !this.model.fixed && power().level < 2) {   // une maquette « fixe » ne suit pas la souris
       const box = this.el.getBoundingClientRect();
       tx = Math.max(-1, Math.min(1, (pointer.x - (box.left + box.width / 2)) / window.innerWidth * 2)) * 0.16;
       ty = Math.max(-1, Math.min(1, (pointer.y - (box.top + box.height / 2)) / window.innerHeight * 2)) * 0.05;
@@ -399,6 +401,12 @@ class Vitrine {
     }
     for (const [id, node] of this.labels) if (!seen.has(id)) { node.remove(); this.labels.delete(id); }
   }
+  slower() {   // la machine peine (power.js) : moins de pixels, plus de reflet, et bientôt une image fixe
+    this.lens.mirror?.dispose();
+    this.lens.mirror = null;
+    if (power().level > 2) { this.t = 99; this.spin = 0; }
+    this.resize();
+  }
   dispose() {
     this.disposed = true;
     recent.set(this.kind, performance.now());
@@ -414,73 +422,6 @@ class Vitrine {
     this.lens.dispose();
     this.canvas.remove();   // son contexte est rendu (perdu pour de bon) : une prochaine vitrine prendra une toile neuve
   }
-}
-
-// --- Ce que fait un clic sur une maquette (l'action est donnée par la page : scene3d.OBJECTS) -----------------------
-//   search  écrire le nom visé dans un champ de recherche de la page, puis aller aux résultats (la ville : ses dépêches)
-//   reveal  aller à l'élément de la page qui porte le nom visé, et le faire briller (une tuile, une ligne de tableau)
-//   ask     poser à l'assistant la question portée par la fiche visée
-//   next    aller au contenu qui suit l'en-tête (le formulaire, le tableau…)
-function perform(act, key, el) {
-  // la page défile dans stMain, pas dans window : scrollIntoView en douceur y reste parfois sans effet
-  // et un défilement en cours s'arrête si la page bouge (Streamlit redessine) : on vérifie, puis on termine
-  const show = (node, block = "center", tries = 2) => {
-    const main = node.closest('[data-testid="stMain"]');
-    if (!main) { node.scrollIntoView({ block }); return; }
-    const goal = () => {
-      const r = node.getBoundingClientRect(), m = main.getBoundingClientRect();
-      const gap = block === "center" ? Math.max(90, (m.height - r.height) / 2) : 90;   // sous la barre de Streamlit
-      return Math.min(main.scrollHeight - main.clientHeight, Math.max(0, main.scrollTop + r.top - m.top - gap));
-    };
-    // le tournage de la bande-annonce (tools/footage.py) mène lui-même le défilement, image par image
-    if (window.__fvObjs?.scroller) { window.__fvObjs.scroller(main, goal()); return; }
-    const smooth = tries > 0 && !reduced();
-    main.scrollTo({ top: goal(), behavior: smooth ? "smooth" : "auto" });
-    if (smooth) setTimeout(() => { if (node.isConnected && Math.abs(goal() - main.scrollTop) > 40) show(node, block, tries - 1); }, 1200);
-  };
-  const flash = (node) => {
-    node.classList.remove("fv-flash");
-    void node.offsetWidth;   // relance l'animation si l'élément brillait déjà
-    node.classList.add("fv-flash");
-    setTimeout(() => node.classList.remove("fv-flash"), 2000);
-  };
-  const next = () => {   // le premier bloc de la page après celui de la maquette
-    let block = el.closest('[data-testid="stElementContainer"]');
-    while (block && !block.nextElementSibling) block = block.parentElement?.closest('[data-testid="stElementContainer"], [data-testid="stVerticalBlock"]');
-    let target = block?.nextElementSibling;
-    while (target && target.offsetHeight < 8) target = target.nextElementSibling;   // les blocs invisibles (le moteur 3D)
-    if (target) show(target, "start");
-  };
-  const type = (field, value, Proto) => {   // comme au clavier : React voit la saisie, puis la touche Entrée
-    Object.getOwnPropertyDescriptor(Proto.prototype, "value").set.call(field, value);
-    field.dispatchEvent(new Event("input", { bubbles: true }));
-    field.dispatchEvent(new KeyboardEvent("keydown", { key: "Enter", code: "Enter", keyCode: 13, bubbles: true }));
-  };
-  if (act.type === "film") {   // le film du jour : l'immeuble cliqué devient la scène (motion.js, installFilm)
-    if (key) el.dispatchEvent(new CustomEvent("fv-film-pick", { bubbles: true, detail: key }));
-    return;
-  }
-  if (act.type === "search" && key) {
-    const field = [...document.querySelectorAll('[data-testid="stTextInput"] input')]
-      .find((input) => (input.placeholder || "").startsWith(act.input || ""));
-    if (field) {
-      type(field, key, HTMLInputElement);
-      // le temps que Streamlit redessine le fil filtré ; show() rattrape un redessin plus lent
-      setTimeout(() => { const target = document.querySelector(act.then || "#fv-fil"); if (target) show(target, "start"); }, 1000);
-      return;
-    }
-  }
-  if (act.type === "reveal" && key) {
-    const nodes = [...document.querySelectorAll(act.in)].filter((node) => node.textContent.includes(key));
-    const node = nodes.sort((a, b) => a.textContent.length - b.textContent.length)[0];   // le plus précis
-    if (node) { show(node); flash(node); return; }
-  }
-  if (act.type === "ask") {
-    const box = document.querySelector('[data-testid="stChatInputTextArea"]');
-    if (box && key) { type(box, key, HTMLTextAreaElement); return; }
-    if (box) { show(box); box.focus({ preventScroll: true }); return; }
-  }
-  next();
 }
 
 // --- Le chef d'orchestre ------------------------------------------------------------------------------------------
@@ -509,7 +450,7 @@ export function installVitrines() {
       Object.assign(state, { dark, page });
       for (const v of live.values()) if (!v.dead) v.retheme(dark);
     }
-    for (const el of document.querySelectorAll(".fv-obj[data-obj]")) {
+    for (const el of document.querySelectorAll(".fv-obj[data-obj]:not([data-photo])")) {
       if (Number(el.dataset.fvLost || 0) > 3) continue;   // perdue trop souvent : elle reste cachée
       // une maquette cachée par la page (en-tête sur téléphone, étape 45) : aucun contexte WebGL, aucun rendu
       if (!el.getClientRects().length) { const gone = live.get(el); if (gone) { gone.dispose(); live.delete(el); } continue; }
@@ -546,13 +487,15 @@ export function installVitrines() {
 
   let pointer = null;
   if (finePointer()) window.addEventListener("pointermove", (e) => { pointer = { x: e.clientX, y: e.clientY }; }, { passive: true });
-  let last = performance.now();
+  let last = performance.now(), drew = false;
   const frame = (now) => {
     requestAnimationFrame(frame);
-    const phone = isPhone();
-    if (phone && now - last < 30) return;   // téléphone : 30 images par seconde au plus (dt s'accumule)
-    const dt = Math.min(0.1, Math.max(0, (now - last) / 1000));
+    const phone = isPhone(), gear = power();
+    if ((phone || gear.level === 2) && now - last < 30) return;   // téléphone : 30 images par seconde au plus (dt s'accumule)
+    const gap = now - last, dt = Math.min(0.1, Math.max(0, gap / 1000));
     last = now;
+    const before = drew;
+    drew = false;
     if (!document.hidden && !window.__fvObjs.manual) {
       const story = window.__fvStory?.el ? window.__fvStory : null;
       const shown = [];
@@ -565,9 +508,22 @@ export function installVitrines() {
           if (v.t < 99) { v.t = 99; v.dirty = true; }
           if (!v.dirty && !v.moving && !v.model.stale?.()) continue;   // stale : une image vient d'arriver
         }
-        v.moving = v.step(dt, pointer, v.el.closest(".fv-story") ? story : v.el.closest(".fv-film") ? window.__fvFilm : null);
-        if (v.moving) v.lens.draw();
+        // image fixe : on ne redessine que si le visiteur touche l'objet, si sa taille ou une image change, ou si la caméra
+        // doit changer de place (l'entreprise choisie sur l'accueil), et dans ce cas elle y va d'un coup
+        const film = v.el.closest(".fv-story") ? story : v.el.closest(".fv-film") ? window.__fvFilm : null;
+        if (gear.level > 2) {
+          const pose = film ? `${film.kinds?.[film.chapter]}|${JSON.stringify(film.picked ?? null)}` : "";
+          const still = !v.dirty && v.pose === pose && Math.abs(v.spin) < 0.001 && !v.model.stale?.();
+          if (still) continue;
+          v.pose = pose;
+          for (let i = 0; i < 40; i++) v.step(0.1, null, film);   // la caméra, le survol et l'élan arrivent à leur terme
+          v.lens.draw();
+          continue;
+        }
+        v.moving = v.step(dt, pointer, film);
+        if (v.moving) { v.lens.draw(); drew = true; }
       }
+      if (before && drew && !phone && gear.feel(gap)) for (const v of live.values()) if (!v.dead) v.slower();
     }
   };
   requestAnimationFrame(frame);
