@@ -396,6 +396,12 @@ def _cookie_rows(cfg: LegalConfig) -> list[list[str]]:
     rows.append(["`stActiveTheme-…` (stockage local du navigateur)", "Streamlit",
                  "Retient le thème d'affichage (clair, sombre ou celui du système) ; ne t'identifie pas",
                  "Jusqu'à ce que tu l'effaces", "Oui (préférence d'affichage)"])
+    rows.append(["`fv-visite` (stockage local du navigateur)", "FinVeille",
+                 "Retient l'heure de ta dernière visite pour te montrer les nouvelles dépêches ; jamais envoyée au site",
+                 "Jusqu'à ce que tu l'effaces", "Oui (confort de lecture)"])
+    rows.append(["`fv-power` (stockage de session du navigateur)", "FinVeille",
+                 "Retient si ton appareil affiche la 3D avec aisance, pour l'alléger sinon ; jamais envoyé au site",
+                 "Jusqu'à la fermeture de l'onglet", "Oui (préférence d'affichage)"])
     return rows
 
 

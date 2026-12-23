@@ -2206,6 +2206,10 @@ kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px s
 .fv-share:hover { background: var(--fv-hover, color-mix(in srgb, var(--fv-text) 7%, transparent)); }
 .fv-share:focus-visible { outline: 2px solid var(--fv-brand); outline-offset: 2px; }
 .fv-share.is-done { color: var(--fv-up); }
+/* Le repère « Depuis ta dernière visite » du fil (engine.js) */
+.st-key-fvpanel_feed[data-fresh]::before { content: attr(data-fresh); display: block; box-sizing: border-box; width: 100%; padding: .7rem 1.1rem; border-bottom: 1px solid var(--fv-line);
+  color: var(--fv-brand); font: 600 .86rem/1.4 "Inter", var(--fv-sans); }
+.st-key-fvpanel_feed .stVerticalBlock.stVerticalBlock[data-known] { border-top: 2px solid var(--fv-brand) !important; }   /* sous ce trait bleu : déjà là à la visite d'avant */
 .sp-keys { margin-left: .8rem; font-size: .86rem; color: var(--fv-muted); }
 @media (hover: none), (max-width: 900px) { .sp-keys { display: none; } }
 /* une place boursière : un point sur le globe, son nom et sa séance */
