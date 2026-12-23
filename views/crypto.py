@@ -6,6 +6,7 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+import showpieces
 import theme
 from coins import CSS as SEARCH_CSS, search_box
 from core.crypto import fear_greed_label, source_label
@@ -40,6 +41,9 @@ st.html(SEARCH_CSS + """<style>
 search_column, _ = st.columns([1, 1.6])
 with search_column:
     search_box("crypto_search")
+
+if pieces := showpieces.bubbles_html(coins):
+    st.html(showpieces.STYLE + pieces)
 
 history = load_fear_greed()
 

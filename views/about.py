@@ -10,7 +10,8 @@ from core.config import RSS_FEEDS
 from core.glossary import GLOSSARY
 from theme import esc
 
-STEPS = len(list((Path(__file__).parent.parent / "guide").glob("[0-9][0-9]-*.md")))  # une étape = un guide
+# le numéro du dernier guide (quelques étapes partagent un guide : en compter les fichiers donnait trop peu)
+STEPS = max(int(path.name[:2]) for path in (Path(__file__).parent.parent / "guide").glob("[0-9][0-9]-*.md"))
 STACK = ["Python", "Streamlit", "Three.js, WebGL", "Altair", "pandas", "yfinance", "PostgreSQL", "Gemini",
          "Playwright", "pytest"]
 

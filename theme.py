@@ -2159,6 +2159,35 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-item.has-thumb:has(.fv-thumb.is-broken) { grid-template-columns: 4.4rem minmax(0, 1fr) !important; }
 .fv-media.is-broken { background: linear-gradient(200deg, #1f3a7a, #0b1020 75%) !important; } .fv-media.is-broken > img { visibility: hidden; }
 @media (max-width: 640px) { .fv-item.has-thumb:has(.fv-thumb.is-broken) { grid-template-columns: minmax(0, 1fr) !important; } }
+/* ==== Étape 66 : le grand écran ==========================================================================================
+   Sur ordinateur, tout le site prend la largeur de la barre du haut, et l'en-tête de chaque page devient une scène : l'objet
+   3D remplit la place qu'on lui donne (le moteur le cadre dans .fv-obj), le titre est à son échelle. */
+@media (min-width: 1200px) {
+  .stApp [data-testid="stMainBlockContainer"] { max-width: 1580px; padding-inline: clamp(3rem, 5vw, 5.5rem); }
+  .stApp .fv-film { margin-inline: 0; }
+  /* la barre du haut s'aligne sur les bords du contenu, quelle que soit la largeur de l'écran */
+  header[data-testid="stHeader"] { --edge: calc(max(0px, (100% - 1580px) / 2) + clamp(3rem, 5vw, 5.5rem)); left: var(--edge); right: var(--edge); }
+  .st-key-fvaccount { right: calc(max(0px, (100% - 1580px) / 2) + clamp(3rem, 5vw, 5.5rem) + 3.3rem); }
+  .stApp .fv-hero.has-obj { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); min-height: clamp(25rem, 52vh, 36rem); margin-bottom: 1.6rem; border-radius: 24px; }
+  .stApp .fv-hero.has-obj .fv-hero-copy { padding: 2rem 0 2rem 3.2rem; }
+  .stApp .fv-hero.has-obj:has(.fv-hero-aside) .fv-hero-copy { padding-bottom: 1.8rem; }
+  .stApp .fv-hero.has-obj .fv-hero-title { font-size: clamp(3.4rem, 5.3vw, 6rem) !important; line-height: .98 !important; letter-spacing: -.052em !important; text-wrap: balance; }
+  .stApp .fv-hero.has-obj .fv-hero-dek { max-width: 42ch; margin-top: 1.1rem; font-size: 1.12rem; line-height: 1.5; }
+  .stApp .fv-hero.has-obj .fv-hero-aside { padding: 0 0 2rem 3.2rem; }
+  .stApp .fv-hero.has-obj .fv-float-value { font-size: 1.6rem; }
+  .stApp .fv-hero.has-obj .fv-float:only-child .fv-float-value { font-size: clamp(5rem, 8vw, 8rem) !important; }
+  .stApp .fv-hero.has-obj .fv-float:only-child .fv-float-delta { font-size: 1.8rem; }
+  .stApp .fv-hero.has-obj .fv-obj { inset: 0 0 0 -3rem; }
+  .stApp .fv-hero.has-obj .fv-obj-wrap:has(figcaption) .fv-obj { bottom: 1.6rem; }
+  /* une page-outil : l'outil doit être visible dès l'arrivée, l'en-tête reste plus bas */
+  .stApp .fv-hero.has-obj:has(:is([data-obj="stairs"], [data-obj="quiz"], [data-obj="duel"], [data-obj="books"], [data-obj="orb"], [data-obj="bell"], [data-obj="member"], [data-obj="gear"], [data-obj="console"])) { min-height: clamp(19rem, 36vh, 26rem); }
+  .st-key-fvmosaic { grid-auto-rows: 18.5rem; }
+  .stApp .fv-section h2 { font-size: 2rem !important; }
+  /* le quiz : la question et ses quatre cartes tiennent sur un écran de portable */
+  .stApp .fv-hero.has-obj:has([data-obj="quiz"]) { min-height: 13rem; margin-bottom: 1rem; }
+  .stApp .fv-hero.has-obj:has([data-obj="quiz"]) .fv-hero-copy { padding-block: 1rem; }
+  .stApp .fv-hero.has-obj:has([data-obj="quiz"]) .fv-hero-title { font-size: 3.2rem !important; }
+}
 </style>
 
 """
@@ -2458,6 +2487,11 @@ def credit_html() -> str:
     initials = "".join(part[0] for part in AUTHOR.split()[:2])
     return (f'<a class="fv-credit" href="./about"><span class="fv-credit-avatar" aria-hidden="true">{esc(initials)}</span>'
             f'<span>Créé par un étudiant, <b>{esc(AUTHOR)}</b></span></a>')
+
+
+def tidy(title: str) -> str:
+    """Un titre dont la ponctuation double (« : », « ? », « % »…) ne passe jamais seule à la ligne."""
+    return re.sub(r" ([%?!:;»€])", "\u00a0\\1", title)
 
 
 def _plural(count: int, words: str) -> str:
