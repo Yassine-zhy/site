@@ -237,7 +237,7 @@ def price_block(symbol: str, currency: str, articles, stats: dict, unit: str = "
         chart = price_chart(closes, currency, period in ("1 an", "5 ans"), markers)
         st.altair_chart(theme.french(chart), width="stretch")
     if not markers.empty:
-        st.caption(f"◆ {len(markers)} dépêche(s) placée(s) sur la courbe : survole un losange pour lire le titre.")
+        st.caption(f"◆ {theme._plural(len(markers), "dépêche placée")} sur la courbe : survole un losange pour lire le titre.")
 
 
 def company_sheet(symbol: str, label: str, articles=(), user: str | None = None) -> None:

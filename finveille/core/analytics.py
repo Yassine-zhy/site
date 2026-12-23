@@ -96,6 +96,12 @@ _NEWS_WORDS = {
     "ans", "mois", "jour", "jours", "semaine", "semaines", "annee", "annees", "fois", "chez", "sans", "sous", "vers",
     "leur", "leurs", "mais", "quand", "comment", "pourquoi", "nouveau", "nouvelle", "nouveaux", "nouvelles",
     "milliard", "euro", "plusieurs", "toujours", "deja", "veut", "peut", "doit", "faut", "etre", "avoir", "voici",
+    # étape 64 : des mots vides ou trop vagues vus dans les tendances
+    "grand", "grande", "grands", "grandes", "petit", "petite", "marche", "marches", "bourse", "hausse", "baisse",
+    "janvier", "fevrier", "mars", "avril", "juin", "juillet", "aout", "septembre", "octobre", "novembre", "decembre",
+    "january", "february", "march", "april", "june", "july", "august", "september", "october", "november", "december",
+    "lundi", "mardi", "mercredi", "jeudi", "vendredi", "samedi", "dimanche", "monday", "tuesday", "wednesday",
+    "thursday", "friday", "saturday", "sunday", "plans", "plan", "chip", "sees", "set", "get", "gets", "open",
 }
 
 

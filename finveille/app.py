@@ -17,7 +17,7 @@ from core import alerts, capacity, storage
 from newsletter import start as start_newsletter
 from public_pages import start as start_public_pages
 from ui import (PageEnd, accounts_at_risk, count_visit, current_user, get_secret, is_admin, load_quotes, load_symbol_quotes,
-                local_mode, sync_cookie)
+                local_mode, start_warmers, sync_cookie)
 from views import legal
 
 # Le logo : un « F » dont la barre du milieu est une courbe qui monte (tools/make_logo.py) ; le nom
@@ -119,6 +119,7 @@ pages = {
 if is_admin(current_user()):  # l'assistant de configuration n'est visible que par l'administrateur
     pages["Outils"].append(st.Page("views/setup.py", title="Configuration", icon=":material/admin_panel_settings:"))
 page = st.navigation(pages, position="top")
+start_warmers()  # les données de toutes les pages, rechargées en continu par le serveur (étape 64)
 count_visit(page.url_path)  # fréquentation anonyme (étape 48) : jour, appareil, page
 try:
     start_public_pages()  # les pages HTML statiques pour les moteurs de recherche (bourse/, glossaire/, resume/)

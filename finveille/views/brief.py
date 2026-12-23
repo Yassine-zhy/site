@@ -103,7 +103,7 @@ with left:
             f'<li>{theme.category_tag(next(k for k, v in CATEGORIES.items() if v == label), label)}'
             f'<a href="{safe_url(a.url)}" target="_blank" rel="noopener">{esc(a.title)}</a>'
             f"<small>{esc(a.source)}, {theme.time_ago(a.published)}"
-            f"{f', reprise par {echoes} autre(s) source(s)' if echoes else ''}</small></li>"
+            f"{f', reprise par {theme._plural(echoes, "autre source")}' if echoes else ''}</small></li>"
             for label, a, echoes in headlines
         )
         st.html(theme.card(f'<ul class="fv-front">{items}</ul>'))

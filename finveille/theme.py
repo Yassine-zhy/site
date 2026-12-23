@@ -2975,11 +2975,11 @@ def area_fill(color: str):
 def end_labels(ends, x, value: str, series: str, color, fmt, span: float):
     """Étiquettes directes au bout des courbes : un point de la couleur de la série (cerclé du fond) et, à côté, le
     nom et la dernière valeur, à la couleur du texte. Deux étiquettes trop proches sont écartées l'une de l'autre
-    (au moins 8 % de la hauteur) pour ne jamais se chevaucher ; le point, lui, reste sur sa courbe."""
+    (au moins 13 % de la hauteur) pour ne jamais se chevaucher ; le point, lui, reste sur sa courbe."""
     import altair as alt
 
     ends = ends.sort_values(value).reset_index(drop=True)
-    gap, positions = span * 0.08, []
+    gap, positions = span * 0.13, []
     for current in ends[value]:
         positions.append(max(current, positions[-1] + gap) if positions else current)
     ends = ends.assign(label_y=positions, label=[f"{name}  {fmt(v)}" for name, v in zip(ends[series], ends[value])])

@@ -21,7 +21,8 @@ from core import crypto, market
 from test_app import HISTORY, app  # noqa: F401  (la fixture qui monte le site complet avec des données factices)
 
 STATIC = Path(__file__).parent.parent / "static" / "fv3d"
-CODES = ["MON", "MAP", "SEC", "MOV", "GRP", "NWS", "IDX", "FX", "AFR", "CRY"]
+CODES = ["Moniteur", "Carte des marchés", "Secteurs", "Mouvements", "Graphique", "Dépêches", "Indices monde", "Devises", "Afrique",
+         "Crypto"]
 
 
 def africa_stocks():
@@ -68,15 +69,15 @@ def test_la_page_terminal_s_affiche_avec_ses_panneaux_et_la_carte(app, monkeypat
     assert not app.exception
     text = page_html(app)
     for code in CODES:
-        assert f'class="tm-code" aria-hidden="true">{code}<' in text
-    assert "FINV›" in text and "Carte des marchés" in text
-    assert "data-obj=" not in text  # ni le globe ni les pièces 3D : de la donnée à la place
+        assert f'<h2 class="tm-title">{code}</h2>' in text
+    assert "FINV›" not in text and "fv-hero-title" in text  # étape 64 : l'en-tête du site, plus la charte d'avant
+    assert 'data-obj="console"' in text
     assert 'class="tm-places"' in text and text.count('class="tm-place') >= 8 and 'class="tm-mon"' in text
     data = map_json(text)
     tabs = {tab["id"]: tab for tab in data["tabs"]}
     assert app.get("vega_lite_chart")  # le grand graphique (S&P 500 absent des cours factices : le premier du moniteur)
     assert [tab["id"] for tab in data["tabs"]] == ["monde", "usa", "europe", "canada", "afrique", "crypto"]
-    assert [tab["name"] for tab in data["tabs"]] == ["MONDE", "ÉTATS-UNIS", "EUROPE", "CANADA", "AFRIQUE", "CRYPTO"]
+    assert [tab["name"] for tab in data["tabs"]] == ["Monde", "États-Unis", "Europe", "Canada", "Afrique", "Crypto"]
     for tab in tabs.values():
         assert tab["bound"] == (6.0 if tab["id"] == "crypto" else 3.0) and 1 <= len(tab["items"]) <= panels.MAP_MAX
         for item in tab["items"]:
@@ -241,9 +242,9 @@ def test_le_html_de_la_carte_porte_ses_donnees_en_json_valide():
 
 
 def test_les_depeches_et_les_cours_se_lisent_sans_planter():
-    articles = [make_article(f"Titre {n}", source="CNBC", hours_ago=n) for n in range(1, 20)]
+    articles = [make_article(f"Titre {n}", source="CNBC", hours_ago=n) for n in range(1, 30)]
     news = panels.news_html(articles)
-    assert news.count("<tr>") == panels.NEWS_ROWS + 1 and "Titre 1<" in news and "Titre 13<" not in news
+    assert news.count("<tr>") == panels.NEWS_ROWS + 1 and "Titre 1<" in news and f"Titre {panels.NEWS_ROWS + 1}<" not in news
     assert 'rel="noopener noreferrer"' in news
     assert panels.news_html([]) == panels.EMPTY and panels.indices_html([]) == panels.EMPTY
     assert panels.fx_html([], {}) == panels.EMPTY and panels.crypto_html([]) == panels.EMPTY
@@ -289,7 +290,7 @@ def test_la_carte_respecte_son_cahier_des_charges():
     ]:
         assert expected in source
     css = panels.STYLE
-    for expected in ["#ffa028", "transition: background-color 400ms", "#9aa0a6", "height: 440px", "min-height: 680px"]:
+    for expected in ["var(--fv-surface)", "transition: background-color 400ms", "var(--fv-brand)", "height: 440px", "min-height: 712px"]:
         assert expected in css or expected.lower() in css.lower()
     assert "<script" not in css and panels.MAP_VERSION and "marketmap.js?v=" in panels.MAP_LOADER
 
@@ -535,15 +536,15 @@ def test_la_barre_des_places_a_huit_horloges_et_les_indices():
     for city in ("New York", "Toronto", "Londres", "Paris", "Francfort", "Tokyo", "Hong Kong", "Johannesburg"):
         assert f'<b class="tm-place-city">{city}</b>' in text
     new_york = re.search(r'<div class="tm-place( is-open)?" data-tz="America/New_York".*?</time>', text, re.S)
-    assert new_york.group(1) and "OUVERT" in new_york.group(0) and "<time class=\"tm-place-time\">15:00</time>" in new_york.group(0)
+    assert new_york.group(1) and "Ouvert" in new_york.group(0) and "<time class=\"tm-place-time\">15:00</time>" in new_york.group(0)
     paris = re.search(r'<div class="tm-place( is-open)?" data-tz="Europe/Paris".*?</time>', text, re.S)
-    assert not paris.group(1) and "FERMÉ" in paris.group(0) and "21:00" in paris.group(0)
+    assert not paris.group(1) and "Fermé" in paris.group(0) and "21:00" in paris.group(0)
     assert "+2,00" in text and "−1,25" in text and "S&amp;P/TSX 60" in text  # l'indice et sa variation
     assert "JSE" not in text  # pas d'indice de Johannesburg : rien
     jse = market.Quote("^J203.JO", "JSE All Share", "Afrique du Sud", "%", 80500.0, 80000.0, HISTORY)
     assert "JSE All Share" in panels.places_html(tuesday, quotes, [jse])
     saturday = panels.places_html(datetime(2026, 12, 12, 11, 0, tzinfo=timezone.utc), quotes)
-    assert "OUVERT" not in saturday and saturday.count("FERMÉ") == 8
+    assert "Ouvert" not in saturday and saturday.count("Fermé") == 8
 
 
 # --- Secteurs, mouvements ----------------------------------------------------------------------------------------------
@@ -609,13 +610,13 @@ def test_le_graphique_decoupe_les_periodes_et_calcule_la_moyenne_mobile():
     assert short["ma"].isna().all()  # moins de 50 séances : pas de moyenne mobile
 
 
-def test_le_graphique_est_un_graphique_altair_noir_avec_le_dernier_cours():
+def test_le_graphique_est_un_graphique_altair_avec_le_dernier_cours():
     frame = panels.chart_frame(long_history(400, last=5000.0), "6M")
     spec = panels.price_chart(frame, "S&P 500").to_dict()
-    assert spec["background"] == "#0b0b0c" and len(spec["layer"]) >= 5
+    assert spec["background"] == "transparent" and len(spec["layer"]) >= 5
     marks = [layer["mark"]["type"] if isinstance(layer["mark"], dict) else layer["mark"] for layer in spec["layer"]]
     assert {"area", "line", "text", "rule", "point"} <= set(marks)
-    assert any(layer["mark"].get("color") == "#ffa028" for layer in spec["layer"] if isinstance(layer["mark"], dict))
+    assert any(layer["mark"].get("color") == panels.theme.SERIES_COLORS[0] for layer in spec["layer"] if isinstance(layer["mark"], dict))
     assert any(layer["encoding"].get("y", {}).get("axis", {}).get("orient") == "right" for layer in spec["layer"]
                if "encoding" in layer)
     flat = frame.assign(ma=math.nan)
