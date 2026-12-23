@@ -76,7 +76,8 @@ theme.page_header(f"{name},", dek, eyebrow="Marchés", accent="la fiche complèt
                   obj_data=scene3d.company_data(symbol, name, header[0].change if header else None, company.sector_peers(symbol))
                   if stock else None)
 if fresh is not None:
-    st.caption(f"Cours : {theme.freshness(fresh).rstrip('.')}.")
+    small = {"GBp": " Il est en pence : 100 pence font 1 livre.", "ZAc": " Il est en cents : 100 cents font 1 rand."}.get(currency, "")
+    st.caption(f"Cours : {theme.freshness(fresh).rstrip('.')}.{small}")
 sheet.actions_row(symbol, name, user, stock)
 
 if stock:

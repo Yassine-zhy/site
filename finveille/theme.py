@@ -756,7 +756,7 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 /* Cryptomonnaies : nom avec logo, jauge de l'indice peur et avidité */
 .fv-coin { display: inline-flex; align-items: center; gap: .55rem; }
 .fv-coin img { width: 20px; height: 20px; border-radius: 50%; }
-.fv-coin small { font-family: var(--fv-mono); }
+.fv-coin small { font-variant-numeric: tabular-nums; }
 .fv-table td img.fv-spark { display: block; width: 96px; height: 28px; margin-left: auto; }
 .fv-gauge-value { display: flex; align-items: baseline; gap: .6rem; margin: .2rem 0 .8rem; }
 .fv-gauge-value b { font-family: var(--fv-mono); font-size: 2.4rem; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
@@ -1200,7 +1200,7 @@ html.fv-3d .fv-3d-caption::before { content: ""; display: inline-block; width: .
 .stApp .fv-stack li { margin: 0; padding: .35rem .8rem; border: 1px solid var(--fv-line-strong); border-radius: 999px;
   font-size: .82rem; font-weight: 500; color: var(--fv-text); background: var(--fv-surface); }
 @media (max-width: 900px) { .fv-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .fv-bento { grid-template-columns: 1fr; } .fv-bento > .is-wide { grid-column: auto; } }
+@media (max-width: 520px) { .fv-bento { gap: .6rem; } .fv-bento > div { padding: .9rem 1rem; } .fv-bento b { font-size: 1.6rem; } }
 
 /* =============================================================================================
    15. Étape 32 : le récit de la séance (accueil), les cours en rouleaux, une typographie de presse
@@ -2174,6 +2174,24 @@ kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px s
 .fv-share:hover { background: var(--fv-hover, color-mix(in srgb, var(--fv-text) 7%, transparent)); }
 .fv-share:focus-visible { outline: 2px solid var(--fv-brand); outline-offset: 2px; }
 .fv-share.is-done { color: var(--fv-up); }
+/* Sur téléphone, les chiffres clés vont deux par deux : la suite de la page arrive plus vite */
+@media (max-width: 640px) { .stApp .fv-kpis.fv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .stApp .sp-big .fv-kpis.fv-kpis { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .stApp .fv-kpi { padding: .85rem .9rem; } .stApp .fv-kpis.fv-kpis .fv-kpi-value { font-size: clamp(1.05rem, 5.2vw, 1.4rem) !important; } }
+/* La liste des cryptomonnaies sur téléphone : deux lignes par pièce (nom et cours, capitalisation et 24 h) ; le reste est sur sa fiche */
+@media (max-width: 640px) {
+  .stApp .fvcoin-rows .fv-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 .8rem; padding: .55rem .95rem .7rem; }
+  .stApp .fvcoin-rows .fv-table tbody td { display: block; padding: 0 !important; border: 0; text-align: right; }
+  .stApp .fvcoin-rows .fv-table tbody td::before { content: none !important; }
+  .stApp .fvcoin-rows .fv-table tbody td:first-child { text-align: left; }
+  .stApp .fvcoin-rows .fv-table tbody td:nth-child(2) { font-weight: 600; }
+  .stApp .fvcoin-rows .fv-table tbody td:nth-child(3) { grid-row: 2; grid-column: 2; }
+  .stApp .fvcoin-rows .fv-table tbody td:nth-child(6) { grid-row: 2; grid-column: 1; text-align: left; font-weight: 400; color: var(--fv-muted); }
+  .stApp .fvcoin-rows .fv-table tbody td:nth-child(n+4):not(:nth-child(6)) { display: none !important; } }
+.stApp ul.fvq-crumbs { margin: 0 !important; padding: 0 !important; }
+@media (max-width: 640px) { .stApp [data-testid="stHorizontalBlock"]:has(.fvq-crumbs, .fvcoin-crumb) { row-gap: .5rem !important; }
+  .stApp :has(> .fvq-crumbs), .stApp :has(> .fvcoin-crumb) { min-height: 0; } }
+.stApp .fv-hero-aside > .fv-float:only-child { max-width: none; overflow: visible; }  /* un seul cours : un grand nombre n'est jamais rogné */
 /* Les définitions en bulle (engine.js, installTips) */
 .fv-tip { position: fixed; z-index: 1000001; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: .7rem .85rem;
   border-radius: 12px; background: #0d1a3a; color: #fff; font: 450 .84rem/1.45 "Inter", var(--fv-sans); box-shadow: 0 10px 30px rgba(5, 12, 32, .28);

@@ -27,8 +27,7 @@ ROWS = [  # (titre de la ligne, {zone: clé de l'indicateur})
 
 theme.page_header(
     "L'économie,",
-    "Inflation, taux directeurs, chômage et taux d'intérêt en zone euro, en France et aux États-Unis : les "
-    "statistiques officielles de la BCE et de la Réserve fédérale, mises à jour chaque jour.",
+    "Prix, taux, chômage et croissance en zone euro, en France et aux États-Unis, d'après la BCE et la Réserve fédérale.",
     eyebrow="Économie", accent="en chiffres officiels.", quotes=hero_quotes("EURUSD=X", "BZ=F", "GC=F"),
     scene="economy",
 )

@@ -18,10 +18,8 @@ source = source_label(coins[0].source if coins else "CoinGecko")  # CoinGecko, o
 live = any(coin.live for coin in coins)
 theme.page_header(
     "Les cryptomonnaies,",
-    "Les 20 premières cryptomonnaies par capitalisation, la taille du marché et l'humeur des investisseurs. "
-    + (f"Prix et variation sur 24 h en euros, en temps réel (Coinbase, Binance), classement et capitalisations "
-       f": {source}, actualisés toutes les 5 minutes." if live
-       else f"Cours en euros ({source}), mis à jour toutes les 5 minutes."),
+    "Les 20 premières en euros, la taille du marché et l'humeur des investisseurs, "
+    + ("en temps réel." if live else "mises à jour toutes les 5 minutes."),
     eyebrow="Crypto", accent="en euros.", art="crypto",
     obj_data={"coins": hero_pieces(coins)},
 )

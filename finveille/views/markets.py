@@ -349,9 +349,7 @@ def search_box() -> None:
 st.html(STYLE)
 theme.page_header(
     "Les marchés mondiaux,",
-    "New York, Toronto, Paris, Johannesburg, Lagos, Abidjan, Casablanca et le reste du monde : indices, devises, taux, "
-    "matières premières et crypto. "
-    "Dernier cours connu (Yahoo Finance, différé).",
+    "Indices, actions, devises, taux et matières premières, de New York à Casablanca. Cours Yahoo Finance, différés.",
     eyebrow="Marchés", accent="en un coup d'œil.", scene="markets",
     quotes=hero_quotes("^GSPC", "^STOXX50E", "^N225", "^GSPTSX", "XIU.TO"),
 )

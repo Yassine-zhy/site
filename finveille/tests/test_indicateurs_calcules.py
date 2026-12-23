@@ -78,7 +78,8 @@ def test_la_fiche_garde_les_chiffres_de_yahoo(monkeypatch):
 
 
 def test_les_noms_de_yahoo_perdent_le_jargon_de_la_place():
-    names = {"SHELL PLC ORD EUR0.07": "Shell plc", "ROCHE HOLDING AG-GENUSSSCHEIN": "Roche Holding AG", "BP PLC $0.25": "BP p.l.c."}
+    names = {"SHELL PLC ORD EUR0.07": "Shell plc", "ROCHE HOLDING AG-GENUSSSCHEIN": "Roche Holding AG", "BP PLC $0.25": "BP p.l.c.",
+             "Naspers Ltd -N-": "Naspers Limited"}
     for short, full in names.items():
         assert company.tidy_name({"shortName": short, "longName": full}) == full
     assert company.tidy_name({"shortName": "Airbus SE", "longName": "Airbus SE"}) == "Airbus SE"

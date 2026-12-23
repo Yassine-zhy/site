@@ -86,7 +86,7 @@ def is_stock(kind: str) -> bool:
 
 
 # Le jargon des places dans les noms courts de Yahoo : « SHELL PLC ORD EUR0.07 », « ROCHE HOLDING AG-GENUSSSCHEIN », « NESTLE N »
-_JARGON = re.compile(r"\b(ORD|ORDS|SHS|NPV|INH|GENUSSSCHEIN|REG|COM|CL ?[A-Z]|ADR)\b|\b(?:EUR|USD|GBP|GBX|CHF|SEK|DKK)? ?0\.\d+", re.IGNORECASE)
+_JARGON = re.compile(r"\b(ORD|ORDS|SHS|NPV|INH|GENUSSSCHEIN|REG|COM|CL ?[A-Z]|ADR)\b|\b(?:EUR|USD|GBP|GBX|CHF|SEK|DKK)? ?0\.\d+|-[A-Z]-$", re.IGNORECASE)
 
 
 def tidy_name(profile: dict) -> str | None:
