@@ -51,3 +51,27 @@ def test_le_graphique_finit_au_cours_affiche():
     assert list(up_to_quote(closes, quote("2026-12-21"))) == [10, 12.5]  # la même
     assert list(up_to_quote(closes, quote("2026-12-17"))) == [10, 11] and list(closes) == [10, 11]
     assert up_to_quote(closes, None) is closes
+
+
+def test_noel_les_places_sont_feriees():
+    import terminal_panels as panels
+    from core import calendars
+
+    assert all(day.weekday() < 5 for days in calendars.CLOSED.values() for day in days)
+    assert {place[1] for place in world_day.PLACES} == set(calendars.CLOSED)
+    noel = datetime(2026, 12, 25, 11, 0, tzinfo=timezone.utc)  # vendredi, midi à Paris
+    paris = row("Paris", noel)
+    assert paris["holiday"] and not paris["open"] and paris["left"] == "3 jours"  # lundi 28
+    assert row("Londres", noel)["left"] == "4 jours"  # le lundi 28 est férié aussi
+    assert "férié, rouvre dans 3 jours" in world_day.html(noel, PARIS, [])
+    bar = panels.places_html(noel, [])
+    assert bar.count(" data-holiday") == 7 and bar.count(">Férié<") == 7 and "Ouvert" not in bar  # Tokyo a coté
+
+
+def test_le_24_decembre_paris_ferme_plus_tot():
+    eve = datetime(2026, 12, 24, 12, 0, tzinfo=timezone.utc)  # 13 h à Paris
+    paris = row("Paris", eve)
+    assert paris["open"] and paris["early"] == "14:05" and paris["left"] == "1 h 05" and paris["parts"] == [(540, 845)]
+    assert row("Francfort", eve)["holiday"]
+    after = row("Paris", eve.replace(hour=14))
+    assert not after["open"] and not after["holiday"] and after["left"] == "4 jours"  # vendredi férié, puis le week-end

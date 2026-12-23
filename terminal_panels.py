@@ -23,6 +23,7 @@ import theme
 from core.config import CATEGORIES
 from core.filters import normalize
 from core import africa as africa_core
+from core.calendars import HOLIDAY, session
 from core.market import top_moves, up_to_quote
 from theme import esc, safe_url
 from ui import search_companies
@@ -758,9 +759,10 @@ PLACES_BAR = (
 
 
 def is_open(now: datetime, zone: str, opens: time, closes: time) -> bool:
-    """La séance de cette place est-elle ouverte à l'instant `now` (avec fuseau) ? Les jours ouvrés seulement."""
+    """La séance de cette place est-elle ouverte à l'instant `now` (avec fuseau) ? Jours fériés et fermetures anticipées compris."""
     local = now.astimezone(ZoneInfo(zone))
-    return local.weekday() < 5 and opens <= local.time() < closes
+    hours = session(zone, local.date(), opens, closes)
+    return isinstance(hours, tuple) and hours[0] <= local.time() < hours[1]
 
 
 def find_quote(quotes, symbols: tuple[str, ...]):
@@ -781,6 +783,8 @@ def places_html(now: datetime, quotes, africa_indices=()) -> str:
     for city, zone, opens, closes, symbols in PLACES_BAR:
         local = now.astimezone(ZoneInfo(zone))
         opened = is_open(now, zone, opens, closes)
+        today = session(zone, local.date(), opens, closes)
+        holiday, closing = today == HOLIDAY, today[1] if isinstance(today, tuple) else closes
         index = find_quote(known, symbols)
         line = (
             f'<a class="tm-place-idx" href="{theme.fiche_url(index.symbol)}" target="_self">'
@@ -788,10 +792,10 @@ def places_html(now: datetime, quotes, africa_indices=()) -> str:
             if index is not None else '<span class="tm-place-idx"></span>'
         )
         cells.append(
-            f'<div class="tm-place{" is-open" if opened else ""}" data-tz="{zone}" '
-            f'data-open="{opens.hour * 60 + opens.minute}" data-close="{closes.hour * 60 + closes.minute}">'
+            f'<div class="tm-place{" is-open" if opened else ""}" data-tz="{zone}" data-day="{local:%Y-%m-%d}"{" data-holiday" if holiday else ""} '
+            f'data-open="{opens.hour * 60 + opens.minute}" data-close="{closing.hour * 60 + closing.minute}">'
             f'<div class="tm-place-top"><b class="tm-place-city">{esc(city)}</b>'
-            f'<span class="tm-pill">{"Ouvert" if opened else "Fermé"}</span></div>'
+            f'<span class="tm-pill">{"Ouvert" if opened else "Férié" if holiday else "Fermé"}</span></div>'
             f'<time class="tm-place-time">{local:%H:%M}</time>{line}</div>'
         )
     return f'<div class="tm-places" role="group" aria-label="Places boursières : heure, séance et indice">{"".join(cells)}</div>'
