@@ -55,9 +55,9 @@ def main() -> None:
                                timeout=60_000)
         page.wait_for_function("window.__loaded", timeout=60_000)   # les cartes et les pièces de Blender sont arrivées
         page.wait_for_timeout(300)
-        # le temps du montage avance par dixièmes de seconde, puis la photo
+        # le temps du montage saute à l'instant voulu (cinq images à dessiner, pas cent), puis la photo
         page.evaluate("""(at) => { for (const v of window.__fvObjs.live.values()) v.visible = true;
-                                  for (let t = 0; t < at; t += 1 / 10) window.__fvObjs.tick(100); }""", args.at)
+                                  for (const s of [0.1, at - 0.4, 0.1, 0.1, 0.1]) window.__fvObjs.tick(s * 1000); }""", args.at)
         page.screenshot(path=args.out, full_page=True)
         browser.close()
     server.shutdown()
