@@ -352,5 +352,9 @@ else:
     if known is None or _sessions([data[0], *data[1]]) != _sessions([known[0], *known[1]]):
         tell(place, *data)
 
+# Où aller ensuite : les pages du site, chacune avec son objet (étape 63)
+theme.section("Explorer FinVeille")
+st.html(theme.shortcuts_html(("markets", "brief", "assistant", "crypto", "simulators", "quiz")))
+
 # En bas de page, discret : recevoir le brief du matin par e-mail (rien n'est affiché sans service d'envoi d'e-mails)
 newsletter_form("feed")

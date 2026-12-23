@@ -1935,6 +1935,88 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   /* les tableaux de données de Streamlit (grille) : une hauteur raisonnable, la page ne s'élargit pas */
   [data-testid="stDataFrame"] { max-width: 100%; }
 }
+/* ==== Étape 63 : la 3D fait partie de la page =========================================================================
+   Avant, chaque objet flottait dans un vide, à côté du texte. Maintenant le bloc entier est la scène : la toile couvre
+   l'en-tête ou la carte (vitrines.js, data-fv-stage), le sol passe sous le titre, l'ombre s'y étend, la ville va
+   jusqu'aux bords. Le fond du bloc est en CSS : un mur, un sol et une flaque de lumière là où l'objet est posé
+   (--fv-px, --fv-py : donnés par le moteur). */
+.fv-obj-canvas.is-stage { inset: auto; max-width: none; pointer-events: none; -webkit-mask-image: none; mask-image: none; }
+.fv-hero.has-obj { --stage-wall: light-dark(#e9ebf0, #131417); --stage-floor: light-dark(#f7f7f9, #1a1b1f); --stage-light: light-dark(#ffffff, #2d2f36);
+  position: relative; isolation: isolate; overflow: hidden; display: grid; grid-template-columns: minmax(0, 1.08fr) minmax(0, 1fr);
+  grid-template-areas: "copy obj" "tiles obj"; grid-template-rows: 1fr auto; column-gap: 1rem; row-gap: 0; align-items: stretch;
+  min-height: 24rem; margin: .4rem 0 1.6rem; padding: 0 !important; border: 1px solid var(--fv-line); border-radius: 20px;
+  background: radial-gradient(46% 42% at var(--fv-px, 74%) var(--fv-py, 78%), var(--stage-light), transparent 100%),
+    linear-gradient(180deg, var(--stage-wall) 0, var(--stage-floor) 62%, var(--stage-floor) 100%); }
+.fv-hero.has-obj .fv-hero-copy { position: relative; z-index: 2; align-self: center; padding: 2.2rem 0 2.2rem 2.4rem; }
+.fv-hero.has-obj .fv-hero-dek { max-width: 40ch; font-size: 1.05rem; }
+.fv-hero.has-obj .fv-hero-obj { position: relative; z-index: 1; align-self: stretch; margin: 0; }
+.fv-hero.has-obj .fv-obj-wrap { position: absolute; inset: 0; display: block; }
+.fv-hero.has-obj .fv-obj { position: absolute; inset: .6rem .8rem .6rem 0; width: auto; height: auto; aspect-ratio: auto; }
+.fv-hero.has-obj .fv-obj-wrap:has(figcaption) .fv-obj { bottom: 2.6rem; }
+.fv-hero.has-obj figcaption { position: absolute; z-index: 2; left: 0; right: 1.4rem; bottom: .9rem; max-width: none; margin: 0;
+  font-size: .78rem; line-height: 1.35; text-align: right; color: var(--fv-muted); }
+/* les cours : une ligne de chiffres posée sur le sol, sans boîtes */
+.fv-hero.has-obj .fv-hero-aside { position: relative; z-index: 2; align-self: end; display: grid; max-width: none; gap: 0; padding: 0 0 1.7rem 2.4rem;
+  grid-template-columns: repeat(auto-fit, minmax(7.4rem, 1fr)); }
+.stApp .fv-hero.has-obj .fv-float { padding: .1rem .9rem !important; border: 0 !important; border-left: 1px solid var(--fv-line-strong) !important; border-radius: 0 !important;
+  background: none !important; box-shadow: none !important; }
+.stApp .fv-hero.has-obj .fv-float:first-child { padding-left: 0 !important; border-left: 0 !important; }
+.fv-hero.has-obj .fv-float > img { display: none; }
+.fv-hero.has-obj:has(.fv-hero-aside) .fv-hero-copy { align-self: end; padding-bottom: 1.3rem; }
+
+/* la ville d'une fiche : elle sort de la brume à droite du titre, jamais sous le texte */
+.fv-hero.has-obj:has([data-obj="skyline"]) { background: linear-gradient(180deg, light-dark(#f3f6fa, #14161c) 0, light-dark(#dfe8f1, #1d2333) 55%, light-dark(#eceff2, #15171d) 100%); }
+.fv-hero.has-obj:has([data-obj="skyline"]) .fv-obj { inset: 1rem 0 1.6rem 0; }
+.fv-hero.has-obj [data-obj="skyline"] .fv-obj-canvas { -webkit-mask-image: linear-gradient(90deg, transparent 40%, #000 66%); mask-image: linear-gradient(90deg, transparent 40%, #000 66%); }
+.fv-hero.has-obj .fv-obj-wrap:has([data-obj="skyline"]) figcaption { left: auto; right: 1rem; bottom: .8rem; padding: .3rem .6rem; border-radius: 6px;
+  background: var(--fv-surface); color: var(--fv-text); }
+/* l'accueil : la carte est une fenêtre sur la ville */
+.fv-film { isolation: isolate; border-radius: 20px !important;
+  background: linear-gradient(180deg, var(--fv-surface) 0, light-dark(#eef3f9, #171a24) 34%, light-dark(#dde7f1, #232a40) 58%, light-dark(#e6e9ec, #14161d) 80%) !important; }
+.fv-film-head, .fv-film-cards, .fv-film-strip { position: relative; z-index: 2; }
+.fv-film-obj { z-index: 1; min-height: 21rem; margin: 0; }
+.fv-film-sub { text-wrap: balance; }
+.stApp .fv-film ol.fv-film-strip { margin: .6rem .8rem .8rem !important; }
+.fv-film .fv-obj-canvas.is-stage { -webkit-mask-image: linear-gradient(180deg, #000 calc(var(--fv-slot, 70%) - 7%), transparent calc(var(--fv-slot, 70%) + 5%)); mask-image: linear-gradient(180deg, #000 calc(var(--fv-slot, 70%) - 7%), transparent calc(var(--fv-slot, 70%) + 5%)); }
+.fv-film .fv-film-scene { background: var(--fv-surface) !important; }
+.fv-film .fv-film-strip button { background: var(--fv-surface) !important; }
+@media (max-width: 640px) { .fv-film-obj { min-height: 17rem; } }
+/* la photo de l'objet : téléphone, pages vides, raccourcis, connexion */
+.fv-hero-mini { display: none; }
+.fv-gos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8rem; margin: .8rem 0 1.6rem; }
+.stApp a.fv-go { display: flex; flex-direction: column; padding: 0 0 .9rem; overflow: hidden; border: 1px solid var(--fv-line); border-radius: 14px;
+  background: var(--fv-surface); color: var(--fv-text) !important; text-decoration: none !important; transition: border-color .15s ease; }
+.stApp a.fv-go:hover { border-color: var(--fv-line-strong); }
+.fv-go-pic { display: grid; place-items: center; height: 7.6rem; margin-bottom: .8rem; padding: .9rem .8rem .5rem;
+  background: radial-gradient(60% 46% at 50% 78%, light-dark(#ffffff, #2d2f36), transparent 100%), linear-gradient(180deg, light-dark(#e9ebf0, #131417), light-dark(#f7f7f9, #1a1b1f) 70%); }
+.fv-go-pic img { max-width: 100%; max-height: 6.2rem; object-fit: contain; transition: transform .25s cubic-bezier(.2,.7,.2,1); }
+.fv-go:hover .fv-go-pic img { transform: scale(1.06); }
+.fv-go b { padding: 0 .9rem; font-weight: 600; font-size: .95rem; letter-spacing: -.01em; }
+.fv-go small { padding: .15rem .9rem 0; font-size: .8rem; line-height: 1.4; color: var(--fv-muted); }
+.fv-empty { display: grid; grid-template-columns: 13rem minmax(0, 1fr); align-items: center; gap: 1.8rem; margin: .6rem 0 1.2rem; padding: 1.4rem 1.8rem;
+  border: 1px solid var(--fv-line); border-radius: 16px; background: radial-gradient(14rem 7rem at 8.3rem 78%, light-dark(#ffffff, #2d2f36), transparent 100%),
+    linear-gradient(180deg, light-dark(#e9ebf0, #131417), light-dark(#f7f7f9, #1a1b1f) 70%); }
+.fv-empty img { width: 100%; max-height: 10rem; object-fit: contain; }
+.fv-empty h3 { margin: 0 !important; padding: 0 !important; font-size: 1.2rem !important; letter-spacing: -.015em; }
+.fv-empty p { margin: .35rem 0 0; max-width: 52ch; color: var(--fv-muted); line-height: 1.5; }
+.fv-show-pic { position: absolute; right: 1rem; top: 1.1rem; width: 11rem; height: auto; }
+.fv-showcase .fv-show-title { max-width: calc(100% - 11.5rem); }
+@media (max-width: 1100px) {   /* tablette : les cours par deux */
+  .fv-hero.has-obj .fv-hero-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .8rem; }
+  .stApp .fv-hero.has-obj .fv-float:nth-child(odd) { padding-left: 0 !important; border-left: 0 !important; }
+}
+@media (max-width: 1100px) { .fv-gos { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fv-show-pic { width: 8rem; } }
+@media (max-width: 640px) {
+  .fv-gos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .fv-go-pic { height: 6.4rem; } .fv-go-pic img { max-height: 5rem; }
+  .fv-empty { grid-template-columns: 5.5rem minmax(0, 1fr); gap: 1rem; padding: 1rem; }
+  .fv-hero.has-obj { display: block !important; min-height: 0; margin: 0 0 .8rem; padding: 0 !important; border-radius: 16px;
+    background: linear-gradient(180deg, var(--stage-wall), var(--stage-floor) 70%); }
+  .fv-hero.has-obj .fv-hero-copy { padding: 1rem 1.1rem 1rem !important; }
+  .fv-hero-mini { display: block; float: right; width: 6.6rem; max-height: 5.8rem; margin: 0 0 .3rem .7rem; object-fit: contain; object-position: right center; }
+  .fv-hero.has-obj .fv-hero-aside { display: grid !important; grid-template-columns: repeat(2, minmax(0, 1fr)) !important; gap: .7rem 0; padding: 0 1.1rem 1rem !important; }
+  .stApp .fv-hero.has-obj .fv-float:nth-child(odd) { padding-left: 0 !important; border-left: 0 !important; }
+}
 </style>
 
 """
@@ -2199,7 +2281,7 @@ def title_html(title: str, accent: str = "", animate: bool = True) -> str:
 
 
 def hero_html(title: str, dek: str, eyebrow: str = "", accent: str = "", quotes=(), extra: str = "",
-              classes: str = "", art_name: str | None = None, obj: str = "") -> str:
+              classes: str = "", art_name: str | None = None, obj: str = "", mini: str | None = None) -> str:
     """L'en-tête « héros » d'une page (guide 29) : le décor (deux halos qui dérivent, la ligne de cours signature),
     le sur-titre, le grand titre (la fin `accent` en dégradé de marque), la phrase d'introduction et, à droite, des
     tuiles de cours flottantes (`quotes`) ou l'illustration de la page (`art_name`, voir art.py). Depuis l'étape 33,
@@ -2216,8 +2298,10 @@ def hero_html(title: str, dek: str, eyebrow: str = "", accent: str = "", quotes=
     scenery = ('<div class="fv-hero-art" aria-hidden="true"><i class="fv-aurora a1"></i><i class="fv-aurora a2"></i>'
                f'<img class="fv-hero-line" src="{art.signature_line(not live)}" alt=""></div>')
     return (
-        f'<header class="{classes}">{scenery}<div class="fv-hero-copy">'
+        f'<header class="{classes}"{" data-fv-stage" if obj else ""}>{scenery}<div class="fv-hero-copy">'
         + (f'<div class="fv-eyebrow{" is-live" if live else ""}">{esc(eyebrow)}</div>' if eyebrow else "")
+        # sur téléphone, la photo de l'objet à côté du titre, à la place de la scène 3D (étape 63)
+        + (f'<img class="fv-hero-mini" src="{esc(mini)}" alt="" loading="lazy">' if mini else "")
         + f'<h1 class="fv-hero-title">{title_html(title, accent, animate=not live)}</h1>'
         + f'<p class="fv-hero-dek">{dek}</p>{extra}</div>'
         + (f'<div class="fv-hero-aside" role="group" aria-label="Les marchés en un coup d\'œil">{aside}</div>'
@@ -2461,7 +2545,7 @@ def film_html(index, quotes=(), place: str = "monde", sort: str = "jour", now: d
     if index is not None:
         index_pill = (f'<a class="fv-film-index" href="{fiche_url(index.symbol)}" target="_self">{esc(index.name)} '
                       f'<b>{price(index.last)}</b> {change(index.change, index.unit)}</a>')
-    film = (f'<div class="fv-film" data-place="{esc(place)}" aria-label="Les entreprises du jour : choisis-en une">'
+    film = (f'<div class="fv-film" data-fv-stage data-place="{esc(place)}" aria-label="Les entreprises du jour : choisis-en une">'
             f'<div class="fv-film-head"><div><h1 class="fv-film-title">Les entreprises du jour</h1>'
             f'<p class="fv-film-kicker">{esc(zone)}, {esc(day[:1].lower() + day[1:])} ({badge.lower()})</p>'
             f'<p class="fv-film-sub">{esc(FILM_SUBS.get(sort, FILM_SUBS["jour"]).format(n=len(stars), among=among))}</p></div>'
@@ -2592,12 +2676,51 @@ def page_header(title: str, dek: str, eyebrow: str = "", accent: str = "", quote
     import scene3d
 
     name = scene or art
-    obj = scene3d.page_object(name, obj_data, fallback=artwork.spot(art) if art else None)
+    picture = scene3d.picture(name)
+    obj = scene3d.page_object(name, obj_data, fallback=picture or (artwork.spot(art) if art else None))
     # Un titre qui nomme la page, sans surtitre ni fin de phrase colorée (étape 42 : pas de tics de site généré).
     # Seul un complément entre parenthèses (le symbole d'une cryptomonnaie) est gardé.
     title = title.rstrip(" ,") + (f" {accent}" if accent.startswith("(") else "")
-    st.html(hero_html(title, esc(dek), "", "", quotes, art_name=art, obj=obj))
+    st.html(hero_html(title, esc(dek), "", "", quotes, art_name=art, obj=obj, mini=picture))
     scene3d.page(name)
+
+
+# Les raccourcis illustrés : page de scene3d.OBJECTS, adresse, nom, ce qu'on y trouve
+SHORTCUTS = [
+    ("markets", "markets", "Marchés", "Les places du monde, les secteurs, les devises"),
+    ("brief", "brief", "Le brief", "L'essentiel du jour en une minute"),
+    ("assistant", "assistant", "Assistant IA", "Pose ta question, il cite ses sources"),
+    ("crypto", "crypto", "Crypto", "Les 20 premières, en temps réel"),
+    ("simulators", "simulators", "Simulateurs", "Épargne, crédit, investissement programmé"),
+    ("economy", "economy", "Économie", "Taux, inflation, chômage, croissance"),
+    ("portfolio", "portfolio", "Portefeuille", "Entraîne-toi sans risquer un euro"),
+    ("quiz", "quiz", "Quiz", "Teste ton vocabulaire de la finance"),
+    ("compare", "compare", "Comparer", "Jusqu'à quatre entreprises côte à côte"),
+    ("alerts", "alerts", "Alertes", "Préviens-moi quand un cours bouge"),
+    ("glossary", "glossary", "Glossaire", "Les mots de la finance, simplement"),
+    ("stats", "stats", "En chiffres", "Ce que raconte le fil des 24 heures"),
+]
+
+
+def shortcuts_html(names=()) -> str:
+    """Des raccourcis vers les pages, chacun avec la photo de son objet (`names` : lesquels, tous par défaut)."""
+    import scene3d
+
+    tiles = "".join(
+        f'<a class="fv-go" href="./{path}" target="_self"><span class="fv-go-pic"><img src="{esc(picture)}" alt="" loading="lazy"></span>'
+        f'<b>{esc(title)}</b><small>{esc(text)}</small></a>'
+        for name, path, title, text in SHORTCUTS
+        if (not names or name in names) and (picture := scene3d.picture(name)))
+    return f'<nav class="fv-gos" aria-label="Les autres pages">{tiles}</nav>'
+
+
+def empty_state(name: str, title: str, text: str) -> None:
+    """Une page encore vide : l'objet de la page posé sur le sol, ce qui manque et comment commencer."""
+    import scene3d
+
+    picture = scene3d.picture(name)
+    st.html('<div class="fv-empty">' + (f'<img src="{esc(picture)}" alt="">' if picture else "")
+            + f'<div><h3>{esc(title)}</h3><p>{esc(text)}</p></div></div>')
 
 
 def card(body: str, title: str = "", note: str = "") -> str:
@@ -2671,6 +2794,7 @@ def showcase_html() -> str:
                    for name, title, text in features)
     return (
         f'<div class="fv-showcase" style="--curve:url({svg_uri(_CURVE)})">'
+        '<img class="fv-show-pic" src="app/static/renders/member.webp" alt="" loading="lazy">'
         '<p class="fv-show-eyebrow">Ton compte FinVeille</p>'
         '<h3 class="fv-show-title">Ta veille financière, partout avec toi.</h3>'
         f'<ul class="fv-show-list">{rows}</ul>'

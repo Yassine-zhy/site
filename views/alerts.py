@@ -46,8 +46,8 @@ with st.form("new_alert", clear_on_submit=True):
 alerts = storage.list_alerts(user)
 theme.section("Mes alertes", f"{len(alerts)} alerte{'s' if len(alerts) > 1 else ''}")
 if not alerts:
-    st.caption("Aucune alerte. Exemple : « Apple en dessous de 200 », "
-               "ou « S&P 500 : variation du jour d'au moins 2 % ».")
+    theme.empty_state("alerts", "Aucune alerte", "Exemple : « Apple en dessous de 200 », ou « S&P 500 : variation du jour "
+                      "d'au moins 2 % ».")
     end_page()
 
 quotes = load_symbol_quotes(tuple(sorted({a["symbol"] for a in alerts})))

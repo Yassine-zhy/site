@@ -175,3 +175,23 @@ export function shadows(root, cast = true) {
   root.traverse((m) => { if (m.isMesh) { m.castShadow = cast; m.receiveShadow = true; } });
   return root;
 }
+
+// --- Le lointain se perd dans la page (étape 63) -----------------------------------------------------------------------
+// Pas une brume d'une couleur donnée : la matière elle-même devient transparente avec la distance, donc le décor se
+// dissout dans le fond du bloc, quel que soit le thème. `veil.value` : [début, fin] en distance à la caméra.
+export function dissolve(root, veil) {
+  root.traverse((o) => {
+    for (const m of [].concat(o.material || [])) {
+      if (m.userData.veiled) continue;
+      m.userData.veiled = true;
+      m.onBeforeCompile = (shader) => {
+        shader.uniforms.fvVeil = veil;
+        shader.fragmentShader = shader.fragmentShader.replace("void main() {", "uniform vec2 fvVeil;\nvoid main() {")
+          .replace("#include <dithering_fragment>", `#include <dithering_fragment>
+          gl_FragColor *= 1.0 - smoothstep(fvVeil.x, fvVeil.y, 1.0 / gl_FragCoord.w);`);
+      };
+      m.customProgramCacheKey = () => "fv-veil";
+      m.needsUpdate = true;
+    }
+  });
+}
