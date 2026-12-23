@@ -426,7 +426,8 @@ def _single(row: tuple[str, str, str, str]) -> list[Quote]:
 
     symbol, name, group, unit = row
     with market.yahoo_call():
-        closes = yf.Ticker(symbol).history(period="3mo", auto_adjust=False)["Close"].dropna()
+        closes = yf.Ticker(symbol).history(period="3mo", auto_adjust=False)
+    closes = market.fill_history(closes, symbol)["Close"].dropna()
     if len(closes) < 2:
         return []
     closes.index = closes.index.tz_localize(None) if closes.index.tz is not None else closes.index
