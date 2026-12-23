@@ -173,7 +173,7 @@ def dca_view() -> None:
     gain = value - invested
     kpis([
         ("Valeur aujourd'hui", euros(value), theme.change(gain / invested * 100) + " au total"),
-        ("Total investi", euros(invested), f"{int(invested // monthly)} achats depuis {theme.fr_day(first_day)} "
+        ("Total investi", euros(invested), f"{int(invested // monthly)} achats depuis le {theme.fr_day(first_day)} "
                                            f"{first_day.year}"),
         ("Plus-value", theme.change(gain, "€", 0), "avant impôts et frais"),
         ("Tout investir au début", euros(lump), "même somme placée en une fois le premier jour"),
@@ -229,7 +229,7 @@ def loan_view() -> None:
         ("Coût total du crédit", euros(total_interest + total_insurance),
          f"intérêts {euros(total_interest)}, assurance {euros(total_insurance)}"),
         ("Total remboursé", euros(principal + total_interest + total_insurance),
-         f"{(total_interest + total_insurance) / principal:.0%} du montant emprunté"),
+         f"un coût de {theme.fr_number((total_interest + total_insurance) / principal * 100, 0)} % du montant emprunté"),
     ]
     if income:
         ratio = (payment + monthly_insurance) / income * 100
@@ -251,8 +251,8 @@ def loan_view() -> None:
                  alt.Tooltip("montant:Q", title="Payé dans l'année (€)", format=",.0f")],
     ).properties(height=280)
     chart(layer, "loan")
-    st.caption("Chaque mensualité est la même, mais sa composition change : au début, on paie surtout des intérêts "
-               "(ils portent sur tout le capital restant dû) ; à la fin, surtout du capital.")
+    st.caption("Chaque mensualité est la même, mais sa composition change : la part des intérêts est la plus forte "
+               "au début (ils portent sur tout le capital restant dû) ; à la fin, on ne rembourse presque plus que du capital.")
 
     if income:
         theme.section("Combien puis-je emprunter ?", "règle des 35 % du HCSF")
@@ -294,12 +294,13 @@ def inflation_view() -> None:
         ("Rendement réel du placement", theme.change(real), f"{theme.fr_number(nominal, 2)} % − inflation "
                                                              f"{theme.fr_number(inflation, 1)} % (Fisher)"),
     ])
-    base = alt.Chart(table).encode(
+    # Vega ne lit pas une colonne dont le nom contient une apostrophe : le graphique restait vide
+    base = alt.Chart(table.rename(columns={"pouvoir d'achat": "pouvoir"})).encode(
         x=alt.X("année:Q", title="Années", axis=alt.Axis(tickMinStep=1, grid=False, domainOpacity=0.4)),
-        y=alt.Y("pouvoir d'achat:Q", title=None, scale=alt.Scale(zero=True),
+        y=alt.Y("pouvoir:Q", title=None, scale=alt.Scale(zero=True),
                 axis=alt.Axis(format=",.0f", gridOpacity=0.18, domain=False)),
         tooltip=[alt.Tooltip("année:Q", title="Année"),
-                 alt.Tooltip("pouvoir d'achat:Q", title="Pouvoir d'achat (€)", format=",.0f")],
+                 alt.Tooltip("pouvoir:Q", title="Pouvoir d'achat (€)", format=",.0f")],
     )
     layer = (base.mark_area(color=theme.area_fill(ORANGE)) + base.mark_line(strokeWidth=2, color=ORANGE)
              ).properties(height=260)
