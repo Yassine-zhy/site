@@ -19,7 +19,8 @@ live = any(coin.live for coin in coins)
 theme.page_header(
     "Les cryptomonnaies,",
     "Les 20 premières en euros, la taille du marché et l'humeur des investisseurs, "
-    + ("en temps réel." if live else "mises à jour toutes les 5 minutes."),
+    + ("en temps réel." if live else "mises à jour toutes les 5 minutes.")
+    + ("" if source == "CoinGecko" else f" Cours : {source}."),  # une source de secours : on le dit tout de suite
     eyebrow="Crypto", accent="en euros.", art="crypto",
     obj_data={"coins": hero_pieces(coins)},
 )
