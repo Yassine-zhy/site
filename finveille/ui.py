@@ -650,6 +650,7 @@ def _warm_list() -> list[tuple]:
         ("usa", lambda: load_place("usa"), 600), ("crypto", load_crypto, 120), ("africa", load_africa, 600),
         ("canada", lambda: load_place("canada"), 600), ("euro", load_euro_rates, 900),
         ("sp500", lambda: load_history("^GSPC", "5y"), 900), ("peur", load_fear_greed, 3600),
+        ("comparer", lambda: load_closes(("AAPL", "MC.PA", "TTE.PA", "AIR.PA"), "1y"), 900),
         ("macro", lambda: load_macro(f"{year - 10}-01-01"), 300),
         ("taux", lambda: load_yield_curves(f"{year - 2}-01-01"), 3 * 3600),
     ]

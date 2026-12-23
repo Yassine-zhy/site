@@ -1,0 +1,48 @@
+# Étape 67 — Des objets photographiés, et un site qui répond plus vite
+
+Les objets 3D des en-têtes étaient dessinés en direct par la carte graphique du visiteur. Ils sont maintenant **photographiés
+d'avance dans Blender**, dans les couleurs du site : bleu nuit, bleu FinVeille, menthe, une touche de métal, une lumière de studio.
+
+| Où | Maintenant |
+| --- | --- |
+| En-têtes de toutes les pages | un objet Blender, visible dès l'ouverture, qui pivote avec la souris ; le globe fait un tour complet |
+| Marchés | les étiquettes du globe ne se chevauchent plus |
+| Crypto | trois vraies pièces, avec leur cours ; les jetons qui recopient une autre crypto (WBTC, STETH…) ont quitté le classement |
+| Accueil | plus de dépêche datée du futur, plus trois fois la même histoire à la une, plus de rafales d'avis de dividendes |
+| Accueil | « 4 nouvelles dépêches depuis ta dernière visite » et un trait bleu dans le fil |
+| Tendances | de vrais sujets : un nom propre ou un mot d'économie, repris par au moins deux médias |
+| Simulateurs | « Et si j'avais investi ? » : une somme placée il y a 1 à 20 ans, avec les vrais cours, à partager par un lien |
+| Quiz | la réponse n'apparaît plus dans la définition ; touches A à D et Entrée ; « Refaire mes erreurs » |
+| Recherche | les dépêches aussi, et les flèches ↓ ↑ pour parcourir les résultats |
+| Fiches | « Partager » ; changer de période ne recalcule que le graphique |
+| Bitcoin | la même variation (24 h) dans le bandeau et sur la page Crypto |
+| Devises | onze monnaies de plus : dirham, francs CFA, dinars, naira, rand… |
+
+## Les objets : de Blender à la page
+
+1. `tools/blender/fetch.py` télécharge la lumière de studio (Poly Haven, CC0) et la carte des terres (Natural Earth, domaine public).
+2. `tools/blender/journal.py` dessine la une du journal et l'écran du terminal.
+3. `tools/blender/photo.py` modélise chaque objet et le photographie sous 15 angles (72 pour le globe).
+4. `tools/blender/develop.py` en fait `static/objects/<objet>/` : l'affiche, les angles, et `spots.json` (où se trouvent les points
+   cliquables sur chaque photo), plus la vignette du téléphone dans `static/renders/`.
+
+Dans la page, `scene3d.py` pose l'affiche (une simple image). `static/fv3d/photos.js` charge les autres angles quand le navigateur n'a
+plus rien à faire, sur ordinateur seulement. Un téléphone ne charge que sa vignette.
+
+**Three.js (700 Ko) ne se charge plus que sur l'accueil et les fiches d'entreprise**, où les immeubles suivent les cours du jour.
+`static/fv3d/power.js` mesure le temps de dessin : un ordinateur trop lent passe à une image fixe au lieu de ramer.
+
+## Des fichiers gardés en mémoire
+
+Streamlit ne dit pas au navigateur combien de temps garder les fichiers de `static/`. `serve.py` le fait : un an quand l'adresse porte
+une version (`?v=…`), un jour pour une image sans version, jamais pour du code sans version. En ligne, `deploy/entrypoint.sh` lance donc
+`streamlit run serve.py` ; pour développer, `streamlit run app.py` marche toujours.
+
+## Pour vérifier
+
+| Contrôle | Commande |
+| --- | --- |
+| Objets, pièces, cours | `pytest tests/test_photos.py` |
+| Fil de l'accueil, tendances | `pytest tests/test_fil_propre.py` |
+| Cache | `pytest tests/test_serve.py` |
+| Refaire un objet | `python tools/blender/photo.py kit --kinds bell --frames 15 --out rendus`, puis `python tools/blender/develop.py` |

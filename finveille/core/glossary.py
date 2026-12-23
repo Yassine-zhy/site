@@ -123,6 +123,81 @@ GLOSSARY: dict[str, tuple[str, str]] = {
                             "durées différentes."),
     "Plus-value latente": ("Portefeuille", "Gain sur une position pas encore vendue : (cours actuel − prix d'achat) × "
                            "quantité. Elle n'est « réalisée » qu'à la vente."),
+    # --- Étape 67 : les mots qu'on croise dans les dépêches et qui manquaient -----------------------
+    "Ordre au marché": ("Marchés", "Ordre d'achat ou de vente exécuté tout de suite, au meilleur prix disponible. Rapide, mais on ne "
+                        "connaît pas le prix exact à l'avance."),
+    "Ordre à cours limité": ("Marchés", "Ordre exécuté seulement si le prix fixé est atteint : « j'achète à 50 € au maximum ». On maîtrise "
+                             "le prix, sans être sûr d'être servi."),
+    "Carnet d'ordres": ("Marchés", "Liste des ordres d'achat et de vente en attente sur une valeur, classés par prix. Le cours naît de "
+                        "leur rencontre."),
+    "Division d'action": ("Marchés", "Split : chaque titre est coupé en plusieurs, et son prix divisé d'autant. L'actionnaire en a plus, pour la "
+                          "même valeur totale."),
+    "Matières premières": ("Marchés", "Produits de base échangés dans le monde entier : pétrole, gaz, or, cuivre, blé, café… Leur prix dépend "
+                           "surtout de l'offre, de la demande et du dollar."),
+    "Valeur refuge": ("Marchés", "Actif que les investisseurs achètent quand ils ont peur : l'or, le franc suisse ou les emprunts d'État "
+                      "américains, par exemple."),
+    "Effet de levier": ("Marchés", "Investir avec de l'argent emprunté pour multiplier son exposition. Les gains sont multipliés, les pertes "
+                        "aussi : on peut perdre plus que sa mise."),
+    "Rebond technique": ("Marchés", "Remontée courte d'un cours après une forte chute, sans bonne nouvelle particulière : les vendeurs "
+                         "s'essoufflent et des acheteurs profitent du prix."),
+    "Capitulation": ("Marchés", "Moment où les derniers investisseurs découragés vendent tous en même temps, souvent avec de gros volumes. "
+                     "On ne la reconnaît vraiment qu'après coup."),
+    "Marge brute": ("Entreprise", "Ce qui reste du chiffre d'affaires après le coût de fabrication ou d'achat des produits vendus, en "
+                    "pourcentage. Elle montre le pouvoir de fixer ses prix."),
+    "Prévisions de la direction": ("Entreprise", "Guidance : ce que l'entreprise annonce elle-même pour les mois à venir (ventes, bénéfice). "
+                                   "Un cours peut chuter malgré de bons résultats si elles déçoivent."),
+    "Avertissement sur résultats": ("Entreprise", "Profit warning : l'entreprise prévient que ses résultats seront moins bons que prévu. "
+                                    "Le cours baisse souvent aussitôt."),
+    "Augmentation de capital": ("Entreprise", "Émission de nouvelles actions pour lever de l'argent. La part de chaque actionnaire qui n'y "
+                                "participe pas diminue : c'est la dilution."),
+    "OPA": ("Entreprise", "Offre publique d'achat : une société propose aux actionnaires d'une autre de racheter leurs titres à un prix fixé, "
+            "en général au-dessus du cours."),
+    "Rendement du capital investi": ("Entreprise", "ROIC : ce que l'activité rapporte pour chaque euro investi, par les actionnaires et par les "
+                                     "prêteurs. Au-dessus du coût de cet argent, l'entreprise crée de la valeur."),
+    "PEG": ("Valorisation", "PER ÷ croissance attendue du bénéfice (en %). Il aide à juger si une valeur chère l'est à cause de sa croissance : "
+            "autour de 1, le prix et la croissance vont de pair."),
+    "Prime de risque": ("Valorisation", "Rendement supplémentaire que les investisseurs demandent pour détenir un actif risqué plutôt qu'un "
+                        "placement sans risque."),
+    "Valeur intrinsèque": ("Valorisation", "Estimation de ce que vaut vraiment une entreprise, d'après l'argent qu'elle devrait générer. Elle "
+                           "dépend des hypothèses choisies : deux analystes n'arrivent pas au même chiffre."),
+    "Actualisation": ("Valorisation", "Ramener une somme future à sa valeur d'aujourd'hui. 100 € dans dix ans valent moins que 100 € tout de "
+                      "suite, d'autant moins que les taux sont élevés."),
+    "Inflation sous-jacente": ("Macroéconomie", "Hausse des prix sans l'énergie ni l'alimentation, trop changeantes. Les banques centrales la "
+                               "suivent pour voir la tendance de fond."),
+    "Déflation": ("Macroéconomie", "Baisse générale et durable des prix. Les ménages repoussent leurs achats, les entreprises gagnent moins, et "
+                  "les dettes pèsent plus lourd."),
+    "Stagflation": ("Macroéconomie", "Mélange rare et difficile à soigner : des prix qui montent vite, une activité qui stagne et du chômage."),
+    "Déficit public": ("Macroéconomie", "Écart sur un an entre les dépenses et les recettes de l'État, des collectivités et de la Sécurité sociale. "
+                       "Il s'exprime souvent en % du PIB et s'ajoute à la dette."),
+    "Balance commerciale": ("Macroéconomie", "Différence entre ce qu'un pays exporte et ce qu'il importe. Positive, c'est un excédent ; négative, "
+                            "un déficit."),
+    "Droits de douane": ("Macroéconomie", "Taxe sur les produits importés. Elle protège les producteurs du pays, mais renchérit les prix pour les "
+                         "acheteurs et peut entraîner des représailles."),
+    "Taux réel": ("Macroéconomie", "Taux d'intérêt une fois l'inflation retirée. Un livret à 2 % avec 3 % d'inflation rapporte en réalité −1 %."),
+    "PCE": ("Macroéconomie", "Indice américain des prix des dépenses de consommation, celui que la Réserve fédérale suit pour son objectif "
+            "d'inflation de 2 %."),
+    "PMI": ("Macroéconomie", "Enquête mensuelle auprès des directeurs d'achat des entreprises. Au-dessus de 50, l'activité progresse ; "
+            "en dessous, elle recule."),
+    "Ethereum": ("Crypto", "Réseau sur lequel tournent des programmes automatiques, les « contrats intelligents ». Sa monnaie, l'ether (ETH), "
+                 "sert à payer les opérations."),
+    "Halving": ("Crypto", "Division par deux, tous les quatre ans environ, du nombre de nouveaux bitcoins versés aux mineurs. Il ralentit la "
+                "création de monnaie."),
+    "Portefeuille numérique": ("Crypto", "Wallet : application ou appareil qui garde les clés secrètes donnant accès à ses cryptomonnaies. "
+                               "Clé perdue, fonds perdus."),
+    "Staking": ("Crypto", "Bloquer ses cryptomonnaies pour aider à valider les opérations d'un réseau, contre une rémunération. Le cours peut "
+                "baisser pendant ce temps."),
+    "Finance décentralisée": ("Crypto", "DeFi : prêts, échanges et placements assurés par des programmes sur une blockchain, sans banque. "
+                              "Les failles et les piratages y sont fréquents."),
+    "Investissement programmé": ("Portefeuille", "DCA : placer la même somme à intervalle régulier, quel que soit le cours. On lisse son prix "
+                                 "d'achat et on évite de chercher le bon moment."),
+    "Intérêts composés": ("Portefeuille", "Les intérêts gagnés produisent à leur tour des intérêts. Plus la durée est longue, plus l'effet boule "
+                          "de neige est fort."),
+    "Ratio de Sharpe": ("Portefeuille", "Rendement gagné au-delà d'un placement sans risque, divisé par la volatilité. Plus il est élevé, mieux "
+                        "le risque pris a été payé."),
+    "Rééquilibrage": ("Portefeuille", "Vendre un peu de ce qui a beaucoup monté et acheter ce qui a moins monté, pour revenir à la répartition "
+                      "choisie au départ."),
+    "PEA": ("Portefeuille", "Plan d'épargne en actions : une enveloppe française pour investir en actions européennes. Après cinq ans, les "
+            "gains échappent à l'impôt sur le revenu (pas aux prélèvements sociaux)."),
 }
 
 SECTIONS = ["Marchés", "Valorisation", "Entreprise", "Macroéconomie", "Crypto", "Portefeuille"]

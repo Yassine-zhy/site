@@ -22,8 +22,7 @@ Même identité, en plus spectaculaire, surtout sur ordinateur. L'outil de chaqu
 - **`showpieces.py`** : le HTML et le CSS des pièces. Une donnée absente donne une chaîne vide, et la page s'affiche sans la pièce.
 - **`theme.py`**, bloc « Étape 66 » : le moteur 3D cadre l'objet dans `.fv-obj` ; agrandir ce cadre suffit à agrandir l'objet.
   Les pages-outils (quiz, simulateurs, comparer, glossaire, terminal…) gardent un en-tête plus bas.
-- **Bitcoin a deux variations** : sur 24 h glissantes (page Crypto) et depuis la clôture de la veille (bandeau). Elles
-  peuvent être de signe contraire.
+- **Bitcoin** : le bandeau et la page Crypto montrent la même variation, sur 24 h glissantes, depuis l'étape 67.
 
 Tests : `tests/test_showpieces.py`.
 
