@@ -14,6 +14,8 @@
   .grid { display: grid; grid-template-columns: repeat(var(--cols, 4), 1fr); gap: 18px; }
   .cell h2 { margin: 0 0 6px; font: 600 14px "Schibsted Grotesk", sans-serif; }
   .fv-obj { position: relative; margin: 0; aspect-ratio: 5 / 4; width: 100%; outline: 1px dashed rgb(128 128 128 / .25); }
+  .cell.wide { grid-column: 1 / -1; }
+  .cell.wide .fv-obj { aspect-ratio: 12 / 5; }
   .fv-obj-canvas { position: absolute; inset: 0; width: 100%; height: 100%;
     mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent), linear-gradient(180deg, transparent, #000 7%, #000 93%, transparent);
     mask-composite: intersect; }
@@ -47,21 +49,30 @@
     coins: { coins: [{ sym: "BTC", name: "Bitcoin", c: 0.78, price: "73 816 €" }, { sym: "ETH", name: "Ether", c: -1.9, price: "2 187 €" },
       { sym: "SOL", name: "Solana", c: 3.1, price: "151 €" }] },
     orb: {}, quiz: { variant: "quiz" },
+    skyline: { towers: [["Nvidia", 4400, 1.8], ["Microsoft", 3800, -0.6], ["Apple", 3500, 0.9], ["Amazon", 2400, 2.4], ["Tesla", 1300, -3.1],
+      ["LVMH", 300, 0.7]].map(([n, w, c]) => ({ n, w, c })),
+    crowd: [2800, 1900, 1500, 1200, 1500, 1050, 800, 750, 820, 650, 480, 300].map((w, i) => ({ n: `Valeur ${i + 1}`, w, c: Math.round((rnd() * 6 - 3) * 100) / 100 })) },
   };
   const kinds = (q.get("kinds") || "city,globe,coins,orb").split(",").slice(0, film ? 1 : undefined);   // film : une seule maquette
   for (const name of kinds) {
     const kind = name === "quiz" ? "orb" : name;
     const cell = document.createElement("div");
-    cell.className = "cell";
+    cell.className = name === "skyline" && !film ? "cell wide fv-film" : "cell";   // la ville occupe la largeur de l'accueil
     cell.innerHTML = `<h2>${name}</h2>`;
     const fig = document.createElement("figure");
     fig.className = "fv-obj";
     fig.dataset.obj = kind;
+    if (name === "skyline") fig.classList.add("fv-film-obj");   // la caméra s'y cale, comme sur l'accueil
     fig.dataset.objData = JSON.stringify(SAMPLES[name] || {});
     cell.appendChild(fig);
     document.getElementById("grid").appendChild(cell);
   }
+  const { DefaultLoadingManager: files } = await import("../static/fv3d/three.module.min.js");
+  window.__loaded = true;   // les cartes et les pièces de Blender sont-elles toutes là ?
+  files.onStart = () => { window.__loaded = false; };
+  files.onLoad = () => { window.__loaded = true; };
   const { installVitrines } = await import("../static/fv3d/vitrines.js");
+  window.__fvFilm = { kinds: [q.get("pose") || "film"], chapter: 0 };   // l'accueil : toute la rangée, ou « n:Nvidia »
   installVitrines();
   window.__ready = true;
 </script>

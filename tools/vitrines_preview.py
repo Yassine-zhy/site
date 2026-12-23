@@ -28,6 +28,9 @@ def main() -> None:
     parser.add_argument("--at", type=float, default=4.0, help="l'instant du montage, en secondes")
     parser.add_argument("--cols", type=int, default=4)
     parser.add_argument("--width", type=int, default=1600)
+    parser.add_argument("--dpr", type=float, default=1, help="la densité de l'écran (2 : un écran Retina)")
+    parser.add_argument("--phone", action="store_true", help="le rendu allégé du téléphone (390 px de large, tactile)")
+    parser.add_argument("--pose", default="film", help="l'accueil : film (toute la rangée) ou n:Nvidia (une entreprise)")
     parser.add_argument("--out", default="vitrines.png")
     args = parser.parse_args()
 
@@ -38,21 +41,23 @@ def main() -> None:
     handler = functools.partial(Quiet, directory=str(ROOT))
     server = http.server.ThreadingHTTPServer(("127.0.0.1", 0), handler)
     threading.Thread(target=server.serve_forever, daemon=True).start()
-    url = f"http://127.0.0.1:{server.server_port}/tools/vitrines_preview.html?kinds={args.kinds}&theme={args.theme}&cols={args.cols}"
+    url = f"http://127.0.0.1:{server.server_port}/tools/vitrines_preview.html?kinds={args.kinds}&theme={args.theme}&cols={args.cols}&pose={args.pose}"
     errors = []
     with sync_playwright() as p:
         browser = p.chromium.launch(executable_path=os.environ.get("CHROMIUM_PATH"),
                                     args=["--use-angle=swiftshader", "--enable-unsafe-swiftshader"])
-        page = browser.new_page(viewport={"width": args.width, "height": 900}, device_scale_factor=1)
+        page = browser.new_page(viewport={"width": 390 if args.phone else args.width, "height": 900}, device_scale_factor=args.dpr,
+                                is_mobile=args.phone, has_touch=args.phone)
         page.on("pageerror", lambda e: errors.append(str(e)))
-        page.on("console", lambda m: m.type in ("error", "warning") and errors.append(m.text))
+        page.on("console", lambda m: m.type in ("error", "warning") and "GPU stall" not in m.text and errors.append(m.text))
         page.goto(url)
         page.wait_for_function("window.__ready && window.__fvObjs && window.__fvObjs.live && window.__fvObjs.live.size > 0",
                                timeout=60_000)
+        page.wait_for_function("window.__loaded", timeout=60_000)   # les cartes et les pièces de Blender sont arrivées
         page.wait_for_timeout(300)
-        # le temps du montage avance image par image, puis la photo
+        # le temps du montage avance par dixièmes de seconde, puis la photo
         page.evaluate("""(at) => { for (const v of window.__fvObjs.live.values()) v.visible = true;
-                                  for (let t = 0; t < at; t += 1 / 30) window.__fvObjs.tick(1000 / 30); }""", args.at)
+                                  for (let t = 0; t < at; t += 1 / 10) window.__fvObjs.tick(100); }""", args.at)
         page.screenshot(path=args.out, full_page=True)
         browser.close()
     server.shutdown()
