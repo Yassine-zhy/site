@@ -35,6 +35,10 @@ _CREDIT_RE = re.compile(r"^Image source:.*$", re.IGNORECASE)  # crédit photo se
 _HEADING_RE = re.compile(r"^Key Points\s*")  # intertitre collé au texte : « Key PointsForecasting… » (Nasdaq)
 
 
+_URL_ONLY_RE = re.compile(r"https?://\S+")  # un résumé réduit à une adresse n'apprend rien (BFM Bourse)
+_AGENCY_RE = re.compile(r"^Investing\.com\s*[-–—]+\s*")  # « Investing.com -- » : la source est déjà affichée
+
+
 def clean_html(text: str | None) -> str:
     """Transforme un fragment HTML en texte brut lisible."""
     text = _BLOCK_RE.sub(" ", text or "")  # enlève les blocs de code CSS/JavaScript ET leur contenu
@@ -45,7 +49,8 @@ def clean_html(text: str | None) -> str:
     text = _REAL_TAG_RE.sub(" ", text)  # seulement de vraies balises : « 3 < 5 » reste du texte
     text = _CSS_RE.sub(" ", text)  # du CSS « nu » glissé par erreur dans certains flux (ex. Nasdaq)
     text = _SPACES_RE.sub(" ", text).strip()
-    return _HEADING_RE.sub("", _CREDIT_RE.sub("", text))
+    text = _HEADING_RE.sub("", _CREDIT_RE.sub("", text))
+    return "" if _URL_ONLY_RE.fullmatch(text) else _AGENCY_RE.sub("", text)
 
 
 def shorten(text: str, width: int = 400) -> str:

@@ -20,7 +20,7 @@ from core.config import COMPANIES
 from core.market import INDICATORS, PLACES, Quote, place_of, up_to_quote
 from core.sources import fetch_yahoo_ticker_news
 from theme import esc
-from ui import (NO_STATUS, _network, _not_empty, _resilient, ai_count, ai_enabled, ai_quota, api_keys, article_card,
+from ui import (NO_STATUS, _known, _network, _not_empty, _resilient, ai_count, ai_enabled, ai_quota, api_keys, article_card,
                 complete_ai, favicon, favicons, load_articles, load_calendar, load_history, load_symbol_quotes,
                 search_companies)
 
@@ -40,12 +40,39 @@ SHORTCUTS = [("^GSPC", "S&P 500"), ("AAPL", "Apple"), ("NVDA", "Nvidia"), ("MC.P
 @st.cache_data(ttl=6 * 3600, max_entries=500, show_spinner=False)
 @_network
 def _overview(symbol: str) -> dict:
-    return _not_empty(company.fetch_overview(symbol))
+    fresh = _not_empty(company.fetch_overview(symbol))
+    known = _known("overview", symbol) or {}
+    if fresh.get("marketCap") is None and known.get("marketCap") is not None:  # Yahoo refuse sa fiche : on garde les indicateurs
+        return {**known, **{key: value for key, value in fresh.items() if value is not None}}
+    return fresh
 
 
 def load_overview(symbol: str) -> dict:
     """La fiche Yahoo d'une valeur (nom, type, devise, indicateurs), gardée 6 heures. Vide si Yahoo ne la connaît pas."""
     return _resilient("overview", _overview, symbol, empty={})
+
+
+@st.cache_data(ttl=6 * 3600, max_entries=500, show_spinner=False)
+@_network
+def _ratios(symbol: str) -> dict:
+    return company.fetch_ratios(symbol)
+
+
+def with_ratios(symbol: str, profile: dict) -> tuple[dict, bool]:
+    """La fiche complétée par des indicateurs calculés ici (comptes publiés, dividendes versés, cours) là où Yahoo ne donne
+    rien ; le booléen dit si quelque chose a été calculé. Un chiffre qui ne peut pas l'être reste « — »."""
+    missing = [key for key in INDICATORS if profile.get(key) is None]
+    if profile.get("quoteType") != "EQUITY" or not set(missing) - {"forwardPE", "enterpriseToEbitda", "dividendYield"}:
+        return profile, False
+    found = dict(_resilient("ratios", _ratios, symbol, empty={}))
+    if "dividendYield" in missing:
+        found["dividendYield"] = company.trailing_yield(load_dividends(symbol), profile.get("regularMarketPrice"))
+    if "beta" in missing:
+        own, index = load_history(symbol, "5y"), load_history("^GSPC", "5y")
+        if own is not None and index is not None:
+            found["beta"] = company.beta(own["Close"], index["Close"])
+    found = {key: found[key] for key in missing if found.get(key) is not None}
+    return {**profile, **found}, bool(found)
 
 
 @st.cache_data(ttl=6 * 3600, max_entries=500, show_spinner=False)
@@ -250,6 +277,7 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
     price_block(symbol, currency, articles, stats)  # l'identité et le cours sont dans l'en-tête (views/quote.py)
 
     if INDICATORS:
+        profile, computed = with_ratios(symbol, profile)
         rows = "".join(
             f'<div title="{esc(help_text)}"><dt>{esc(title)}</dt>'
             f"<dd>{format_indicator(profile.get(key), kind, currency)}</dd></div>"
@@ -263,7 +291,9 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
                   if block]
         for column, block in zip(st.columns(len(blocks), gap="medium") if blocks else [], blocks):
             column.html(block)
-        st.caption("Survole un indicateur pour voir sa définition. Données Yahoo Finance.")
+        st.caption("Survole un indicateur pour voir sa définition. " + (
+            "Données Yahoo Finance ; ce que Yahoo ne donne pas est calculé ici, d'après les derniers comptes publiés et le cours."
+            if computed else "Données Yahoo Finance."))
         st.page_link("views/glossary.py", label="Tous les termes dans le glossaire", icon=":material/menu_book:")
 
     analysis(symbol, name, profile, stats, list(articles), user)
@@ -461,7 +491,7 @@ def analysts_section(symbol: str, profile: dict, currency: str) -> None:
     extra = {} if profile.get("recommendationMean") and profile.get("targetMeanPrice") else load_analysts(symbol)
     summary = company.analyst_summary(profile, extra)
     if summary is None:
-        st.caption("Yahoo ne donne pas d'avis d'analystes sur cette valeur.")
+        st.caption("Pas d'avis d'analystes disponible en ce moment pour cette valeur.")
         return
     head = ""
     if summary["label"]:
