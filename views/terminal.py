@@ -1,5 +1,5 @@
-"""Page « Terminal » : le poste de marché. Dense et toujours noir, comme un terminal financier professionnel : une
-barre de commande (recherche), la barre des places (huit horloges, l'état des séances, l'indice de chaque place), le
+"""Page « Terminal » : le poste de marché. Dense, avec la charte du reste du
+site (étape 64) : l'en-tête et son pupitre, la recherche, la barre des places (huit horloges, l'état des séances, l'indice de chaque place), le
 moniteur (dix-huit mini-graphiques), puis des panneaux numérotés par un code court : la carte des marchés (MAP), les
 secteurs (SEC) et les mouvements (MOV) du jour, le grand graphique (GRP) et les dépêches (NWS), et quatre tableaux
 (IDX, FX, AFR, CRY).
@@ -18,6 +18,8 @@ from datetime import datetime, timezone
 
 import streamlit as st
 
+import scene3d
+import theme
 from terminal_panels import (
     CHART_HISTORY,
     CHART_PERIODS,
@@ -29,7 +31,6 @@ from terminal_panels import (
     africa_html,
     chart_frame,
     crypto_html,
-    date_html,
     directory,
     every_stock,
     fx_html,
@@ -94,20 +95,19 @@ def chart_panel() -> None:
     if not items:
         st.html(EMPTY)
         return
-    codes = {quote.name: code for code, quote in items}
     quotes = {quote.name: quote for _, quote in items}
-    names = list(codes)
+    names = list(quotes)
     with st.container(horizontal=True, vertical_alignment="center", key="tm_chart_ctl"):
         name = st.selectbox(
             "Instrument", names, index=names.index(DEFAULT_INSTRUMENT) if DEFAULT_INSTRUMENT in names else 0,
-            format_func=lambda n: f"{codes[n]}  {n}", key="tm_chart_name", label_visibility="collapsed",
+            key="tm_chart_name", label_visibility="collapsed",
         )
         period = st.segmented_control(
             "Période", [label for label, _ in CHART_PERIODS], default=DEFAULT_PERIOD, key="tm_chart_period",
             label_visibility="collapsed",
         ) or DEFAULT_PERIOD
     quote = quotes[name]
-    frame = chart_frame(load_history(quote.symbol, CHART_HISTORY), period)
+    frame = chart_frame(load_history(quote.symbol, CHART_HISTORY), period, quote)
     if frame is None:
         st.html(EMPTY)
         return
@@ -160,17 +160,22 @@ def news_panel() -> None:
 # élément visible)
 st.components.v2.component("fvmap", js=MAP_LOADER, isolate_styles=False)(key="tm_map_loader", data={"v": MAP_VERSION})
 st.html(STYLE)
+scene3d.page("terminal")
+st.html(theme.hero_html(
+    "Le terminal", "Tous les marchés sur un seul écran : les places, les indices, les secteurs, les plus forts mouvements "
+    "et les dépêches, mis à jour chaque minute.",
+    obj=scene3d.page_object("terminal"), mini=scene3d.picture("terminal"),
+))
 with st.container(key="fvterm"):
     with st.container(horizontal=True, vertical_alignment="center", key="tm_cmd"):
-        st.html('<span class="tm-prompt" aria-hidden="true">FINV›</span>', width="content")
         query = st.text_input(
             "Rechercher une valeur",
             key="tm_query",
             label_visibility="collapsed",
             max_chars=60,
+            icon=":material/search:",
             placeholder="Rechercher une valeur : Apple, LVMH, Sonatel, BTC…",
         )
-        st.html(date_html(datetime.now(timezone.utc)), width="content")
     hits = st.container()  # rempli plus bas, une fois les valeurs chargées (la barre s'affiche sans les attendre)
     places_panel()
     if len(query.strip()) >= 2:  # hors de tout fragment : la recherche trouve les valeurs de la carte (cours en cache)
@@ -181,39 +186,39 @@ with st.container(key="fvterm"):
         hits.html(hits_html(query, known))
 
     with st.container(key="tm_p_mon"):
-        st.html(head_html("MON", "Moniteur", "dernier mois · pointillés : clôture de la veille"))
+        st.html(head_html("Moniteur", "dernier mois · pointillés : clôture de la veille"))
         monitor_panel()
 
     with st.container(key="tm_r_map"):
         with st.container(key="tm_p_map"):
-            st.html(head_html("MAP", "Carte des marchés", "séance du jour · surface : capitalisation"))
+            st.html(head_html("Carte des marchés", "séance du jour · surface : capitalisation"))
             map_panel()
         with st.container(key="tm_side"):
             with st.container(key="tm_p_sec"):
-                st.html(head_html("SEC", "Secteurs", "États-Unis · moyenne du jour"))
+                st.html(head_html("Secteurs", "États-Unis · moyenne du jour"))
                 sectors_panel()
             with st.container(key="tm_p_mov"):
-                st.html(head_html("MOV", "Mouvements", "hausses et baisses du jour"))
+                st.html(head_html("Mouvements", "hausses et baisses du jour"))
                 movers_panel()
 
     with st.container(key="tm_r_chart"):
         with st.container(key="tm_p_chart"):
-            st.html(head_html("GRP", "Graphique", "clôtures quotidiennes"))
+            st.html(head_html("Graphique", "clôtures quotidiennes"))
             chart_panel()
         with st.container(key="tm_p_nws"):
-            st.html(head_html("NWS", "Dépêches", f"les {NEWS_ROWS} dernières"))
+            st.html(head_html("Dépêches", f"les {NEWS_ROWS} dernières"))
             news_panel()
 
     with st.container(key="tm_r_tab"):
         with st.container(key="tm_p_idx"):
-            st.html(head_html("IDX", "Indices monde", "séance"))
+            st.html(head_html("Indices monde", "séance"))
             indices_panel()
         with st.container(key="tm_p_fx"):
-            st.html(head_html("FX", "Devises", "pour 1 unité"))
+            st.html(head_html("Devises", "pour 1 unité"))
             fx_panel()
         with st.container(key="tm_p_afr"):
-            st.html(head_html("AFR", "Afrique", "hausses et baisses"))
+            st.html(head_html("Afrique", "hausses et baisses"))
             africa_panel()
         with st.container(key="tm_p_cry"):
-            st.html(head_html("CRY", "Crypto", "en euros"))
+            st.html(head_html("Crypto", "en euros"))
             crypto_panel()

@@ -292,6 +292,8 @@ export function skyline(data, pal, scene) {
   let shaded = false;
   const around0 = !!data.pose;
   const phone = isPhone(), root = new THREE.Group(), rnd = random(7), given = (data.towers || []).slice(0, 8);
+  // Étape 64 : la plus haute au milieu, les autres de part et d'autre, comme un vrai centre-ville
+  if (!around0) { const tall = [...given].sort((a, b) => (b.w || 0) - (a.w || 0)); given.length = 0; tall.forEach((t, i) => (i % 2 ? given.push(t) : given.unshift(t))); }
   // Étape 63 : plus de maquette posée sur un plateau. La ville déborde du cadre de tous les côtés et se perd au loin.
   const n = Math.max(1, given.length), step = 2.6, fw = 1.15, W = n * step + 1.4, SIDE = Math.max(phone ? 3 : 7, 9 - n), cols = n + 2 * SIDE;
   // deux avenues (devant, puis entre les deux rangs), une rue transversale entre deux entreprises du jour
@@ -446,15 +448,13 @@ export function skyline(data, pal, scene) {
   const shot = (tower, picked) => {
     const fov = (view.fov * Math.PI) / 180, tan = 2 * Math.tan(fov / 2);
     const top = Math.max(...towers.map((t) => t.top), 2) + 1.5;   // la plus haute tour et son étiquette
-    const d = around ? top / tan * 1.05 : Math.max((W - 0.6) / (tan * Math.min(asp, 3.2)), top / tan * 1.06) * (picked ? 0.78 : 1);
+    const pano = !around && asp >= 2.2;   // le titre est posé sur le ciel, à gauche : la caméra bouge à peine
+    const d = around ? top / tan * 1.05 : Math.max((W - 0.6) / (tan * Math.min(asp, 3.2)), top / tan * 1.06) * (!picked ? 1 : pano ? 0.94 : 0.78);
     // l'arrivée : la caméra descend vers la ville en 2,6 s, puis ne bouge plus que pour montrer l'entreprise choisie
     const far = 1 - Math.min(1, clock / 2.6), air = far * far * far;
-    const a = (around ? -0.5 : picked ? 0.2 - tower.x * 0.03 : 0.2) + air * 0.75;
-    // en panorama, la rangée se pousse à droite : le ciel de gauche reste au titre
-    const wide = around || asp < 2.2 ? 0 : -d * tan * asp * (picked ? 0.1 : 0.15);
-    let lx = (picked ? tower.x * 0.78 : 0) + wide;
-    if (picked && wide) lx = Math.min(lx, Math.min(...towers.map((t) => t.x)) + d * tan * asp * 0.03);   // aucune tour derrière le titre
-    const y = picked ? Math.max(tower.top * 0.62, top * 0.36) : top * 0.5;
+    const a = (around ? -0.5 : picked ? 0.1 - tower.x * 0.03 : 0.1) + air * 0.75;
+    const lx = pano ? Math.min((tower?.x || 0) * 0.3, 0.3) : picked ? tower.x * 0.5 : 0;   // la rangée au milieu ; un clic la décale un peu vers l'entreprise choisie
+    const y = picked && !pano ? Math.max(tower.top * 0.62, top * 0.36) : top * 0.5;
     veil.value.set(d + 3.5, d + 25);
     const r = d * (1 + air * 0.35);
     return { pos: [lx + Math.sin(a) * r, y + d * ((around ? 0.1 : picked ? 0.13 : 0.15) + air * 0.55), Math.cos(a) * r + 0.3], look: [lx, y - 0.35, -0.3] };

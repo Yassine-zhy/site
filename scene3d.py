@@ -100,6 +100,8 @@ OBJECTS = {
     "settings": ("gear", {"act": _next("Les réglages", "Cliquer : tes préférences")}, "Trois engrenages montés comme dans une montre : les réglages.", ""),
     "account": ("member", {"act": _next("Ton compte", "Cliquer : ton profil")},
                 "Une carte de membre FinVeille sur son support, et une clé : ton compte.", ""),
+    "terminal": ("console", {"act": _next("Le terminal", "Cliquer : les places")},
+                 "Un pupitre avec quatre boutons, cours, actus, taux et alertes : le terminal.", ""),
     "setup": ("console", {"act": _next("La configuration", "Cliquer : les services")},
               "Un pupitre avec un voyant, un bouton et un interrupteur par service : la configuration du site.", ""),
 }

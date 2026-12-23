@@ -110,8 +110,8 @@ with right, st.container(key="fvset_data"):
              "un fichier SQLite sur le serveur (data/finveille.db)")
     st.caption(f"Tes données sont enregistrées dans {where}.")
     st.markdown(
-        f"{stats['favorites']} favori(s), {stats['read']} article(s) lu(s), {stats['hidden']} masqué(s), "
-        f"{stats['follows']} suivi(s), {stats['summaries']} résumé(s) enregistré(s)"
+        ", ".join(theme._plural(stats[key], words) for key, words in (("favorites", "favori"), ("read", "article lu"),
+                  ("hidden", "masqué"), ("follows", "suivi"), ("summaries", "résumé enregistré")))
     )
 
     favorites = storage.list_favorites(user)

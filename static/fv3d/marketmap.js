@@ -16,7 +16,7 @@
 // avant d'être posé, puis vérifié une fois posé. Toute tuile affichée porte au moins son libellé court : celles qui sont
 // trop petites même pour 9 px sont réunies dans la tuile « +N » de leur groupe.
 //
-// Le fichier tient aussi à jour les horloges de la barre des places (`.tm-places`) : l'heure et la pastille OUVERT / FERMÉ.
+// Le fichier tient aussi à jour les horloges de la barre des places (`.tm-places`) : l'heure et la pastille Ouvert / Fermé.
 (() => {
   "use strict";
 
@@ -522,7 +522,7 @@
 
   // --- Les horloges de la barre des places ------------------------------------------------------------------------
   // Chaque `.tm-place` porte son fuseau (data-tz) et les minutes d'ouverture et de clôture (data-open, data-close) : l'heure
-  // et la pastille OUVERT / FERMÉ sont recalculées toutes les 15 s (les jours ouvrés seulement, sans jours fériés), entre
+  // et la pastille Ouvert / Fermé sont recalculées toutes les 15 s (les jours ouvrés seulement, sans jours fériés), entre
   // deux rafraîchissements du fragment par le serveur.
   function tickClocks() {
     for (const place of document.querySelectorAll(".tm-place[data-tz]")) {
@@ -536,7 +536,7 @@
           && minutes < Number(place.dataset.close);
         const time = place.querySelector("time"), pill = place.querySelector(".tm-pill");
         if (time && time.textContent !== hour) time.textContent = hour;
-        if (pill) pill.textContent = open ? "OUVERT" : "FERMÉ";
+        if (pill) pill.textContent = open ? "Ouvert" : "Fermé";
         place.classList.toggle("is-open", open);
       } catch { /* un fuseau inconnu : l'heure du serveur reste */ }
     }

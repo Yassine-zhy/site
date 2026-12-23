@@ -1,14 +1,18 @@
 """Page « Marchés » : le monde, puis chaque place (États-Unis, Canada, France) valeur par valeur, et un convertisseur
 de devises. Chaque valeur affichée mène à sa fiche."""
 
+from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
+
 import pandas as pd
 import streamlit as st
 
 import theme
+import world_day
 from core import market
 from core.market import CURRENCIES, PLACES, align_session, convert, mood, resolve_view, top_moves
 from theme import esc
-from ui import hero_quotes, load_africa, load_euro_rates, load_place, load_quotes, realtime_note, search_companies
+from ui import hero_quotes, known_africa, load_africa, load_euro_rates, load_place, load_quotes, realtime_note, search_companies
 
 THIN = "\u202f"  # espace fine insécable, avant « % »
 
@@ -53,8 +57,9 @@ def tiles_by_group(quotes, groups) -> str:
     for group in groups:
         members = [q for q in quotes if q.group == group]
         if members:
-            blocks.append(f'<div class="fv-group">{esc(group)}</div><div class="fv-tiles">{"".join(map(theme.quote_tile, members))}</div>')
-    return "".join(blocks)
+            blocks.append(f'<div style="--n:{len(members)}"><div class="fv-group">{esc(group)}</div>'
+                          f'<div class="fv-tiles">{"".join(map(theme.quote_tile, members))}</div></div>')
+    return f'<div class="fv-tile-groups">{"".join(blocks)}</div>' if blocks else ""
 
 
 def heatmap(quotes, sessions: int) -> str:
@@ -103,6 +108,14 @@ def data_table(quotes) -> None:
         st.dataframe(table, hide_index=True, column_config=config, alt="Cours et variations des instruments")
 
 
+def visitor_zone() -> ZoneInfo:
+    """Le fuseau du navigateur ; Paris s'il est inconnu."""
+    try:
+        return ZoneInfo(st.context.timezone or "Europe/Paris")
+    except (KeyError, ValueError, OSError):
+        return ZoneInfo("Europe/Paris")
+
+
 def places_row(quotes) -> str:
     """La ligne « Les places » : pour France, Canada et États-Unis, l'indice, sa variation et la part de valeurs en
     hausse. Chaque carte mène à la vue de la place."""
@@ -127,17 +140,19 @@ def places_row(quotes) -> str:
 
 
 def world_view() -> None:
+    band = st.container()
     slot = st.container()  # la ligne des places se remplit en dernier : elle télécharge les valeurs de chaque place
     quotes = load_quotes()
     if not quotes:
         st.warning("Les cours ne sont pas disponibles pour le moment (Yahoo Finance ne répond pas). Réessaie dans "
                    "quelques minutes.", icon=":material/cloud_off:")
         return
+    band.html(world_day.STYLE + world_day.html(datetime.now(timezone.utc), visitor_zone(), [*quotes, *known_africa()[0]]))
     # Une section dont tous les instruments manquent (panne partielle de Yahoo) est simplement sautée :
     # st.html("") lèverait une erreur.
     sections = [
         ("Indices boursiers", ["Amériques", "Europe", "Asie"]),
-        ("Devises, taux, matières premières, crypto", ["Devises", "Taux et volatilité", "Matières premières", "Crypto"]),
+        ("Devises, taux, matières premières, crypto", ["Devises", "Matières premières", "Taux et volatilité", "Crypto"]),
     ]
     for title, groups in sections:
         if tiles := tiles_by_group(quotes, groups):

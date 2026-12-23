@@ -17,7 +17,7 @@ import streamlit as st
 import theme
 from core import assistant, company, storage
 from core.config import COMPANIES
-from core.market import INDICATORS, PLACES, Quote, place_of
+from core.market import INDICATORS, PLACES, Quote, place_of, up_to_quote
 from core.sources import fetch_yahoo_ticker_news
 from theme import esc
 from ui import (NO_STATUS, _network, _not_empty, _resilient, ai_count, ai_enabled, ai_quota, api_keys, article_card,
@@ -218,26 +218,25 @@ def price_block(symbol: str, currency: str, articles, stats: dict, unit: str = "
     if len(closes) < 2:
         st.caption("Historique indisponible pour le moment.")
         return
+    closes = up_to_quote(closes, load_symbol_quotes((symbol,), {}, "Fiche").get(symbol))  # finit au cours de l'en-tête
     # dropna() : la ligne du jour peut être vide (week-end, séance pas encore ouverte)
-    last, previous, first = float(closes.iloc[-1]), float(closes.iloc[-2]), float(closes.iloc[0])
+    last, first = float(closes.iloc[-1]), float(closes.iloc[0])
     if unit == "pb":
-        day, span = (last - previous) * 100, (last - first) * 100
+        span = (last - first) * 100
     else:
-        day = (last / previous - 1) * 100 if previous else 0.0
         span = (last / first - 1) * 100 if first else 0.0
     stats["Variation sur la période affichée (%)"] = round(span, 1)
     stats["Période affichée"] = period or "6 mois"
     st.html(
-        f'<div class="fv-quote-big"><b>{theme.price(last)} {esc(currency)}</b>'
-        f"{theme.change(day, unit)}"
-        f"<small>sur la séance, {theme.signed(span, unit)} sur {esc(period or '6 mois')}</small></div>"
+        f'<div class="fv-quote-big"><b class="{theme.direction(span)}">{theme.signed(span, unit)}</b>'
+        f"<small>sur {esc(period or '6 mois')}, de {theme.price(first)} à {theme.price(last)} {esc(currency)}</small></div>"
     )
     markers = news_markers(closes, list(articles))
     with st.container(key=f"fvchart_{symbol}"):
         chart = price_chart(closes, currency, period in ("1 an", "5 ans"), markers)
         st.altair_chart(theme.french(chart), width="stretch")
     if not markers.empty:
-        st.caption(f"◆ {len(markers)} dépêche(s) placée(s) sur la courbe : survole un losange pour lire le titre.")
+        st.caption(f"◆ {theme._plural(len(markers), "dépêche placée")} sur la courbe : survole un losange pour lire le titre.")
 
 
 def company_sheet(symbol: str, label: str, articles=(), user: str | None = None) -> None:
@@ -246,33 +245,23 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
     profile = load_overview(symbol)
     name = profile.get("longName") or profile.get("shortName") or label
     currency = profile.get("currency", "")
-    website = profile.get("website") or (f"https://{COMPANIES[symbol][1]}" if symbol in COMPANIES else "")
-    logo = favicon(website) if website else ""
-    details = ", ".join(
-        esc(part) for part in [symbol, profile.get("fullExchangeName"), profile.get("sector"), profile.get("country")]
-        if part
-    )
-    st.html(
-        f'<div class="fv-firm">{f"<img src={chr(34)}{logo}{chr(34)} alt={chr(34)}{chr(34)}>" if logo else ""}'
-        f"<div><h2>{esc(name)}</h2><p>{details}</p></div></div>"
-    )
-
-    left, right = st.columns([1.6, 1], gap="large")
     stats = {}  # les chiffres calculés ici, transmis à l'analyse (IA ou lecture automatique)
-    with left:
-        price_block(symbol, currency, articles, stats)
+    price_block(symbol, currency, articles, stats)  # l'identité et le cours sont dans l'en-tête (views/quote.py)
 
-    with right:
+    if INDICATORS:
         rows = "".join(
-            f'<dt title="{esc(help_text)}">{esc(title)}</dt>'
-            f"<dd>{format_indicator(profile.get(key), kind, currency)}</dd>"
+            f'<div title="{esc(help_text)}"><dt>{esc(title)}</dt>'
+            f"<dd>{format_indicator(profile.get(key), kind, currency)}</dd></div>"
             for key, (title, kind, help_text) in INDICATORS.items()
         )
         range_block = range_html(profile.get("fiftyTwoWeekLow"), profile.get("fiftyTwoWeekHigh"),
                                  profile.get("regularMarketPrice"), stats)
-        st.html(theme.card(f'<dl class="fv-ratios">{rows}</dl>{range_block}', "Indicateurs clés"))
-        if agenda := agenda_html(symbol, currency):
-            st.html(agenda)
+        theme.section("Indicateurs clés")
+        st.html(f'<dl class="fv-stats">{rows}</dl>')
+        blocks = [block for block in (agenda_html(symbol, currency), theme.card(range_block, "Sur un an") if range_block else "")
+                  if block]
+        for column, block in zip(st.columns(len(blocks), gap="medium") if blocks else [], blocks):
+            column.html(block)
         st.caption("Survole un indicateur pour voir sa définition. Données Yahoo Finance.")
         st.page_link("views/glossary.py", label="Tous les termes dans le glossaire", icon=":material/menu_book:")
 
@@ -336,12 +325,8 @@ def market_sheet(symbol: str, name: str, profile: dict, kind: str, articles=()) 
     52 semaines à droite. Renvoie l'unité de variation (« % » ou « pb ») pour les sections suivantes."""
     unit = "pb" if symbol in company.RATE_SYMBOLS else "%"
     currency = "%" if unit == "pb" else "points" if kind == "INDEX" else profile.get("currency", "")
-    details = ", ".join(esc(part) for part in [symbol, profile.get("fullExchangeName"), company.KIND_NAMES.get(kind)] if part)
-    st.html(f'<div class="fv-firm"><div><h2>{esc(profile.get("longName") or name)}</h2><p>{details}</p></div></div>')
-    left, right = st.columns([1.6, 1], gap="large")
-    with left:
-        price_block(symbol, currency, articles, {}, unit)
-    with right:
+    price_block(symbol, currency, articles, {}, unit)
+    with st.container():
         low, high, current = (profile.get("fiftyTwoWeekLow"), profile.get("fiftyTwoWeekHigh"),
                               profile.get("regularMarketPrice"))
         if not (low and high and current):  # Yahoo n'a pas donné la fourchette : on la lit dans l'historique d'un an
@@ -350,12 +335,17 @@ def market_sheet(symbol: str, name: str, profile: dict, kind: str, articles=()) 
                 closes = year["Close"].dropna()
                 if len(closes):  # que des NaN : pas de fourchette
                     low, high, current = float(closes.min()), float(closes.max()), float(closes.iloc[-1])
+        fresh = load_symbol_quotes((symbol,), {}, "Fiche").get(symbol)
+        current = fresh.last if fresh is not None else current
         exchange = profile.get("fullExchangeName")
         facts = [("Symbole", symbol), ("Type", company.KIND_NAMES.get(kind, "—")),
                  *([("Place de cotation", exchange)] if exchange and exchange != "CCY" else []),
                  ("Cotation en", "pourcentage (taux)" if unit == "pb" else currency or "—")]
-        rows = "".join(f"<dt>{label}</dt><dd>{esc(value)}</dd>" for label, value in facts)
-        st.html(theme.card(f'<dl class="fv-ratios">{rows}</dl>{range_html(low, high, current)}', "Repères"))
+        rows = "".join(f"<div><dt>{label}</dt><dd>{esc(value)}</dd></div>" for label, value in facts)
+        theme.section("Repères")
+        st.html(f'<dl class="fv-stats" style="--k:{len(facts)}">{rows}</dl>')
+        if bar := range_html(low, high, current):
+            st.html(theme.card(bar, "Sur un an"))
         st.caption("Données Yahoo Finance, différées.")
     return unit
 
@@ -365,6 +355,7 @@ def performance_section(symbol: str, unit: str = "%") -> None:
     theme.section("Performances", "variation du cours" if unit == "%" else "variation, en points de base")
     history = load_history(symbol, "5y")
     closes = history["Close"].dropna() if history is not None and not history.empty else pd.Series(dtype=float)
+    closes = up_to_quote(closes, load_symbol_quotes((symbol,), {}, "Fiche").get(symbol))
     rows = company.performances(closes, unit)
     if not rows:
         st.caption("Performances indisponibles pour le moment.")

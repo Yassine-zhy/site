@@ -8,5 +8,7 @@ if [ -n "$SECRETS_TOML" ]; then
     mkdir -p .streamlit
     printf '%s\n' "$SECRETS_TOML" > .streamlit/secrets.toml
 fi
+# Une première visite faite par le serveur lui-même : elle lance la collecte, le premier vrai visiteur n'attend pas
+python deploy/warmup.py &
 # PORT : imposé par certains hébergeurs (Render…) ; 8501 sinon
 exec streamlit run app.py --server.port="${PORT:-8501}" --server.address=0.0.0.0

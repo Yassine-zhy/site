@@ -113,8 +113,8 @@ with st.container(horizontal=True, vertical_alignment="center", gap="small", key
         if not user:
             st.caption("Connecte-toi pour garder des articles, les marquer comme lus ou les masquer.")
         active = sum(1 for name in API_KEYS if keys[name])
-        st.caption(f"{active} API active(s) sur {len(API_KEYS)}, "
-                   + (f"{len(errors)} source(s) indisponible(s) : " + " ; ".join(errors) if errors else
+        st.caption(f"{active} API {"actives" if active > 1 else "active"} sur {len(API_KEYS)}, "
+                   + (f"{theme._plural(len(errors), 'source indisponible')} : " + " ; ".join(errors) if errors else
                       "toutes les sources répondent"))
         st.page_link("views/settings.py", label="Clés API et réglages", icon=":material/settings:")
     if st.button("Actualiser", icon=":material/refresh:", help="Interroger les sources maintenant"):
@@ -196,11 +196,7 @@ def render_body(region, query, categories, sources, hide_read, show_hidden, comp
     filtered = filter_articles(filter_region(current, region), categories=categories, sources=sources, query=query)
     filtered = [article for article in filtered if is_visible(article)]
 
-    main, rail = st.columns([2.25, 1], gap="large")
-    with rail:  # la colonne de droite d'abord : ses chiffres s'affichent pendant que l'on cherche les photos
-        rail_blocks(filtered, collected)
-
-    with main:
+    with st.container():  # la une, sur toute la largeur
         if not filtered:
             theme.section("Aucun résultat")
             st.info("Aucun article ne correspond à ces filtres. Essaie un autre mot-clé ou retire un filtre.")
@@ -223,16 +219,20 @@ def render_body(region, query, categories, sources, hide_read, show_hidden, comp
         def photo(article):
             return (article.image or pictures.get(article.url)) if pictures_on else None
 
-        tiles = pick_tiles(others, photo) if not compact else []
+        tiles = pick_tiles(others, photo, 5) if not compact else []
+        tiles = tiles if len(tiles) == 5 else tiles[:2]  # deux rangées pleines, ou une seule
         theme.section("À la une", why)
-        article_card(lead, statuses.get(lead.id, NO_STATUS), key_prefix="feed", lead=True, user=user,
-                     echoes=echoes, show_image=pictures_on, image=photo(lead))
-        if tiles:
-            for column, article in zip(st.columns(len(tiles), gap="medium"), tiles):
-                with column:
-                    article_card(article, statuses.get(article.id, NO_STATUS), key_prefix="feed", tile=True,
-                                 user=user, show_image=pictures_on, image=photo(article))
+        with st.container(key="fvmosaic" if len(tiles) >= 2 else "fvalone"):
+            article_card(lead, statuses.get(lead.id, NO_STATUS), key_prefix="feed", lead=True, user=user,
+                         echoes=echoes, show_image=pictures_on, image=photo(lead))
+            for article in tiles:
+                article_card(article, statuses.get(article.id, NO_STATUS), key_prefix="feed", tile=True,
+                             user=user, show_image=pictures_on, image=photo(article))
 
+    main, rail = st.columns([2.6, 1], gap="large")
+    with rail:
+        rail_blocks(filtered, collected)
+    with main:
         rest = [a for a in others if a not in tiles]
         theme.section("En continu", f"{len(filtered)} dépêches")
         with st.container(key="fvpanel_feed"):
@@ -290,9 +290,8 @@ def tell(place: str, index, quotes) -> None:
         lead_id, echoes, _ = lead_for(tuple(a.id for a in pool[:150]))
         lead = next((a for a in pool if a.id == lead_id), pool[0])
     with story:
-        headlines = [a for a in pool if a is not lead][:4] if pool else []  # la une ouvre le fil, juste dessous
         markets = hero_quotes("^GSPC", "^STOXX50E", "BTC-USD", "EURUSD=X", "GC=F")
-        film = theme.film_html(index, quotes, place=place, sort=sort, headlines=headlines, markets=markets)
+        film = theme.film_html(index, quotes, place=place, sort=sort, markets=markets)  # les titres : la mosaïque, juste dessous
         if film:
             st.html(film)
         elif place in ("monde", "afrique"):  # les cours arrivent (load_world, load_africa, plus bas)

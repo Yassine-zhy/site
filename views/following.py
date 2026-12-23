@@ -103,6 +103,6 @@ else:
               args=(user, kind, value, label))
 
 if errors:
-    with st.expander(f"{len(errors)} source(s) indisponible(s)", icon=":material/warning:"):
+    with st.expander(theme._plural(len(errors), "source indisponible"), icon=":material/warning:"):
         for error in errors:
             st.caption(error)
