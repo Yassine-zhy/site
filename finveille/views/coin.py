@@ -95,16 +95,9 @@ theme.page_header(
                          "c": None if detail.change_24h is None else round(detail.change_24h, 2)}]},
 )
 
-# Le cours, sa variation et le graphique
-with st.container(key="fvchart_coin"):
-    if detail.price is None:
-        st.warning(f"{detail.source} ne donne pas de cours pour cette cryptomonnaie.", icon=":material/info:")
-    else:
-        st.html(f'<div class="fvcoin-price">'
-                + (f'<img src="{safe_url(detail.image)}" alt="">' if detail.image else "")
-                + f"<b>{coins.euros(detail.price)}</b>"
-                + (f"{theme.change(detail.change_24h)}<small>sur 24 h</small>" if detail.change_24h is not None else "")
-                + "</div>")
+
+@st.fragment   # étape 67 : changer de période ne recalcule que le graphique, pas toute la fiche
+def price_chart() -> None:
     period = st.segmented_control("Période du graphique", list(coins.CHART_PERIODS), default="7 jours",
                                   key="coin_period", label_visibility="collapsed") or "7 jours"
     days = coins.CHART_PERIODS[period]
@@ -140,6 +133,19 @@ with st.container(key="fvchart_coin"):
         first, last = series[0][1], series[-1][1]
         change = theme.signed((last / first - 1) * 100) if first else "—"  # pas de variation depuis un cours nul
         st.caption(f"{period} : {change}, de {coins.euros(low)} à {coins.euros(high)}.")
+
+
+# Le cours, sa variation et le graphique
+with st.container(key="fvchart_coin"):
+    if detail.price is None:
+        st.warning(f"{detail.source} ne donne pas de cours pour cette cryptomonnaie.", icon=":material/info:")
+    else:
+        st.html(f'<div class="fvcoin-price">'
+                + (f'<img src="{safe_url(detail.image)}" alt="">' if detail.image else "")
+                + f"<b>{coins.euros(detail.price)}</b>"
+                + (f"{theme.change(detail.change_24h)}<small>sur 24 h</small>" if detail.change_24h is not None else "")
+                + "</div>")
+    price_chart()
 
 # Les chiffres clés
 kpis = []

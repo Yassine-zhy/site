@@ -208,6 +208,7 @@ def range_html(low, high, current, stats: dict | None = None) -> str:
     )
 
 
+@st.fragment   # étape 67 : changer de période ne recalcule que le graphique, pas toute la fiche
 def price_block(symbol: str, currency: str, articles, stats: dict, unit: str = "%") -> None:
     """Le cours, sa variation et le graphique annoté, avec le choix de la période. `stats` reçoit les chiffres
     calculés (pour l'analyse). Unité « pb » : un taux d'intérêt, dont la variation se lit en points de base."""

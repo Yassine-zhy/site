@@ -27,6 +27,7 @@ from core import market
 
 COINGECKO = "https://api.coingecko.com/api/v3"
 COINPAPRIKA = "https://api.coinpaprika.com/v1"
+PAPRIKA_LOGOS = "https://static.coinpaprika.com/coin"
 COINLORE = "https://api.coinlore.net/api"
 COINBASE_RATES = "https://api.coinbase.com/v2/exchange-rates"
 FEAR_GREED = "https://api.alternative.me/fng/"
@@ -42,6 +43,12 @@ FEAR_GREED_LABELS = {
     "Greed": "Avidité",
     "Extreme Greed": "Avidité extrême",
 }
+
+
+# Des reçus : ils suivent le cours d'une autre cryptomonnaie (l'ether, le bitcoin) et la feraient compter deux fois
+WRAPPED = frozenset({"WBTC", "STETH", "WSTETH", "WBETH", "WEETH", "WETH", "CBBTC", "CBETH", "RETH", "BTCB", "LBTC", "SOLVBTC", "FBTC", "TBTC",
+                     "EETH", "EZETH", "RSETH", "METH", "OSETH", "WBNB", "WSOL", "JITOSOL", "MSOL", "BNSOL", "JLP"})
+SPARE = 12
 
 
 @dataclass
@@ -184,8 +191,8 @@ def parse_markets(rows: list[dict]) -> list[Coin]:
 def parse_paprika_markets(rows: list[dict]) -> list[Coin]:
     """Réponse de CoinPaprika /tickers?quotes=EUR → liste de Coin (déjà en euros, triée par rang).
 
-    Les champs absents deviennent None (jamais d'erreur) ; CoinPaprika ne donne ni image ni courbe sur 7 jours.
-    """
+    Les champs absents deviennent None (jamais d'erreur) ; CoinPaprika ne donne pas de courbe sur 7 jours.
+    Son logo a une adresse connue d'avance, tirée de son identifiant."""
     coins = []
     for row in rows if isinstance(rows, list) else []:
         quote = ((row.get("quotes") or {}).get("EUR") or {}) if isinstance(row, dict) else {}
@@ -196,7 +203,7 @@ def parse_paprika_markets(rows: list[dict]) -> list[Coin]:
             rank=row.get("rank") or len(coins) + 1,
             name=row.get("name") or "",
             symbol=(row.get("symbol") or "").upper(),
-            image="",
+            image=f"{PAPRIKA_LOGOS}/{row['id']}/logo.png" if re.fullmatch(r"[a-z0-9-]+", str(row.get("id") or "")) else "",
             price=price,
             market_cap=_float(quote.get("market_cap")) or 0.0,
             volume=_float(quote.get("volume_24h")) or 0.0,
@@ -253,15 +260,17 @@ def _coinlore_markets(count: int) -> list[Coin]:
 
 
 def fetch_markets(count: int = 20) -> list[Coin]:
-    """Les premières cryptomonnaies : CoinGecko, sinon CoinPaprika, sinon CoinLore (converti en euros)."""
-    return _first_answer(
+    """Les premières cryptomonnaies : CoinGecko, sinon CoinPaprika, sinon CoinLore (converti en euros), sans les jetons
+    qui recopient une autre cryptomonnaie (WRAPPED). On en demande quelques-unes de plus pour en garder `count`."""
+    wanted, count = count, count + SPARE
+    return [coin for coin in _first_answer(
         lambda: parse_markets(_get(f"{COINGECKO}/coins/markets", {
             "vs_currency": "eur", "order": "market_cap_desc", "per_page": count, "page": 1,
             "sparkline": "true", "price_change_percentage": "24h,7d,30d",
         }, TIMEOUT_SECOURS)),
         lambda: _paprika_markets(count),
         lambda: _coinlore_markets(count),
-    )
+    ) if coin.symbol not in WRAPPED][:wanted]
 
 
 def parse_global(payload: dict) -> dict:

@@ -110,7 +110,7 @@ def test_les_emplacements_des_maquettes():
     import scene3d
 
     html = scene3d.vitrine("globe", {"markers": [{"name": 'S&P "500"'}]}, label="Un globe <3D>", caption="Légende")
-    assert 'data-obj="globe"' in html and 'role="img"' in html and "&lt;3D&gt;" in html
+    assert 'data-obj="globe"' in html and 'role="group"' in html and "&lt;3D&gt;" in html
     assert "&quot;S&amp;P \\&quot;500\\&quot;&quot;" in html  # les données JSON, échappées dans l'attribut
     assert "<figcaption>Légende</figcaption>" in html
     assert scene3d.page_object("inconnue") == ""
