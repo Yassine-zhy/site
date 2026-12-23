@@ -129,6 +129,18 @@ function installShortcut() {
     e.preventDefault();
     button.click();
   });
+  // Dans le dialogue, les flèches passent du champ aux résultats, puis de l'un à l'autre ; Entrée ouvre celui qui a le focus
+  document.addEventListener("keydown", (e) => {
+    if (e.key !== "ArrowDown" && e.key !== "ArrowUp") return;
+    const dialog = e.target instanceof Element && e.target.closest('[role="dialog"]'), field = dialog?.querySelector(".st-key-fvsearch_q input");
+    if (!field) return;
+    const stops = [field, ...dialog.querySelectorAll("a.fvs-hit")], at = stops.indexOf(document.activeElement);
+    const next = stops[at + (e.key === "ArrowDown" ? 1 : -1)];
+    if (at < 0 || !next) return;
+    e.preventDefault();
+    next.focus();
+    next.scrollIntoView({ block: "nearest" });
+  });
   // Quand le dialogue s'ouvre, le curseur va dans son champ (sur téléphone, le navigateur peut refuser : tant pis)
   let queued = false;
   const focusField = () => {
@@ -171,6 +183,47 @@ function installShare() {
   });
 }
 
+// --- « Depuis ta dernière visite » : un repère dans le fil de l'accueil ---------------------------------------------
+// L'heure de la visite reste dans le navigateur de la personne (rien n'est envoyé au site). Une nouvelle visite commence
+// après une demi-heure sans rien faire ; tant qu'elle dure, le repère ne bouge pas.
+function installVisit() {
+  if (window.__fvVisit) return;
+  window.__fvVisit = true;
+  const KEY = "fv-visite", PAUSE = 30 * 60e3;
+  let since = 0;
+  try {
+    const old = JSON.parse(localStorage.getItem(KEY) || "{}"), now = Date.now();
+    since = now - (old.last || 0) > PAUSE ? old.last || 0 : old.since || 0;
+    const save = () => localStorage.setItem(KEY, JSON.stringify({ last: Date.now(), since }));
+    save();
+    document.addEventListener("visibilitychange", save);
+    setInterval(() => { if (!document.hidden) save(); }, 60e3);
+  } catch { return; }   // stockage refusé (navigation privée) : pas de repère
+  if (!since) return;
+  const date = new Date(since), day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  const days = Math.round((day(new Date()) - day(date)) / 864e5);
+  const hour = date.toLocaleTimeString("fr-FR", { hour: "2-digit", minute: "2-digit" });
+  const when = days === 0 ? `à ${hour}` : days === 1 ? `hier à ${hour}` : `le ${date.toLocaleDateString("fr-FR", { day: "numeric", month: "long" })}`;
+  let queued = false;
+  const mark = () => {
+    queued = false;
+    const panel = document.querySelector(".st-key-fvpanel_feed");
+    if (!panel) return;
+    const rows = [...panel.querySelectorAll('[class*="st-key-fvcard_"], [class*="st-key-fvcompact_"]')];
+    const known = rows.findIndex((row) => Date.parse(row.querySelector("time")?.dateTime) <= since);
+    const fresh = known < 0 ? rows.length : known;
+    const text = !fresh ? "" : `${known < 0 ? "Plus de " : ""}${fresh} ${fresh > 1 ? "nouvelles dépêches" : "nouvelle dépêche"} depuis ta dernière visite, ${when}`;
+    if ((panel.dataset.fresh || "") !== text) { if (text) panel.dataset.fresh = text; else delete panel.dataset.fresh; }
+    rows.forEach((row, i) => {
+      const here = known > 0 && i === known;
+      if (here !== ("known" in row.dataset)) { if (here) row.dataset.known = ""; else delete row.dataset.known; }
+    });
+  };
+  new MutationObserver(() => { if (!queued) { queued = true; requestAnimationFrame(mark); } })
+    .observe(document.body, { childList: true, subtree: true });
+  mark();
+}
+
 // --- Le quiz au clavier : A à D (ou 1 à 4) choisit une carte, Entrée passe à la suite ---------------------------------
 function installQuizKeys() {
   if (window.__fvQuizKeys) return;
@@ -202,6 +255,7 @@ export function show(data) {
   installDialogTheme();
   installQuizKeys();
   installShare();
+  installVisit();
   installPhotos();
   installCities();
   if (data?.scene === "none" || !webgl()) { world?.release(); return () => {}; }   // pas de décor derrière la page (étape 42)

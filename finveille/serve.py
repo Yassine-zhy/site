@@ -20,6 +20,8 @@ def keep(path: str, query: bytes) -> bytes | None:
         return None
     if any(part.startswith(b"v=") and len(part) > 2 for part in query.split(b"&")):
         return b"public, max-age=31536000, immutable"
+    if path.endswith(".woff2"):   # une police ne change jamais sous le même nom
+        return b"public, max-age=31536000, immutable"
     if path.endswith((".js", ".json")):
         return b"no-cache"
     return b"public, max-age=86400"

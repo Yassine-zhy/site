@@ -202,3 +202,19 @@ def test_glossaire_prerempli_par_l_adresse(app):
     app.switch_page("views/glossary.py").run()
     assert not app.exception
     assert app.text_input(key="glossary_q").value == "Dividende"
+
+
+def test_les_depeches_du_fil_sont_dans_les_resultats():
+    from datetime import datetime, timezone
+
+    from core.models import Article
+
+    article = Article(title="Le <b>Nvidia</b> grimpe", url="https://example.com/a", source="Le Monde", published=datetime.now(timezone.utc))
+    html = search.results_html([], [], [], [], [article])
+    assert 'aria-label="Dépêches"' in html and 'href="https://example.com/a"' in html and "<b>Nvidia</b>" not in html
+
+
+def test_un_mot_du_glossaire_commence_par_sa_definition():
+    args = (VALUES, [], [], [("Inflation", "Hausse générale des prix.")])
+    assert search.results_html(*args, query="inflation").index("Glossaire") < search.results_html(*args, query="inflation").index("Valeurs")
+    assert search.results_html(*args, query="infl").index("Glossaire") > search.results_html(*args, query="infl").index("Valeurs")
