@@ -4,7 +4,7 @@ from datetime import datetime, timezone
 
 from conftest import make_article
 from core import analytics
-from core.brief import Brief, market_sentence
+from core.brief import Brief, front_page, market_sentence
 
 
 def test_phrase_sur_les_marches():
@@ -58,6 +58,31 @@ def test_histoire_la_plus_reprise():
     ]
     best, echoes = analytics.most_covered(same_story)[0]
     assert best.source in {"CoinDesk", "Cointelegraph"} and echoes == 1
+
+
+def test_un_editeur_ne_se_confirme_pas_lui_meme():
+    """Investing.com et sa version française sont le même éditeur ; à égalité, un grand rendez-vous passe avant un communiqué."""
+    articles = [
+        make_article("Anteris extends supply agreement with Harvey", source="Investing.com", hours_ago=0),
+        make_article("Anteris extends supply agreement with Harvey Industries", source="Investing.com France", hours_ago=0),
+        make_article("Bank of Canada reached consensus on December hike", source="BNN Bloomberg", hours_ago=5),
+    ]
+    best, echoes = analytics.most_covered(articles)[0]
+    assert echoes == 0 and best.source == "BNN Bloomberg"
+
+
+def test_un_rendez_vous_n_occupe_qu_une_rubrique():
+    articles = [
+        make_article("Bank of Canada raises its key rate", source="BNN Bloomberg", category="macro"),
+        make_article("La Banque du Canada relève son taux directeur", source="La Presse Affaires", category="entreprises"),
+        make_article("Airbus signe une commande de cent avions", source="Challenges", category="entreprises", hours_ago=9),
+    ]
+    page = front_page(articles, {"macro": "Macro", "entreprises": "Entreprises"})
+    assert [article.source for _, article, _ in page] == ["BNN Bloomberg", "Challenges"]
+
+
+def test_les_mots_passe_partout_ne_sont_pas_des_sujets():
+    assert not analytics.is_subject("energy", ["Suncor Energy rises"]) and analytics.is_subject("anthropic", ["Anthropic grows"])
 
 
 def test_export_markdown():

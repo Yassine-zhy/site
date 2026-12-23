@@ -51,6 +51,12 @@ def search_for(term: str) -> None:
 if "visible_count" not in st.session_state:
     st.session_state.visible_count = PAGE_SIZE
 
+# Une recherche dans l'adresse (`/?q=inflation`) : les sujets du brief et les liens partagés arrivent dessus
+asked = " ".join((st.query_params.get("q") or "").split())[:80]
+if asked and st.session_state.get("feed_asked") != asked:
+    st.session_state.feed_asked = asked
+    search_for(asked)
+
 keys = api_keys()
 articles, errors, fetched_at = load_articles(keys)
 
@@ -137,7 +143,8 @@ def pick_tiles(candidates, photo, count=3, lead=None):
     sinon, toutes passent en version texte (aucune image de remplacement).
     """
     illustrated = []
-    for article in candidates[:40]:  # photos du flux RSS sur 40, de partage sur 15
+    # parmi les dernières, les sujets qui comptent d'abord (banque centrale, grande entreprise…), puis les plus récentes
+    for article in sorted(candidates[:40], key=analytics.weighty, reverse=True):  # photos du flux RSS sur 40, de partage sur 15
         # une histoire n'occupe qu'une place : ni celle de la une, ni deux vignettes sur le même sujet
         if photo(article) and not any(photo(article) == photo(other) or analytics.same_story(article, other)
                                       for other in ([lead] if lead else []) + illustrated):

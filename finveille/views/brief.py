@@ -1,12 +1,13 @@
 """Page « Le brief » : l'édition du jour, rédigée automatiquement, à lire en deux minutes."""
 
 from datetime import date, datetime, timedelta, timezone
+from urllib.parse import quote
 
 import streamlit as st
 
 import showpieces
 import theme
-from core import assistant, capacity, images, storage
+from core import analytics, assistant, capacity, images, storage
 from core.brief import HEADLINE_INSTRUMENTS, Brief, front_page, market_sentence, upcoming_events
 from core.config import CATEGORIES
 from core.glossary import GLOSSARY, term_of_the_day
@@ -67,7 +68,7 @@ st.html(f'<p class="fv-edition-line">Édition du {esc(brief.date_label)}, {len(r
         f"lecture {minutes} min</p>")
 
 # --- La première page : la manchette des marchés, l'histoire la plus reprise en très grand, les autres dessous (étape 66)
-stories = sorted(headlines, key=lambda item: item[2], reverse=True)
+stories = sorted(headlines, key=lambda item: (item[2], analytics.weighty(item[1])), reverse=True)
 wanted = [a.url for _, a, _ in stories if not a.image]
 with capacity.QUEUE.released():  # attente réseau : on laisse sa place dans la file
     pictures = images.share_images(wanted) if wanted else {}
@@ -111,7 +112,7 @@ with left:
     theme.section("Les sujets qui montent", "24 h")
     if topics:
         items = "".join(
-            f"<li><span>{esc(term)}</span>"
+            f'<li><a href="/?q={quote(term)}" target="_self">{esc(term)}</a>'
             f"<small>{count} dépêches, {'nouveau' if before == 0 else f'{before} avant'}</small></li>"
             for term, count, before in topics
         )
