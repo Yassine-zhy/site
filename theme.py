@@ -2032,6 +2032,7 @@ html[data-fv-start] [data-testid="stElementContainer"]:has(.fv-start) { display:
 .fv-start a:hover img { transform: scale(1.06); }
 .fv-start b { display: block; font-size: .98rem; font-weight: 600; letter-spacing: -.01em; }
 .fv-start small { display: block; margin-top: .1rem; font-size: .83rem; line-height: 1.4; color: var(--fv-muted); }
+@media (pointer: coarse) { .fv-start-hide { min-height: 44px; } }
 @media (max-width: 900px) { .stApp .fv-start ol { grid-template-columns: minmax(0, 1fr); gap: .5rem; } .fv-start header { align-items: flex-start; } }
 .fv-gos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8rem; margin: .8rem 0 1.6rem; }
 .stApp a.fv-go { display: flex; flex-direction: column; padding: 0 0 .9rem; overflow: hidden; border: 1px solid var(--fv-line); border-radius: 14px;

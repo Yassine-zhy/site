@@ -69,7 +69,7 @@ Le PER prévisionnel et le ratio VE / EBITDA ne se calculent pas ainsi : sans Ya
 
 ## Pour un débutant francophone
 
-- **« En français »**, à côté des filtres du fil : seulement les 21 sources qui écrivent en français (`FRENCH_SOURCES`, dans
+- **« En français »**, à côté des filtres du fil : seulement les 19 sources qui écrivent en français (`FRENCH_SOURCES`, dans
   `core/config.py`). La région ne suffisait pas : la BCE publie en anglais, La Presse en français. Les tendances suivent. Le choix reste
   dans l'adresse (`?langue=fr`) ; connecté, il se garde aussi dans les réglages.
 - **« Tu débutes ? »** : lire le brief, comprendre les mots, faire un essai. Le navigateur ne le montre qu'aux trois premières visites, ou
