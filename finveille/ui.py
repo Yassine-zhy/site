@@ -405,12 +405,18 @@ def _reset_forms(key: str) -> None:
         st.rerun()
 
 
-def login_panel(key: str, title: str, text: str) -> None:
+def login_panel(key: str, title: str, text: str, preview: str = "") -> None:
     """La carte de connexion : services configurés (Google…), puis e-mail et mot de passe, inscription, oubli.
-    À droite, une illustration de ce que le compte apporte (masquée sur téléphone)."""
-    form_column, picture_column = st.columns([5, 6], gap="large")
-    with picture_column:
-        st.html(theme.showcase_html())
+    À droite, une illustration de ce que le compte apporte (masquée sur téléphone) ; avec `preview` (le HTML d'un exemple de
+    la page, étape 66), l'exemple prend toute la largeur au-dessus et remplace l'illustration."""
+    if preview:
+        st.html(preview)
+        with st.container(horizontal_alignment="center"):
+            form_column = st.container(width=640)
+    else:
+        form_column, picture_column = st.columns([5, 6], gap="large")
+        with picture_column:
+            st.html(theme.showcase_html())
     with form_column, st.container(key=f"fvbox_{key}"):
         st.html(f'<h3 class="fv-box-title">{esc(title)}</h3><p class="fv-box-text">{esc(text)}</p>')
         if email := st.session_state.get("fv_verify_email"):
@@ -440,13 +446,14 @@ def end_page():
     raise PageEnd
 
 
-def require_user() -> str:
-    """Renvoie l'utilisateur, ou affiche la carte de connexion et arrête la page."""
+def require_user(preview=None) -> str:
+    """Renvoie l'utilisateur, ou affiche la carte de connexion et arrête la page. `preview` : une fonction qui renvoie le
+    HTML d'un exemple de la page (ou une chaîne vide si ses données manquent) ; elle n'est appelée que sans compte."""
     user = current_user()
     if user is None:
         login_panel("require", "Connecte-toi pour accéder à ton espace",
                     "Cette page contient tes données personnelles : favoris, suivis, portefeuille, alertes. "
-                    "Elles sont enregistrées dans ton compte et toi seul y as accès.")
+                    "Elles sont enregistrées dans ton compte et toi seul y as accès.", preview() if preview else "")
         end_page()
     return user
 
@@ -1289,7 +1296,7 @@ def article_html(article: Article, read: bool, layout: str = "row", echoes: int 
         kicker.append('<span class="fv-flag">Lu</span>')
     heading = "h3"  # sous le titre de section (h2) : la une comme les autres, sa taille vient du CSS
     link = f'href="{safe_url(article.url)}" target="_blank" rel="noopener"'
-    title = re.sub(r" ([%?!:;»€])", "\u00a0\\1", esc(article.title))  # la ponctuation ne passe pas seule à la ligne
+    title = esc(theme.tidy(article.title))
     if layout == "lead":  # la une : les mots du titre apparaissent l'un après l'autre (theme.py)
         title = " ".join(f'<span class="fv-w" style="--i:{i}">{word}</span>' for i, word in enumerate(title.split(" ")))
     with_dek = article.summary and (layout in ("lead", "row") or (layout == "tile" and not image))

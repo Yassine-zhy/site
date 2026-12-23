@@ -4,11 +4,13 @@ import altair as alt
 import pandas as pd
 import streamlit as st
 
+import showpieces
 import theme
-from core import metrics
+from core import metrics, shapes
+from core.config import COMPANIES
 from core.market import INDICATORS
 from theme import esc
-from ui import company_choices, current_user, end_page, load_closes, load_profile
+from ui import company_choices, current_user, end_page, favicons, load_closes, load_profile
 
 PERIODS = {"6 mois": "6mo", "1 an": "1y", "3 ans": "3y", "5 ans": "5y"}
 # Un repère de date par mois (ou tous les 2, 6 ou 12 mois) : sinon le même mois peut apparaître deux fois
@@ -18,7 +20,8 @@ RATIOS = ["trailingPE", "enterpriseToEbitda", "dividendYield", "profitMargins", 
 choices = company_choices(current_user())  # mes suivis, puis les grandes valeurs connues et le CAC 40
 
 
-def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[str, str], period: str) -> alt.LayerChart:
+def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[str, str], period: str,
+                     logos: dict[str, str]) -> alt.LayerChart:
     """Courbes en base 100, une couleur par entreprise, réticule qui affiche toutes les valeurs à la même date."""
     long = rebased.rename(columns=names).rename_axis("date").reset_index().melt("date", var_name="entreprise", value_name="base100")
     wide = rebased.rename(columns=names).rename_axis("date").reset_index()
@@ -45,8 +48,10 @@ def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[
         + [alt.Tooltip(f"{name}:Q", title=name, format=".1f") for name in colors],
     ).add_params(hover)
     points = theme.hover_points(long, x, "base100:Q", color, hover)
-    return (baseline + lines + labels + rule + points).properties(height=340, background="transparent",
-                                                                   padding={"left": 5, "top": 22, "bottom": 5, "right": 12})
+    heads = alt.Chart(ends.assign(logo=ends["entreprise"].map(logos))).mark_image(width=22, height=22, xOffset=16).encode(
+        x=x, y="base100:Q", url="logo:N")  # le logo en tête de chaque courbe
+    return (baseline + lines + labels + heads + rule + points).properties(height=440, background="transparent",
+                                                                   padding={"left": 5, "top": 22, "bottom": 5, "right": 34})
 
 
 theme.page_header("Comparer", "Jusqu'à quatre entreprises côte à côte : performance, risque et valorisation.",
@@ -75,10 +80,18 @@ if len(selected) < 2:
 names = {s: choices[s] for s in selected}
 colors = {names[s]: theme.SERIES_COLORS[i] for i, s in enumerate(selected)}  # la couleur suit l'entreprise
 
-theme.section("Performance", f"base 100 au début de la période, {period}")
-with st.container(key="fvchart_compare"):
-    chart = comparison_chart(metrics.rebase(closes[selected]), names, colors, period)
+theme.section("La course", f"base 100 au début de la période, {period}")
+rebased = metrics.rebase(closes[selected])
+sites = {s: f"https://{COMPANIES[s][1]}" if s in COMPANIES else load_profile(s).get("website") or "" for s in selected}
+icons = favicons(sites.values())
+logos = {s: theme.favicon_url(url, icons) if url else theme.fallback_icon(names[s]) for s, url in sites.items()}
+chart_column, rank_column = st.columns([2.1, 1], gap="large", vertical_alignment="center")
+with chart_column, st.container(key="fvchart_compare"):
+    chart = comparison_chart(rebased, names, colors, period, {names[s]: logo for s, logo in logos.items()})
     st.altair_chart(theme.french(chart), width="stretch")
+with rank_column:
+    finish = {s: float(rebased[s].dropna().iloc[-1]) for s in selected if rebased[s].notna().any()}
+    st.html(showpieces.STYLE + showpieces.ranking_html(shapes.ranking(finish), names, colors, logos))
 st.caption("Cours ajustés des dividendes et des divisions d'actions. Les devises ne sont pas converties : "
            "on compare des évolutions en %, pas des prix.")
 

@@ -2,10 +2,12 @@
 
 import streamlit as st
 
+import showpieces
 import theme
 from core import storage
 from sheet import company_sheet, follow
-from ui import (NO_STATUS, api_keys, article_card, end_page, flush_toast, load_followed, load_followed_quotes,
+from ui import (NO_STATUS, api_keys, article_card, end_page, flush_toast, load_articles, load_followed, load_followed_quotes,
+                load_symbol_quotes,
                 require_user, search_companies)
 
 SUGGESTIONS = [("company", "MC.PA", "LVMH"), ("company", "AIR.PA", "Airbus"), ("company", "NVDA", "Nvidia"),
@@ -40,7 +42,19 @@ def news_list(user: str, articles, empty_message: str, key_prefix: str) -> None:
 flush_toast()
 theme.page_header("Tes suivis,", "Les entreprises et les thèmes que tu suis, avec leur fil et leur fiche.",
                   eyebrow="Mon espace", accent="en un seul fil.", art="following")
-user = require_user()
+
+
+def preview() -> str:
+    """Sans compte : les quatre entreprises proposées plus bas, avec leurs vrais cours et les dépêches qui les citent."""
+    sample = {value: label for kind, value, label in SUGGESTIONS if kind == "company"}
+    quotes = load_symbol_quotes(tuple(sample), sample, "Suivis")
+    if len(quotes) < 2:
+        return ""
+    news = [a for a in load_articles(api_keys())[0] if any(name.lower() in a.title.lower() for name in sample.values())]
+    return showpieces.STYLE + showpieces.following_preview_html([quotes[s] for s in sample if s in quotes], news[:3])
+
+
+user = require_user(preview)
 
 with st.container(horizontal=True, gap="small"):
     with st.popover("Suivre une entreprise", icon=":material/add_business:"):

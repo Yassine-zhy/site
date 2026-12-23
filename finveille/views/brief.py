@@ -4,13 +4,14 @@ from datetime import date, datetime, timedelta, timezone
 
 import streamlit as st
 
+import showpieces
 import theme
-from core import assistant, storage
+from core import assistant, capacity, images, storage
 from core.brief import HEADLINE_INSTRUMENTS, Brief, front_page, market_sentence, upcoming_events
 from core.config import CATEGORIES
 from core.glossary import GLOSSARY, term_of_the_day
 from newsletter import handle_links, newsletter_form
-from theme import esc, safe_url
+from theme import esc
 from ui import (
     ai_enabled,
     api_keys,
@@ -65,16 +66,21 @@ minutes = max(1, round(len(brief.to_markdown().split()) / 220))  # environ 220 m
 st.html(f'<p class="fv-edition-line">Édition du {esc(brief.date_label)}, {len(recent)} dépêches analysées, '
         f"lecture {minutes} min</p>")
 
-theme.section("Les marchés")
-if market:
-    st.html(f'<p class="fv-lede">{esc(market)}</p>')
-figures = "".join(
-    f"<tr><td>{esc(HEADLINE_INSTRUMENTS[s][1])}</td>"
-    f"<td>{theme.price(quotes[s].last)}</td><td>{theme.change(quotes[s].change)}</td></tr>"
-    for s in HEADLINE_INSTRUMENTS if s in quotes
-)
-if figures:
-    st.html(theme.table(["Instrument", "Dernier cours", "Séance"], figures))
+# --- La première page : la manchette des marchés, l'histoire la plus reprise en très grand, les autres dessous (étape 66)
+stories = sorted(headlines, key=lambda item: item[2], reverse=True)
+wanted = [a.url for _, a, _ in stories if not a.image]
+with capacity.QUEUE.released():  # attente réseau : on laisse sa place dans la file
+    pictures = images.share_images(wanted) if wanted else {}
+stories.sort(key=lambda item: not (item[1].image or pictures.get(item[1].url)))  # une histoire illustrée ouvre la page
+keys = {label: key for key, label in CATEGORIES.items()}
+st.html(showpieces.STYLE + showpieces.front_html(
+    [{"tag": theme.category_tag(keys[label], label), "title": a.title, "url": a.url, "source": a.source, "dek": a.summary,
+      "when": theme.time_ago(a.published), "echoes": echoes, "image": a.image or pictures.get(a.url)}
+     for label, a, echoes in stories],
+    [(HEADLINE_INSTRUMENTS[s][1], theme.price(quotes[s].last), theme.change(quotes[s].change))
+     for s in HEADLINE_INSTRUMENTS if s in quotes], market))
+if not headlines:
+    st.caption("Pas assez de dépêches sur les dernières 24 heures.")
 
 # --- L'édito de l'IA : une seule rédaction par heure pour tout le site (mémoire partagée, core/assistant.py) -----
 if ai_enabled() and recent:
@@ -97,24 +103,11 @@ if ai_enabled() and recent:
 
 left, right = st.columns([1.6, 1], gap="large")
 with left:
-    theme.section("À la une", "l'histoire la plus reprise de chaque rubrique")
-    if headlines:
-        items = "".join(
-            f'<li>{theme.category_tag(next(k for k, v in CATEGORIES.items() if v == label), label)}'
-            f'<a href="{safe_url(a.url)}" target="_blank" rel="noopener">{esc(a.title)}</a>'
-            f"<small>{esc(a.source)}, {theme.time_ago(a.published)}"
-            f"{f', reprise par {theme._plural(echoes, "autre source")}' if echoes else ''}</small></li>"
-            for label, a, echoes in headlines
-        )
-        st.html(theme.card(f'<ul class="fv-front">{items}</ul>'))
-    else:
-        st.caption("Pas assez de dépêches sur les dernières 24 heures.")
     if companies:
         theme.section("Mes entreprises", "variation de la séance")
         rows = "".join(f"<li><span>{esc(name)}</span>{theme.change(change)}</li>"
                        for name, change in sorted(companies, key=lambda item: item[1], reverse=True))
         st.html(theme.card(f'<ul class="fv-ranking">{rows}</ul>'))
-with right:
     theme.section("Les sujets qui montent", "24 h")
     if topics:
         items = "".join(
@@ -125,6 +118,7 @@ with right:
         st.html(theme.card(f'<ol class="fv-topics">{items}</ol>'))
     else:
         st.caption("Aucun sujet ne se détache pour l'instant.")
+with right:
     if agenda:
         theme.section("Agenda", "45 prochains jours")
         rows = "".join(f"<li><span>{esc(event)}</span><span>{theme.fr_day(day)}</span></li>" for day, event in agenda)

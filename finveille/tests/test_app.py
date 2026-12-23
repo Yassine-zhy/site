@@ -107,7 +107,7 @@ def test_page_crypto_avec_les_cours_d_un_secours(app, monkeypatch):
     page = " ".join(element.value for element in app.get("html"))
     assert "CoinPaprika, CoinGecko indisponible" in page and "Bitcoin" in page
     assert "src='#'" not in page and 'src="#"' not in page  # pas d'image cassée
-    assert "ether :" not in page  # CoinPaprika ne donne pas cette dominance
+    assert " ether :" not in page and ">ether :" not in page  # CoinPaprika ne donne pas cette dominance
 
 
 def test_le_pied_de_page_reste_quand_une_page_s_arrete_tot(app):
@@ -203,6 +203,7 @@ def test_les_quatre_simulateurs(app):
 def test_une_partie_de_quiz_complete(app, db):
     app.run()
     app.switch_page("views/quiz.py").run()
+    assert any(b.key and b.key.startswith("choice_") for b in app.button)  # une question attend déjà le visiteur
     next(b for b in app.button if b.label == "Commencer").click().run()
     for _ in range(10):
         next(b for b in app.button if b.key and b.key.startswith("choice_")).click().run()  # répond (au hasard)

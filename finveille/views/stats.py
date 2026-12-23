@@ -2,15 +2,16 @@
 
 from datetime import datetime, timedelta, timezone
 
-import altair as alt
 import pandas as pd
 import streamlit as st
 
+import showpieces
 import theme
 from core import analytics
 from core.config import CATEGORIES, COMPANIES
 from theme import esc
 from ui import api_keys, favicons, load_articles
+from world_day import visitor_zone
 
 articles, _, collected = load_articles(api_keys())
 day_ago = datetime.now(timezone.utc) - timedelta(hours=24)
@@ -44,33 +45,10 @@ st.html(
     + "</div>"
 )
 
-# --- Volume par heure : petits multiples, un graphique par rubrique ----------------------------
-theme.section("Dépêches par heure", "24 dernières heures, heure de ton navigateur")
+# --- Volume par heure : une carte de chaleur, rubrique par heure (étape 66) ----------------------
 volume = pd.DataFrame(analytics.hourly_volume(articles))
-y_max = max(int(volume["depeches"].max()), 1) if not volume.empty else 1
-
-columns = st.columns(2, gap="large")
-for index, (key, label) in enumerate(CATEGORIES.items()):
-    subset = volume[volume["categorie"] == key]
-    with columns[index % 2], st.container(key=f"fvchart_volume_{key}"):
-        st.html(
-            f'<div class="fv-chart-title">{theme.category_tag(key, label)}'
-            f'<small>{int(subset["depeches"].sum())} dépêches</small></div>'
-        )
-        chart = (
-            alt.Chart(subset)
-            .mark_bar(color=theme.CATEGORY_COLORS[key], cornerRadiusEnd=3, size=9)
-            .encode(
-                x=alt.X("heure:T", title=None, axis=alt.Axis(format="%H h", labelAngle=0, tickCount=6, grid=False,
-                                                              domainOpacity=0.4, tickOpacity=0.4)),
-                y=alt.Y("depeches:Q", title=None, scale=alt.Scale(domain=[0, y_max]),
-                        axis=alt.Axis(tickMinStep=1, tickCount=3, gridOpacity=0.18, domain=False, ticks=False)),
-                tooltip=[alt.Tooltip("heure:T", title="Heure", format="%d/%m %H h"),
-                         alt.Tooltip("depeches:Q", title="Dépêches")],
-            )
-            .properties(height=130, background="transparent")
-        )
-        st.altair_chart(theme.french(chart), width="stretch")
+if heat := showpieces.heat_html(volume.to_dict("records"), CATEGORIES, datetime.now(timezone.utc), visitor_zone()):
+    st.html(showpieces.STYLE + heat)
 
 left, right = st.columns([1.05, 1], gap="large")
 
