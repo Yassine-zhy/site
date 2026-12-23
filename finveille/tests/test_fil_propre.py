@@ -47,3 +47,22 @@ def test_un_sujet_est_un_nom_propre_ou_un_mot_d_economie():
 def test_une_rafale_d_un_seul_media_n_est_pas_un_sujet():
     items = [article(f"TrueShares lance le fonds numéro {n}", "Seeking Alpha") for n in range(5)] + [article("Nvidia grimpe", "B")]
     assert "TrueShares" not in [term for term, *_ in analytics.rising_topics(items)]
+
+
+def test_les_photos_sont_demandees_a_la_bonne_taille():
+    from core.images import sized
+
+    arc = "https://www.theglobeandmail.com/resizer/v2/ABC.jpg?auth=1a2b&smart=true&width=7567&height=5045&quality=80"
+    assert sized(arc, 900) == "https://www.theglobeandmail.com/resizer/v2/ABC.jpg?auth=1a2b&smart=true&width=900&height=600&quality=80"
+    assert sized("https://i.f1g.fr/media/cms/3000x2001_crop/2026/a.jpg", 1200) == "https://i.f1g.fr/media/cms/1200x800_crop/2026/a.jpg"
+    assert sized("https://ichef.bbci.co.uk/ace/standard/240/x.jpg", 800).endswith("/standard/800/x.jpg")
+    assert sized("https://fortune.com/a.jpg?w=2048", 480) == "https://fortune.com/a.jpg?w=480"
+    small = "https://www.bnnbloomberg.ca/resizer/v2/A.jpg?auth=1&width=400&height=300"
+    assert sized(small, 900) == small and sized("https://exemple.fr/a.jpg", 900) == "https://exemple.fr/a.jpg" and sized(None, 900) is None
+
+
+def test_une_adresse_de_photo_encodee_est_remise_en_clair():
+    from core.sources import _entry_image
+
+    assert _entry_image({"media_content": [{"url": "https%3A%2F%2Fexemple.fr%2Fa.jpg"}]}) == "https://exemple.fr/a.jpg"
+    assert _entry_image({"media_content": [{"url": "https://a.fr/_ipx/x%2Fb.jpg"}]}) == "https://a.fr/_ipx/x%2Fb.jpg"

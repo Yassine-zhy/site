@@ -124,7 +124,7 @@ STYLE = """<style>
 .wd-body { position: relative; padding: 0 1.6rem 1.3rem; }
 .wd-hours, a.wd-row, div.wd-row { display: grid; grid-template-columns: var(--who) minmax(0, 1fr) var(--chg); align-items: center; }
 .wd-hours > div { grid-column: 2; position: relative; height: 1.6rem; }
-.wd-hours span { position: absolute; font-size: .74rem; color: var(--fv-faint); font-variant-numeric: tabular-nums; }
+.wd-hours span { position: absolute; font-size: .74rem; color: var(--fv-muted); font-variant-numeric: tabular-nums; }
 a.wd-row, div.wd-row { --tone: var(--fv-faint); height: 3rem; color: var(--fv-text) !important; text-decoration: none !important; }
 .wd-row.is-up { --tone: var(--fv-up); } .wd-row.is-down { --tone: var(--fv-down); }
 .wd-who b { display: block; font-size: .95rem; font-weight: 600; line-height: 1.25; }

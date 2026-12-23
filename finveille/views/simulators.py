@@ -43,11 +43,11 @@ def savings_view() -> None:
     a, b, c, d = st.columns(4)
     initial = a.number_input("Capital de départ (€)", min_value=0, value=1_000, step=500)
     monthly = b.number_input("Versement mensuel (€)", min_value=0, value=200, step=50)
-    rate = c.slider("Rendement annuel (%)", 0.0, 12.0, 5.0, 0.5,
+    rate = c.slider("Rendement annuel (%)", 0.0, 12.0, 5.0, 0.5, format="localized",
                     help="Ordres de grandeur historiques, avant inflation : livret 1 à 3 %, obligations 2 à 4 %, "
                          "actions mondiales 6 à 8 % (avec de fortes variations d'une année à l'autre).")
     years = d.slider("Durée (années)", 1, 40, 20)
-    fees = st.slider("Frais annuels (%)", 0.0, 3.0, 0.5, 0.1,
+    fees = st.slider("Frais annuels (%)", 0.0, 3.0, 0.5, 0.1, format="localized",
                      help="Frais de gestion d'un contrat d'assurance vie, d'un fonds ou d'un ETF, retirés chaque année.")
 
     plan = sim.savings_plan(initial, monthly, rate, years, fees)
@@ -278,10 +278,10 @@ def inflation_view() -> None:
     latest = float(macro_data["infl_ea"].iloc[-1]) if "infl_ea" in macro_data else 2.0
     a, b, c = st.columns(3)
     amount = a.number_input("Somme (€)", min_value=0, value=10_000, step=1_000)
-    inflation = b.slider("Inflation annuelle (%)", 0.0, 10.0, round(latest * 2) / 2, 0.5,
+    inflation = b.slider("Inflation annuelle (%)", 0.0, 10.0, round(latest * 2) / 2, 0.5, format="localized",
                          help=f"Par défaut, l'inflation actuelle de la zone euro ({theme.fr_number(latest, 1)} %).")
     years = c.slider("Durée (années)", 1, 40, 10, key="inflation_years")
-    nominal = st.slider("Rendement de ton placement (%)", 0.0, 10.0, 3.0, 0.25,
+    nominal = st.slider("Rendement de ton placement (%)", 0.0, 10.0, 3.0, 0.25, format="localized",
                         help="Exemple : le taux d'un livret, d'un fonds en euros ou d'une obligation.")
 
     table = sim.purchasing_power(amount, inflation, years)

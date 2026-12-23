@@ -7,7 +7,7 @@ import re
 import textwrap
 from email.utils import parsedate
 from datetime import datetime, timezone
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from zoneinfo import ZoneInfo
 
 import feedparser
@@ -71,8 +71,8 @@ def _entry_image(entry) -> str | None:
     """URL de l'image d'illustration, si le flux en fournit une."""
     for key in ("media_content", "media_thumbnail"):
         for media in entry.get(key) or []:
-            if media.get("url"):
-                return media["url"]
+            if media.get("url"):  # le Journal du Coin écrit ses adresses « https%3A%2F%2F… »
+                return unquote(media["url"]) if "%3A%2F%2F" in media["url"][:16] else media["url"]
     for link in entry.get("links", []):
         if link.get("rel") == "enclosure" and link.get("type", "").startswith("image"):
             return link.get("href")

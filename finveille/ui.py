@@ -1351,6 +1351,7 @@ def article_card(
     key = f"{key_prefix}_{article.id}"
     layout = "lead" if lead else "tile" if tile else "compact" if compact else "row"
     picture = (image or article.image) if show_image and layout != "compact" else None
+    picture = images.sized(picture, {"lead": 1200, "tile": 800}.get(layout, 480))
 
     # La clé du conteneur devient une classe CSS (st-key-fvcard_…) que theme.CSS met en forme.
     summary_open = st.session_state.get(f"summary_{article.id}", False)
