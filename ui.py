@@ -11,6 +11,7 @@ import re
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, wait
+from contextlib import contextmanager, nullcontext
 from datetime import date, datetime, timezone
 
 import streamlit as st
@@ -20,7 +21,7 @@ from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ct
 import theme
 import requests
 
-from core import accounts, analytics, assistant, capacity, crypto, macro, market, notify, realtime, storage
+from core import accounts, analytics, assistant, capacity, crypto, images, macro, market, notify, realtime, storage
 from core.aggregator import collect_articles, collect_followed
 from core.market import fetch_quotes
 from core.config import AI_KEYS, API_KEYS, CATEGORIES, COMPANIES
@@ -505,6 +506,24 @@ def _resilient(name: str, fetch, *args, empty=None):
     key = f"{name}|{args!r}"
     if (known := UNKNOWN.get(key)) is not None:  # déjà vu inconnu il y a moins de 5 minutes
         return known[0]
+    if LIVE["on"]:  # étape 64 : la réponse connue tout de suite, sa mise à jour en arrière-plan
+        if visitor := get_script_run_ctx(suppress_warning=True) is not None:
+            LIVE["seen"] = time.monotonic()
+        value, age = LAST_GOOD.get(key), _age(key)
+        if value is not None and age is not None and age < max(3600, 8 * _ttl(name)):
+            if age > _ttl(name):
+                _behind(key, lambda: _remember(key, _raw(fetch)(*args)))
+            return _own(value)
+        # rien de connu : un seul téléchargement à la fois, partagé par le visiteur et le fil d'arrière-plan
+        with (st.spinner(SPINNERS[name]) if visitor and name in SPINNERS else nullcontext()), \
+                capacity.QUEUE.released(), _flight(key):
+            if (value := LAST_GOOD.get(key)) is not None and (_age(key) or 1e9) < _ttl(name):
+                return _own(value)
+            return _own(_fetch_now(key, _raw(fetch), args, empty))
+    return _fetch_now(key, fetch, args, empty)
+
+
+def _fetch_now(key: str, fetch, args, empty):
     try:
         value = fetch(*args)
     except LookupError:  # réponse vide : inconnu, sauf si on a déjà eu mieux ; retenu 5 minutes
@@ -518,8 +537,143 @@ def _resilient(name: str, fetch, *args, empty=None):
     if value is None:  # inconnu confirmé (ex. identifiant CoinGecko) : pas de None dans LAST_GOOD
         UNKNOWN.put(key, (None,))
         return None
-    LAST_GOOD.put(key, value)
+    return _remember(key, value)
+
+
+# --- Étape 64 : le site toujours prêt ---------------------------------------------------------------------------------
+# Un cache qui expire fait attendre le visiteur suivant : 10 s sur l'accueil, 47 s sur le Terminal quand personne n'était
+# venu depuis longtemps. Deux règles à la place :
+# 1. une réponse connue s'affiche tout de suite, même un peu ancienne ; si elle a dépassé son âge (`TTLS`), elle est
+#    redemandée en arrière-plan pour l'affichage suivant (jamais plus d'une heure de retard, ou 8 fois son âge normal) ;
+# 2. un fil recharge sans arrêt ce que les pages montrent (`_warm_list`), à son rythme quand il y a du monde, cinq fois
+#    moins souvent quand il n'y a personne depuis dix minutes, pour ménager les quotas.
+# Tout est éteint tant que `start_warmers` n'a pas été appelée (app.py), donc aussi pendant les tests.
+LIVE = {"on": False, "seen": 0.0}
+TTLS = {"quotes": 60, "world": 120, "cac40": 120, "place": 900, "africa": 300, "crypto_markets": 300, "crypto_spot": 20,
+        "crypto_overview": 300, "euro_rates": 600, "fear_greed": 3600, "macro": 6 * 3600, "yield_curves": 6 * 3600,
+        "calendar": 6 * 3600, "profile": 6 * 3600, "search": 3600, "overview": 6 * 3600, "income": 6 * 3600,
+        "dividends": 6 * 3600, "analysts": 6 * 3600, "coin": 600, "coin_texts": 6 * 3600, "coin_chart": 600,
+        "coin_search": 3600}
+SPINNERS = {"place": "Chargement des cours de la place…", "cac40": "Chargement des 40 valeurs du CAC 40…",
+            "crypto_markets": "Cours des cryptomonnaies…", "macro": "Statistiques officielles (BCE, Réserve fédérale)…",
+            "closes": "Téléchargement des historiques…", "followed": "Récupération de tes fils dédiés…"}
+_FLIGHTS: dict[str, list] = {}  # clé → [verrou, nombre de fils qui s'en servent]
+_STAMPS = capacity.Memory(max_entries=2000, ttl=24 * 3600)  # clé → (heure de la réponse, la réponse)
+_BEHIND: dict[str, float] = {}  # clé → heure du dernier essai en arrière-plan
+_BEHIND_LOCK = threading.Lock()
+_BEHIND_SLOTS = threading.Semaphore(4)  # au plus quatre rechargements à la fois
+
+
+def _ttl(name: str) -> float:
+    return TTLS.get(name, 900)
+
+
+def _raw(fetch):
+    """La fonction sans le cache de Streamlit (qui la ferait attendre ou répondre une valeur ancienne)."""
+    return getattr(fetch, "__wrapped__", fetch)
+
+
+def _own(value):
+    """Une copie légère pour la page : la trier ou la compléter ne change pas la réponse gardée pour tout le monde."""
+    if isinstance(value, tuple) and type(value) is tuple:
+        return tuple(_own(part) for part in value)
+    if type(value) in (list, dict) or type(value).__name__ in ("DataFrame", "Series"):
+        return value.copy()
     return value
+
+
+def _remember(key: str, value):
+    LAST_GOOD.put(key, value)
+    partial = key.startswith("macro|") and value[1]  # des indicateurs manquent : nouvel essai dans cinq minutes
+    _STAMPS.put(key, (time.monotonic() - (_ttl("macro") - 300 if partial else 0), value))
+    return value
+
+
+def _age(key: str) -> float | None:
+    """L'âge en secondes de la réponse gardée, ou None si elle ne vient pas de `_remember`."""
+    stamp = _STAMPS.get(key)
+    return time.monotonic() - stamp[0] if stamp and stamp[1] is LAST_GOOD.get(key) else None
+
+
+@contextmanager
+def _flight(key: str):
+    """Le verrou d'une donnée ; oublié quand plus personne ne s'en sert."""
+    with _BEHIND_LOCK:
+        entry = _FLIGHTS.setdefault(key, [threading.Lock(), 0])
+        entry[1] += 1
+    try:
+        with entry[0]:
+            yield
+    finally:
+        with _BEHIND_LOCK:
+            entry[1] -= 1
+            if not entry[1]:
+                _FLIGHTS.pop(key, None)
+
+
+def _behind(key: str, job) -> None:
+    """Lance `job` en arrière-plan ; une seule fois à la fois par clé, et pas plus d'un essai toutes les 20 secondes."""
+    now = time.monotonic()
+    with _BEHIND_LOCK:
+        if now - _BEHIND.get(key, -1e9) < 20:
+            return
+        if len(_BEHIND) > 3000:  # les vieilles clés (une par symbole visité) ne s'accumulent pas
+            for old in [k for k, at in _BEHIND.items() if now - at > 600]:
+                del _BEHIND[old]
+        _BEHIND[key] = now + 120  # en cours : personne d'autre (au plus deux minutes)
+
+    def run():
+        try:
+            with _BEHIND_SLOTS:
+                job()
+        except Exception:  # réseau, quota, réponse vide : la valeur connue reste, on réessaiera
+            pass
+        finally:
+            with _BEHIND_LOCK:
+                _BEHIND[key] = time.monotonic()
+
+    threading.Thread(target=run, name="fv-behind", daemon=True).start()
+
+
+def _warm_list() -> list[tuple]:
+    """Ce que les pages montrent : (nom, chargement, intervalle en secondes). L'accueil d'abord."""
+    year = date.today().year
+    return [
+        ("quotes", load_quotes, 60), ("world", load_world, 120), ("cac40", load_cac40, 180),
+        ("usa", lambda: load_place("usa"), 600), ("crypto", load_crypto, 120), ("africa", load_africa, 600),
+        ("canada", lambda: load_place("canada"), 600), ("euro", load_euro_rates, 900),
+        ("sp500", lambda: load_history("^GSPC", "5y"), 900), ("peur", load_fear_greed, 3600),
+        ("macro", lambda: load_macro(f"{year - 10}-01-01"), 300),
+        ("taux", lambda: load_yield_curves(f"{year - 2}-01-01"), 3 * 3600),
+    ]
+
+
+def _warm_loop() -> None:
+    done: dict[str, float] = {}
+    if ARTICLES.get(_articles_key(api_keys())) is None:
+        threading.Thread(target=refresh_articles, args=(api_keys(),), name="fv-articles-0", daemon=True).start()
+    while True:
+        now = time.monotonic()
+        quiet = 5 if done and now - LIVE["seen"] > 600 else 1  # personne depuis dix minutes : cinq fois moins souvent
+        for name, load, every in _warm_list():
+            if now - done.get(name, -1e9) >= every * quiet:
+                done[name] = now
+                _behind(f"warm|{name}", load)
+        time.sleep(10)
+
+
+@st.cache_resource(show_spinner=False)
+def _warmers() -> threading.Thread:
+    LIVE["on"] = True
+    LIVE["seen"] = time.monotonic()
+    thread = threading.Thread(target=_warm_loop, name="fv-warm", daemon=True)
+    thread.start()
+    return thread
+
+
+def start_warmers() -> None:
+    """Lance le rechargement continu, une fois par serveur (app.py)."""
+    _warmers()
 
 
 def _not_empty(value):
@@ -564,6 +718,15 @@ def refresh_articles(keys: dict[str, str | None]) -> None:
     # les logos des nouvelles sources aussi (hors du verrou), pour que le visiteur suivant ne les attende pas
     if found := ARTICLES.get(_articles_key(keys)):
         warm_favicons((article.url for article in found[1][0]), deadline=30)
+        _warm_pictures(found[1][0])
+
+
+def _warm_pictures(articles) -> None:
+    """Les photos de la une et des vignettes du fil, lues d'avance : ce sont des pages d'autres sites, parfois lentes."""
+    now = datetime.now(timezone.utc)
+    ranked = analytics.most_covered([a for a in articles[:150] if (now - a.published).total_seconds() < 12 * 3600])
+    wanted = [a for a, _ in ranked[:3]] + list(articles[:24])
+    images.share_images(list(dict.fromkeys(a.url for a in wanted if not a.image)))
 
 
 @st.cache_resource(show_spinner=False)
@@ -709,6 +872,23 @@ def load_symbol_quotes(symbols: tuple[str, ...], labels: dict[str, str] | None =
     """Cotations d'une liste de symboles, rangées par symbole : {"MC.PA": Quote, …}."""
     found = {s: q for s in symbols if (q := SYMBOL_QUOTES.get(f"{group}|{s}")) is not None}
     missing = [s for s in symbols if s not in found]
+    if missing and LIVE["on"]:  # connus depuis moins d'une heure : affichés tout de suite, rechargés en arrière-plan
+        recent = {s: LAST_GOOD.get(f"symbol|{group}|{s}") for s in missing
+                  if (_age(f"symbol|{group}|{s}") or 1e9) < 3600}
+        if len(recent) == len(missing):
+            _behind(f"symbols|{group}|{sorted(missing)}", lambda: _fetch_symbols(missing, labels, group))
+            return found | recent
+    if missing:
+        found |= _fetch_symbols(missing, labels, group)
+        for symbol in missing:  # pas de réponse : le dernier cours connu, s'il y en a un
+            if symbol not in found and (last := LAST_GOOD.get(f"symbol|{group}|{symbol}")) is not None:
+                found[symbol] = last
+    return found
+
+
+def _fetch_symbols(missing: list[str], labels: dict[str, str] | None, group: str) -> dict:
+    """Télécharge les cours de ces symboles et les range ; seuls ceux qui ont répondu sont renvoyés."""
+    found = {}
     if missing:
         try:
             with capacity.QUEUE.released():
@@ -719,11 +899,8 @@ def load_symbol_quotes(symbols: tuple[str, ...], labels: dict[str, str] | None =
             if (quote := market.sanity(quote, LAST_GOOD.get(f"symbol|{group}|{quote.symbol}"))) is None:
                 continue  # cours absurde et rien de connu avant
             SYMBOL_QUOTES.put(f"{group}|{quote.symbol}", quote)
-            LAST_GOOD.put(f"symbol|{group}|{quote.symbol}", quote)
+            _remember(f"symbol|{group}|{quote.symbol}", quote)
             found[quote.symbol] = quote
-        for symbol in missing:  # pas de réponse : le dernier cours connu, s'il y en a un
-            if symbol not in found and (last := LAST_GOOD.get(f"symbol|{group}|{symbol}")) is not None:
-                found[symbol] = last
     return found
 
 
@@ -886,9 +1063,15 @@ def load_fear_greed() -> list:
 
 @st.cache_data(ttl=6 * 3600, max_entries=10, show_spinner="Chargement des statistiques officielles (BCE, Réserve fédérale)…")
 @_network
+def _macro(start: str) -> tuple[dict, list[str]]:
+    data, errors = macro.fetch_all(start)
+    known = (_known("macro", start) or ({}, []))[0]  # un indicateur en panne garde ses chiffres précédents
+    return _not_empty({**known, **data}), errors
+
+
 def load_macro(start: str) -> tuple[dict, list[str]]:
     """Les indicateurs économiques : publiés au plus une fois par jour, on les garde 6 heures."""
-    return macro.fetch_all(start)
+    return _resilient("macro", _macro, start, empty=({}, ["Statistiques officielles indisponibles"]))
 
 
 @st.cache_data(ttl=6 * 3600, max_entries=10, show_spinner=False)

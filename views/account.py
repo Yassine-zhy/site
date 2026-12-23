@@ -64,8 +64,8 @@ else:
 theme.section("Mes données")
 stats = storage.counts(user)
 st.markdown(
-    f"{stats['favorites']} favori(s), {stats['notes']} note(s), {stats['follows']} suivi(s), "
-    f"{stats['positions']} position(s), {stats['alerts']} alerte(s)"
+    ", ".join(theme._plural(stats[key], word) for key, word in (("favorites", "favori"), ("notes", "note"),
+              ("follows", "suivi"), ("positions", "position"), ("alerts", "alerte")))
 )
 with st.container(horizontal=True, gap="small"):
     st.download_button(

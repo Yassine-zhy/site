@@ -57,7 +57,7 @@ if "quiz" not in state:
             best = storage.get_setting(user, "quiz_best")
             played = storage.get_setting(user, "quiz_played", 0)
             if best:
-                st.caption(f"Ton meilleur score : {best['score']}/{best['total']}, {played} quiz joué(s).")
+                st.caption(f"Ton meilleur score : {best['score']}/{best['total']}, {played} quiz {'joués' if played > 1 else 'joué'}.")
         else:
             st.caption("Connecte-toi pour enregistrer ton meilleur score.")
     end_page()

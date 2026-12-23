@@ -67,6 +67,8 @@ def fresh_articles(monkeypatch):
 
     monkeypatch.setattr(ui, "ARTICLES", capacity.Memory(max_entries=4, ttl=7 * 86400))
     monkeypatch.setattr(ui, "_articles_warmer", lambda: None)
+    monkeypatch.setattr(ui, "_warmers", lambda: None)  # ni le rechargement continu (étape 64)
+    monkeypatch.setitem(ui.LIVE, "on", False)
 
 
 @pytest.fixture

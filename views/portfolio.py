@@ -147,7 +147,7 @@ st.html(
     f'<div class="fv-kpi"><div class="fv-kpi-label">Meilleure ligne</div><div class="fv-kpi-value">{esc(best.position["label"])}</div>'
     f'<div class="fv-kpi-sub">{theme.change(best.gain_pct)}</div></div>'
     f'<div class="fv-kpi"><div class="fv-kpi-label">Lignes</div><div class="fv-kpi-value">{len(lines)}</div>'
-    f'<div class="fv-kpi-sub">{len({line.position["currency"] for line in lines})} devise(s)</div></div></div>'
+    f'<div class="fv-kpi-sub">{theme._plural(len({line.position["currency"] for line in lines}), "devise")}</div></div></div>'
 )
 
 theme.section("Mes positions")

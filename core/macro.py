@@ -115,7 +115,10 @@ def parse_fred_csv(text: str) -> pd.DataFrame:
 
 
 def _get(url: str, params: dict) -> str:
-    response = requests.get(url, params=params, timeout=TIMEOUT)
+    try:
+        response = requests.get(url, params=params, timeout=TIMEOUT)
+    except requests.Timeout:  # la BCE ne répond parfois pas à une demande sur trois : un second essai suffit
+        response = requests.get(url, params=params, timeout=TIMEOUT)
     response.raise_for_status()
     return response.text
 
