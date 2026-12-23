@@ -337,7 +337,7 @@ class Vitrine {
   }
   placeLabels() {   // les étiquettes sont du texte de la page, posé au-dessus du point 3D qu'elles nomment
     const wanted = this.model.labels ? this.model.labels() : [];
-    const seen = new Set();
+    const seen = new Set(), reach = this.el.closest(".fv-film") ? 48 : 30;   // la hauteur d'une étiquette (et de son trait, à l'accueil)
     for (const item of wanted) {
       let node = this.labels.get(item.id);
       if (!node) {
@@ -354,9 +354,9 @@ class Vitrine {
       p.project(this.camera);
       const x = (p.x + 1) / 2 * this.css[0], y = (1 - p.y) / 2 * this.css[1];
       node.style.left = `${x}px`;
-      node.style.top = `${y}px`;
+      node.style.top = `${Math.max(y, reach)}px`;   // le sommet frôle le bord : l'étiquette reste dans la vitrine
       // une étiquette dont le point sort de la vitrine s'efface : elle ne doit jamais couvrir le texte voisin
-      const inside = x > 40 && x < this.css[0] - 40 && y > 30 && y < this.css[1];
+      const inside = x > 40 && x < this.css[0] - 40 && y > 0 && y < this.css[1];
       node.style.opacity = inside ? (item.opacity ?? 1).toFixed(3) : "0";
     }
     for (const [id, node] of this.labels) if (!seen.has(id)) { node.remove(); this.labels.delete(id); }
