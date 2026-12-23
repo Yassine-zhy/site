@@ -20,9 +20,9 @@ PAGE_CSS = """<style>
 .fvcoin-crumb a { color: var(--fv-muted) !important; text-decoration: none !important; }
 .fvcoin-crumb a:hover { color: var(--fv-brand) !important; text-decoration: underline !important; }
 .fvcoin-crumb b { color: var(--fv-text); font-weight: 600; }
-.fvcoin-price { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin: .1rem 0 .4rem; }
+.fvcoin-price { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem clamp(.55rem, 2.4vw, 1rem); margin: .1rem 0 .4rem; }
 .fvcoin-price img { width: 44px; height: 44px; border-radius: 50%; }
-.fvcoin-price b { font-variant-numeric: tabular-nums; font-size: clamp(1.7rem, 4vw, 2.3rem); font-weight: 600; letter-spacing: -.03em; }
+.fvcoin-price b { font-variant-numeric: tabular-nums; font-size: clamp(1.55rem, 4vw, 2.3rem); font-weight: 600; letter-spacing: -.03em; }
 .fvcoin-price small { font-size: .8rem; color: var(--fv-muted); }
 .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
@@ -138,7 +138,8 @@ def price_chart() -> None:
                         width="stretch")
         first, last = series[0][1], series[-1][1]
         change = theme.signed((last / first - 1) * 100) if first else "—"  # pas de variation depuis un cours nul
-        st.caption(f"{period} : {change}. Plus bas {coins.euros(low)}, plus haut {coins.euros(high)}.")
+        since = f"Depuis {theme.period_label(series[0][0], 'mois')}" if days == "max" else period  # le premier cours connu
+        st.caption(f"{since} : {change}. Plus bas {coins.euros(low)}, plus haut {coins.euros(high)}.")
 
 
 # Le cours, sa variation et le graphique

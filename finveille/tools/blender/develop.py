@@ -33,6 +33,22 @@ def fade(shot: Image.Image) -> Image.Image:
     return shot
 
 
+def trim(poster: Image.Image) -> Image.Image:
+    """La vignette, au plus près de l'objet : l'ombre s'efface avant le bord au lieu d'être coupée net."""
+    alpha = poster.getchannel("A")
+    solid = alpha.point(lambda a: 255 if a > 190 else 0)
+    left, top, right, bottom = solid.getbbox()
+    w, h = right - left, bottom - top
+    mini = poster.crop((left, top, right, bottom))
+    side, down = Image.new("L", (w, 1)), Image.new("L", (1, h))
+    side.putdata([int(255 * min(1.0, min(i, w - 1 - i) / (w * 0.22))) for i in range(w)])
+    down.putdata([int(255 * min(1.0, (h - 1 - i) / (h * 0.10))) for i in range(h)])
+    soft = ImageChops.multiply(side.resize((w, h)), down.resize((w, h)))
+    keep = solid.crop((left, top, right, bottom)).filter(ImageFilter.GaussianBlur(1))
+    mini.putalpha(ImageChops.multiply(mini.getchannel("A"), ImageChops.lighter(soft, keep)))
+    return mini
+
+
 def main(posters: Path, frames: Path) -> None:
     for folder in sorted(posters.iterdir()):
         out, total = ROOT / "objects" / folder.name, 0
@@ -49,8 +65,7 @@ def main(posters: Path, frames: Path) -> None:
             poster.resize(Image.open(shots[0]).size, Image.Resampling.LANCZOS).save(out / f"{middle:02d}.webp", quality=74, method=4)
         spots["ready"] = complete
         (out / "spots.json").write_text(json.dumps(spots, separators=(",", ":")))
-        box = poster.getchannel("A").point(lambda a: 255 if a > 190 else 0).getbbox()   # la vignette : au plus près de l'objet
-        mini = poster.crop(box)
+        mini = trim(poster)
         mini.thumbnail((MINI, MINI), Image.Resampling.LANCZOS)
         mini.save(ROOT / "renders" / f"{folder.name}.webp", quality=84, method=4)
         total = sum(path.stat().st_size for path in out.iterdir())
