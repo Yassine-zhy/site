@@ -60,7 +60,7 @@ def _ratios(symbol: str) -> dict:
 
 def with_ratios(symbol: str, profile: dict) -> tuple[dict, bool]:
     """La fiche complétée par des indicateurs calculés ici (comptes publiés, dividendes versés, cours) là où Yahoo ne donne
-    rien ; le booléen dit si quelque chose a été calculé. Un chiffre qui ne peut pas l'être reste « — »."""
+    rien ; le booléen dit si quelque chose a été calculé. Un chiffre qui ne peut pas l'être reste « — »."""
     missing = [key for key in INDICATORS if profile.get(key) is None]
     if profile.get("quoteType") != "EQUITY" or not set(missing) - {"forwardPE", "enterpriseToEbitda", "dividendYield"}:
         return profile, False
@@ -200,7 +200,7 @@ def price_chart(closes: pd.Series, currency: str, long_period: bool, markers: pd
         base.mark_rule(color=theme.NEUTRAL, strokeWidth=1)
         .encode(opacity=alt.condition(hover, alt.value(1), alt.value(0)),
                 tooltip=[alt.Tooltip("date:T", title="Date", format="%d/%m/%Y"),
-                         alt.Tooltip("cours:Q", title=f"Clôture ({currency})", format=",.2f")])
+                         alt.Tooltip("cours:Q", title=f"Clôture ({theme.sign(currency)})", format=",.2f")])
         .add_params(hover)
     )
     dot = base.mark_circle(color=blue, size=70, stroke=theme.chart_surface(), strokeWidth=2).encode(
@@ -234,7 +234,7 @@ def agenda_html(symbol: str, currency: str) -> str:
     if calendar.get("dividend"):
         rows.append(("Versement du dividende", when(calendar["dividend"])))
     if calendar.get("eps_average") is not None:
-        rows.append(("Consensus BPA du trimestre", f"{theme.fr_number(calendar['eps_average'])} {esc(currency)}"))
+        rows.append(("Consensus BPA du trimestre", f"{theme.fr_number(calendar['eps_average'])} {esc(theme.sign(currency))}"))
     if calendar.get("revenue_average"):
         rows.append(("Consensus chiffre d'affaires", theme.compact_money(calendar["revenue_average"], currency)))
     if not rows:
@@ -281,14 +281,14 @@ def price_block(symbol: str, currency: str, articles, stats: dict, unit: str = "
     stats["Période affichée"] = period or "6 mois"
     st.html(
         f'<div class="fv-quote-big"><b class="{theme.direction(span)}">{theme.signed(span, unit)}</b>'
-        f"<small>sur {esc(period or '6 mois')}, de {theme.price(first)} à {theme.price(last)} {esc(currency)}</small></div>"
+        f"<small>sur {esc(period or '6 mois')}, de {theme.price(first)} à {theme.price(last)} {esc(theme.sign(currency))}</small></div>"
     )
     markers = news_markers(closes, list(articles))
     with st.container(key=f"fvchart_{symbol}"):
         chart = price_chart(closes, currency, period in ("1 an", "5 ans"), markers)
         st.altair_chart(theme.french(chart), width="stretch")
     if not markers.empty:
-        st.caption(f"◆ {theme._plural(len(markers), "dépêche placée")} sur la courbe : survole un losange pour lire le titre.")
+        st.caption(f"◆ {theme._plural(len(markers), "dépêche placée")} sur la courbe : survole ou touche un losange pour lire le titre.")
 
 
 def company_sheet(symbol: str, label: str, articles=(), user: str | None = None) -> None:
@@ -309,6 +309,10 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
         )
         range_block = range_html(profile.get("fiftyTwoWeekLow"), profile.get("fiftyTwoWeekHigh"),
                                  profile.get("regularMarketPrice"), stats)
+        said = company.plain_words(profile, _closes(symbol), theme.sign(company.SUBUNITS.get(currency, (currency,))[0]) or "€")
+        if len(said) >= 3:
+            theme.section("En clair", "les chiffres de la fiche, en phrases")
+            st.html('<dl class="fv-plain">' + "".join(f"<div><dt>{q}</dt><dd>{a}</dd></div>" for q, a in said) + "</dl>")
         theme.section("Indicateurs clés")
         st.html(f'<dl class="fv-stats">{rows}</dl>')
         accounts = profile.get("financialCurrency") or ("" if currency in company.SUBUNITS else currency)  # la monnaie des prévisions
@@ -325,6 +329,17 @@ def company_sheet(symbol: str, label: str, articles=(), user: str | None = None)
     if profile.get("longBusinessSummary"):
         with st.expander("À propos de l'entreprise"):
             st.write(profile["longBusinessSummary"])
+
+
+def _closes(symbol: str) -> pd.Series | None:
+    history = load_history(symbol, "5y")
+    return None if history is None or history.empty else history["Close"].dropna()
+
+
+def accounts_currency(symbol: str, profile: dict) -> str:
+    """La monnaie des comptes publiés : TotalEnergies cote en euros et compte en dollars."""
+    quoted = company.SUBUNITS.get(profile.get("currency", ""), (profile.get("currency", ""),))[0]
+    return profile.get("financialCurrency") or _load_ratios(symbol).get("financialCurrency") or quoted
 
 
 def analysis(symbol: str, name: str, profile: dict, stats: dict, articles: list, user: str | None) -> None:
@@ -422,7 +437,7 @@ def performance_section(symbol: str, unit: str = "%") -> None:
         for label, value in rows
     )
     st.html(f'<div class="fvq-perf">{cells}</div>')
-    st.caption("Dernier cours comparé à la clôture de la date indiquée. « — » : l'historique est trop court.")
+    st.caption("Dernier cours comparé à la clôture de la date indiquée. « — » : l'historique est trop court.")
 
 
 def index_movers(symbol: str) -> None:
@@ -478,7 +493,7 @@ def results_section(symbol: str, currency: str) -> None:
         st.caption("Les résultats annuels ne sont pas disponibles pour cette valeur (Yahoo n'en donne pas).")
         return
     divisor, suffix = scaled([r["revenue"] for r in rows] + [r["net"] for r in rows if r["net"] is not None])
-    unit = f"{suffix} {currency or ''}".strip()
+    unit = f"{suffix}{theme.sign(currency)}" if currency in theme.CURRENCY_SIGNS else f"{suffix} {currency or ''}".strip()
     names = {"revenue": "Chiffre d'affaires", "net": "Résultat net"}
     data = pd.DataFrame(
         [{"exercice": str(r["year"]), "série": names[key], "montant": r[key] / divisor,
@@ -562,7 +577,7 @@ def dividends_section(symbol: str, profile: dict, currency: str) -> None:
     with left:
         yield_text = f"{theme.fr_number(rate, 2)}\u202f%" if rate is not None else "—"
         rows = (f'<dt tabindex="0" data-tip="Dividendes versés sur les 12 derniers mois ÷ cours actuel.">Rendement</dt><dd>{yield_text}</dd>'
-                f"<dt>Dernier dividende</dt><dd>{theme.fr_number(last_amount)}\u00a0{esc(currency)}</dd>"
+                f"<dt>Dernier dividende</dt><dd>{theme.fr_number(last_amount)} {esc(theme.sign(currency))}</dd>"
                 f"<dt>Versé le</dt><dd>{date.fromisoformat(last_day):%d/%m/%Y}</dd>")
         st.html(theme.card(f'<dl class="fv-ratios">{rows}</dl>', "En un coup d'œil"))
     with right:
@@ -574,7 +589,7 @@ def dividends_section(symbol: str, profile: dict, currency: str) -> None:
                              "libellé": [theme.fr_number(m) for _, m in yearly]})
         base = alt.Chart(data).encode(
             x=alt.X("année:O", title=None, axis=alt.Axis(labelAngle=0, domainOpacity=0.4, ticks=False)),
-            y=alt.Y("montant:Q", title=f"Par action ({currency})" if currency else None,
+            y=alt.Y("montant:Q", title=f"Par action ({theme.sign(currency)})" if currency else None,
                     axis=alt.Axis(gridOpacity=0.18, domain=False, ticks=False, tickCount=4)),
             tooltip=[alt.Tooltip("année:O", title="Année"), alt.Tooltip("montant:Q", title="Dividende", format=",.2f")],
         )
@@ -615,6 +630,8 @@ def peers_section(symbol: str) -> None:
     tiles = [theme.quote_tile(quotes[s]) for s in labels if s in quotes]
     if tiles:
         st.html(f'<div class="fv-tiles">{"".join(tiles)}</div>')
+        st.page_link("views/compare.py", label="Comparer ces valeurs", icon=":material/compare_arrows:",
+                     query_params={"s": ",".join([symbol, *labels][:4])})
     else:
         st.caption("Les cours de ces valeurs ne sont pas disponibles pour le moment.")
 

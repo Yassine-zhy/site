@@ -94,3 +94,36 @@ def test_les_grandes_cryptos_ont_leur_page_et_leur_texte():
     assert theme.fiche_url("SOL-USD") == "fiche-crypto?c=solana"
     assert set(theme.CRYPTO_IDS.values()) == set(NOTES)
     assert all(text.count("\n\n") <= 2 and len(text) < 900 for text in NOTES.values())
+
+
+def _year(last=80.0, first=100.0, low=75.0, high=120.0):
+    days = pd.bdate_range("2025-12-23", "2026-12-23")
+    values = [first] * len(days)
+    values[50], values[120], values[-1] = high, low, last
+    return pd.Series(values, index=days)
+
+
+def test_en_clair_traduit_les_chiffres_sans_rien_inventer():
+    said = dict(company.plain_words({"trailingPE": 16.9, "forwardPE": 14.0, "profitMargins": 0.137, "revenueGrowth": -0.029,
+                                     "dividendYield": 3.52, "beta": 0.87}, _year()))
+    assert "perdu <b>20\u00a0%</b>" in said["Où en est le cours ?"] and "<b>33,3\u00a0%</b> sous" in said["Où en est le cours ?"]
+    assert "<b>16,9\u00a0fois</b>" in said["Combien paie-t-on ses bénéfices ?"] and "en hausse" in said["Combien paie-t-on ses bénéfices ?"]
+    assert "<b>13,7\u00a0€</b>" in said["Gagne-t-elle de l'argent ?"] and "reculé de <b>2,9\u00a0%</b>" in said["Gagne-t-elle de l'argent ?"]
+    assert "<b>3,52\u00a0€</b>" in said["Verse-t-elle un dividende ?"]
+    assert "Moins que le marché" in said["Bouge-t-elle beaucoup ?"] and "<b>8,7\u00a0%</b>" in said["Bouge-t-elle beaucoup ?"]
+
+
+def test_en_clair_se_tait_sans_donnee_et_dit_une_perte():
+    assert company.plain_words({}, None) == []
+    assert company.plain_words({"trailingPE": float("nan"), "beta": "?", "dividendYield": 0}, None) == []
+    (question, answer), = company.plain_words({"profitMargins": -0.05}, None, "$")
+    assert answer.startswith("Non.") and "<b>5\u00a0$</b>" in answer
+
+
+def test_les_comptes_gardent_leur_monnaie(monkeypatch):
+    import sheet
+
+    monkeypatch.setattr(sheet, "_load_ratios", lambda symbol: {"financialCurrency": "USD"})
+    assert sheet.accounts_currency("TTE.PA", {"currency": "EUR"}) == "USD"
+    monkeypatch.setattr(sheet, "_load_ratios", lambda symbol: {})
+    assert sheet.accounts_currency("SHEL.L", {"currency": "GBp"}) == "GBP"

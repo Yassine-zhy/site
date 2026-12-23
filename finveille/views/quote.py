@@ -66,8 +66,8 @@ with finder:
     sheet.search_box()
 
 if stock:
-    dek = ", ".join(part for part in (overview.get("longName"), symbol, overview.get("fullExchangeName"), overview.get("sector"),
-                                      overview.get("country")) if part)
+    dek = ", ".join(part for part in (overview.get("longName"), symbol, overview.get("fullExchangeName"), company.SECTORS_FR.get(overview.get("sector"), overview.get("sector")),
+                                      company.COUNTRIES_FR.get(overview.get("country"), overview.get("country"))) if part)
 else:
     dek = f"Cours, graphique et performances de {name}, d'après Yahoo Finance (cours différés)."
 # Le cours le plus frais (Finnhub en temps réel pour une action américaine, sinon Yahoo) : sa fraîcheur est dite sous
@@ -91,7 +91,7 @@ if stock:
     sheet.performance_section(symbol)
     results, analysts = st.columns([1.5, 1], gap="large")
     with results:
-        sheet.results_section(symbol, currency)
+        sheet.results_section(symbol, sheet.accounts_currency(symbol, overview))
     with analysts:
         sheet.analysts_section(symbol, overview, currency)
     sheet.dividends_section(symbol, overview, currency)

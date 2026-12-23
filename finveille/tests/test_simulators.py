@@ -97,3 +97,11 @@ def test_aucun_graphique_ne_lit_une_colonne_a_apostrophe():
     found = [f"{path.name} : {field}" for path in [*root.glob("*.py"), *root.glob("views/*.py")]
              for field in re.findall(r"\"([^\"\n{}]*'[^\"\n{}]*:[QNOT])\"", path.read_text(encoding="utf-8"))]
     assert not found
+
+
+def test_comparer_ne_nomme_pas_ses_colonnes_comme_les_entreprises():
+    """« L'Oréal » vidait la course, « MC.PA » faussait l'infobulle : les champs s'appellent c0, c1…"""
+    from pathlib import Path
+
+    page = (Path(__file__).resolve().parents[1] / "views" / "compare.py").read_text(encoding="utf-8")
+    assert 'Tooltip(f"{name}' not in page and 'Tooltip(f"{s}' not in page and page.count('f"c{i}"') == 2

@@ -467,6 +467,71 @@ def fetch_ratios(symbol: str) -> dict:
     return {**found, "financialCurrency": accounts} if accounts else found
 
 
+# Les secteurs et les pays, que Yahoo donne en anglais
+SECTORS_FR = {"Technology": "Technologie", "Healthcare": "Santé", "Financial Services": "Finance", "Energy": "Énergie",
+              "Consumer Cyclical": "Consommation, luxe et automobile", "Consumer Defensive": "Consommation courante",
+              "Industrials": "Industrie", "Basic Materials": "Matériaux", "Utilities": "Eau, gaz et électricité",
+              "Real Estate": "Immobilier", "Communication Services": "Communication et médias"}
+COUNTRIES_FR = {"United States": "États-Unis", "United Kingdom": "Royaume-Uni", "Germany": "Allemagne", "Netherlands": "Pays-Bas",
+                "Switzerland": "Suisse", "Italy": "Italie", "Spain": "Espagne", "Belgium": "Belgique", "Ireland": "Irlande",
+                "Sweden": "Suède", "Denmark": "Danemark", "Norway": "Norvège", "Finland": "Finlande", "Japan": "Japon",
+                "China": "Chine", "South Korea": "Corée du Sud", "Taiwan": "Taïwan", "India": "Inde", "Brazil": "Brésil",
+                "South Africa": "Afrique du Sud", "Morocco": "Maroc", "Egypt": "Égypte", "Mexico": "Mexique", "Israel": "Israël",
+                "Australia": "Australie", "Singapore": "Singapour", "Austria": "Autriche", "Poland": "Pologne", "Greece": "Grèce"}
+
+
+def _fr(value: float, decimals: int = 1) -> str:
+    whole = f"{abs(value):,.{decimals}f}".replace(",", "\u202f").replace(".", ",")
+    return whole.removesuffix(",0") if decimals == 1 else whole
+
+
+def plain_words(profile: dict, closes, sign: str = "€") -> list[tuple[str, str]]:
+    """Les indicateurs traduits en phrases simples : [(question, réponse)], la réponse avec ses chiffres en <b>. Uniquement
+    des calculs sur les chiffres de la fiche, sans avis ni prévision ; une question sans donnée est laissée de côté.
+    `sign` : la monnaie de l'exemple « sur 100 € »."""
+    def number(key: str) -> float | None:
+        value = profile.get(key)
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+        return float(value) if ok else None
+
+    rows, year = [], closes.dropna() if closes is not None else None
+    if year is not None and len(year) > 200:
+        year = year[year.index >= year.index[-1] - pd.DateOffset(years=1)]
+        last, low, high = float(year.iloc[-1]), float(year.min()), float(year.max())
+        if low > 0:
+            change = (last / float(year.iloc[0]) - 1) * 100
+            moved = (f"Il a {'gagné' if change > 0 else 'perdu'} <b>{_fr(change)}\u00a0%</b> en un an." if abs(change) >= 0.5
+                     else "Il est au même niveau qu'il y a un an.")
+            under, above = (1 - last / high) * 100, (last / low - 1) * 100
+            place = ("Il est à son plus haut de l'année." if under < 0.5 else "Il est à son plus bas de l'année." if above < 0.5 else
+                     f"Il est <b>{_fr(under)}\u00a0%</b> sous son plus haut de l'année et <b>{_fr(above)}\u00a0%</b> au-dessus de son plus bas.")
+            rows.append(("Où en est le cours ?", f"{moved} {place}"))
+    price, ahead, margin = number("trailingPE"), number("forwardPE"), number("profitMargins")
+    if price and price > 0 and (margin is None or margin > 0):  # en perte, un PER n'a plus de sens
+        text = (f"Le marché paie l'entreprise <b>{_fr(price)}\u00a0fois</b> ses bénéfices d'un an (son PER) : à bénéfices constants, "
+                f"il faudrait environ {_fr(price, 0)}\u00a0ans de bénéfices pour égaler ce prix.")
+        if ahead and ahead > 0 and abs(ahead / price - 1) > 0.05:
+            text += (f" Sur les bénéfices attendus par les analystes, ce serait <b>{_fr(ahead)}\u00a0fois</b> : ils prévoient des bénéfices "
+                     f"en {'hausse' if ahead < price else 'baisse'}.")
+        rows.append(("Combien paie-t-on ses bénéfices ?", text))
+    if margin is not None:
+        text = (f"Oui. Sur 100\u00a0{sign} de ventes, il lui reste <b>{_fr(margin * 100)}\u00a0{sign}</b> une fois tout payé." if margin > 0 else
+                f"Non. Pour 100\u00a0{sign} de ventes, elle perd <b>{_fr(margin * 100)}\u00a0{sign}</b>.")
+        if (growth := number("revenueGrowth")) is not None:
+            text += (" Ses ventes sont stables sur un an" if abs(growth) < 0.005 else
+                     f" Ses ventes ont {'progressé' if growth > 0 else 'reculé'} de <b>{_fr(growth * 100)}\u00a0%</b> en un an") + \
+                " (dernier trimestre publié)."
+        rows.append(("Gagne-t-elle de l'argent ?", text))
+    if (rate := number("dividendYield")) and rate > 0:
+        rows.append(("Verse-t-elle un dividende ?", f"Oui : environ <b>{_fr(rate, 2)}\u00a0{sign}</b> par an pour 100\u00a0{sign} d'actions au cours actuel, "
+                     "avant impôts. Une entreprise peut le baisser ou le supprimer."))
+    if (beta := number("beta")) is not None and beta > 0:
+        how = "Presque pas avec le marché" if beta < 0.3 else "Autant que le marché" if 0.95 <= beta <= 1.05 else "Plus que le marché" if beta > 1 else "Moins que le marché"
+        rows.append(("Bouge-t-elle beaucoup ?", f"{how} : quand la Bourse varie de 10\u00a0%, elle varie en moyenne de "
+                     f"<b>{_fr(beta * 10)}\u00a0%</b> (son bêta est de {_fr(beta, 2)})."))
+    return rows
+
+
 def fetch_dividends(symbol: str) -> list[tuple[str, float]]:
     """Tous les dividendes versés : [("2025-12-02", 5.5), …], du plus ancien au plus récent."""
     with market.yahoo_call():
