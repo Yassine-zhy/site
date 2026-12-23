@@ -115,6 +115,13 @@ CSS = """<style>
 </style>"""
 
 
+def hero_pieces(ranking: list) -> list[dict]:
+    """Les trois pièces de l'en-tête : les premières du classement, hors pièces stables (leur cours ne bouge pas)."""
+    return [{"sym": c.symbol.upper(), "name": c.name, "price": f"{theme.price(c.price)} €",
+             "c": None if c.change_24h is None else round(c.change_24h, 2)}
+            for c in ranking if c.symbol.upper() not in {"USDT", "USDC", "DAI"}][:3]
+
+
 def hits_html(hits: list[crypto.CoinHit]) -> str:
     """Les résultats d'une recherche : une pastille cliquable par cryptomonnaie, vers sa fiche."""
     return '<ul class="fvcoin-hits">' + "".join(

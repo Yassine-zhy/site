@@ -60,9 +60,10 @@ def crumb(last: str) -> str:
 # --- Sans fiche à montrer : la recherche et les 20 premières --------------------------------------------
 if detail is None:
     st.html(crumb("Chercher"))
+    top, _ = load_crypto()
     theme.page_header("Chercher une cryptomonnaie", "Tape le nom d'une cryptomonnaie pour voir son cours, son graphique et ses "
                       "chiffres clés, ou choisis-en une parmi les plus grosses.",
-                      eyebrow="Crypto", accent="cryptomonnaie.", art="crypto")
+                      eyebrow="Crypto", accent="cryptomonnaie.", art="crypto", obj_data={"coins": coins.hero_pieces(top)})
     if state == coins.UNKNOWN:
         st.warning(f"Je ne connais pas de cryptomonnaie nommée {theme.md_code(coin_id)}. Essaie de la chercher par son nom.",
                    icon=":material/search_off:")
@@ -70,7 +71,6 @@ if detail is None:
         st.warning("La fiche de cette cryptomonnaie est indisponible pour le moment (CoinGecko et CoinPaprika "
                    "limitent le nombre de requêtes gratuites). Réessaie dans quelques minutes.", icon=":material/cloud_off:")
     coins.search_box("coin_search")
-    top, _ = load_crypto()
     if top:
         theme.section("Les 20 premières cryptomonnaies", "par capitalisation")
         st.html('<div class="fvcoin-grid">' + "".join(
