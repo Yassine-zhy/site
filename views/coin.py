@@ -1,13 +1,15 @@
 """Fiche d'une cryptomonnaie (adresse « fiche-crypto?c=bitcoin ») : cours, graphique, chiffres clés, description et
 dépêches du fil. Les données viennent de CoinGecko (core/crypto.py), chargées et gardées en cache par coins.py."""
 
+from dataclasses import replace
+
 import altair as alt
 import pandas as pd
 import streamlit as st
 
 import coins
 import theme
-from core import storage
+from core import coin_notes, storage
 from core.crypto import mentions, source_label
 from theme import esc, safe_url
 from ui import NO_STATUS, api_keys, article_card, current_user, end_page, load_articles, load_crypto
@@ -18,9 +20,10 @@ PAGE_CSS = """<style>
 .fvcoin-crumb a { color: var(--fv-muted) !important; text-decoration: none !important; }
 .fvcoin-crumb a:hover { color: var(--fv-brand) !important; text-decoration: underline !important; }
 .fvcoin-crumb b { color: var(--fv-text); font-weight: 600; }
-.fvcoin-price { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem 1rem; margin: .1rem 0 .4rem; }
+.fvcoin-price { display: flex; flex-wrap: wrap; align-items: center; gap: .3rem clamp(.55rem, 2.4vw, 1rem); margin: .1rem 0 .4rem; }
 .fvcoin-price img { width: 44px; height: 44px; border-radius: 50%; }
-.fvcoin-price b { font-family: var(--fv-mono); font-size: clamp(1.7rem, 4vw, 2.3rem); font-weight: 500; letter-spacing: -.03em; }
+.fvcoin-price b { font-variant-numeric: tabular-nums; font-size: clamp(1.55rem, 4vw, 2.3rem); font-weight: 600; letter-spacing: -.03em; }
+.fvcoin-kpis .fv-kpi-sub > span { white-space: nowrap; }   /* la flèche reste avec son pourcentage */
 .fvcoin-price small { font-size: .8rem; color: var(--fv-muted); }
 .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(3, 1fr); }
 @media (max-width: 900px) { .fv-kpis.fvcoin-kpis { grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); } }
@@ -42,7 +45,7 @@ PAGE_CSS = """<style>
 .fvcoin-card:hover { border-color: var(--fv-brand); transform: translateY(-2px); box-shadow: var(--fv-elev-hover); }
 .fvcoin-card img { grid-row: span 2; width: 34px; height: 34px; border-radius: 50%; }
 .fvcoin-card b { font-weight: 600; }
-.fvcoin-card small { font-size: .74rem; color: var(--fv-muted); font-family: var(--fv-mono); }
+.fvcoin-card small { font-size: .74rem; color: var(--fv-muted); }
 .fvcoin-card span { font-variant-numeric: tabular-nums; font-size: .85rem; text-align: right; }
 .fvcoin-card span:last-child { font-size: .78rem; }
 </style>"""
@@ -50,6 +53,9 @@ st.html(coins.CSS + PAGE_CSS)
 
 coin_id = str(st.query_params.get("c", "")).strip().lower()
 detail, state = coins.load_coin(coin_id) if coin_id else (None, "")
+if detail is not None and (listed := next((c for c in load_crypto()[0] if c.id == coin_id and c.live), None)):
+    # le cours et la variation de la liste (temps réel) : le même chiffre que sur la page Crypto, à la même seconde
+    detail = replace(detail, price=listed.price, change_24h=listed.change_24h)
 
 
 def crumb(last: str) -> str:
@@ -60,9 +66,10 @@ def crumb(last: str) -> str:
 # --- Sans fiche à montrer : la recherche et les 20 premières --------------------------------------------
 if detail is None:
     st.html(crumb("Chercher"))
+    top, _ = load_crypto()
     theme.page_header("Chercher une cryptomonnaie", "Tape le nom d'une cryptomonnaie pour voir son cours, son graphique et ses "
                       "chiffres clés, ou choisis-en une parmi les plus grosses.",
-                      eyebrow="Crypto", accent="cryptomonnaie.", art="crypto")
+                      eyebrow="Crypto", accent="cryptomonnaie.", art="crypto", obj_data={"coins": coins.hero_pieces(top)})
     if state == coins.UNKNOWN:
         st.warning(f"Je ne connais pas de cryptomonnaie nommée {theme.md_code(coin_id)}. Essaie de la chercher par son nom.",
                    icon=":material/search_off:")
@@ -70,7 +77,6 @@ if detail is None:
         st.warning("La fiche de cette cryptomonnaie est indisponible pour le moment (CoinGecko et CoinPaprika "
                    "limitent le nombre de requêtes gratuites). Réessaie dans quelques minutes.", icon=":material/cloud_off:")
     coins.search_box("coin_search")
-    top, _ = load_crypto()
     if top:
         theme.section("Les 20 premières cryptomonnaies", "par capitalisation")
         st.html('<div class="fvcoin-grid">' + "".join(
@@ -92,19 +98,13 @@ theme.page_header(
     detail.name, f"{rank_text}Cours en euros ({source_label(detail.source)}), mis à jour toutes les 10 minutes.",
     eyebrow="Crypto", accent=f"({detail.symbol})", art="crypto",
     obj_data={"coins": [{"sym": detail.symbol, "name": detail.name, "price": coins.euros(detail.price or 0),
-                         "c": None if detail.change_24h is None else round(detail.change_24h, 2)}]},
+                         "c": None if detail.change_24h is None else round(detail.change_24h, 2)}],
+              "caption": "Variation sur 24 h.", "act": None},
 )
 
-# Le cours, sa variation et le graphique
-with st.container(key="fvchart_coin"):
-    if detail.price is None:
-        st.warning(f"{detail.source} ne donne pas de cours pour cette cryptomonnaie.", icon=":material/info:")
-    else:
-        st.html(f'<div class="fvcoin-price">'
-                + (f'<img src="{safe_url(detail.image)}" alt="">' if detail.image else "")
-                + f"<b>{coins.euros(detail.price)}</b>"
-                + (f"{theme.change(detail.change_24h)}<small>sur 24 h</small>" if detail.change_24h is not None else "")
-                + "</div>")
+
+@st.fragment   # étape 67 : changer de période ne recalcule que le graphique, pas toute la fiche
+def price_chart() -> None:
     period = st.segmented_control("Période du graphique", list(coins.CHART_PERIODS), default="7 jours",
                                   key="coin_period", label_visibility="collapsed") or "7 jours"
     days = coins.CHART_PERIODS[period]
@@ -139,7 +139,21 @@ with st.container(key="fvchart_coin"):
                         width="stretch")
         first, last = series[0][1], series[-1][1]
         change = theme.signed((last / first - 1) * 100) if first else "—"  # pas de variation depuis un cours nul
-        st.caption(f"{period} : {change}, de {coins.euros(low)} à {coins.euros(high)}.")
+        since = f"Depuis {theme.period_label(series[0][0], 'mois')}" if days == "max" else period  # le premier cours connu
+        st.caption(f"{since} : {change}. Plus bas {coins.euros(low)}, plus haut {coins.euros(high)}.")
+
+
+# Le cours, sa variation et le graphique
+with st.container(key="fvchart_coin"):
+    if detail.price is None:
+        st.warning(f"{detail.source} ne donne pas de cours pour cette cryptomonnaie.", icon=":material/info:")
+    else:
+        st.html(f'<div class="fvcoin-price">'
+                + (f'<img src="{safe_url(detail.image)}" alt="">' if detail.image else "")
+                + f"<b>{coins.euros(detail.price)}</b>"
+                + (f"{theme.change(detail.change_24h)}<small>sur 24 h</small>" if detail.change_24h is not None else "")
+                + "</div>")
+    price_chart()
 
 # Les chiffres clés
 kpis = []
@@ -186,16 +200,18 @@ if any(value is not None for _, value in moves):
 
 # C'est quoi ?
 theme.section("C'est quoi ?", detail.name)
-paragraphs = detail.description.split("\n\n") if detail.description else []
+note = coin_notes.NOTES.get(coin_id)  # notre texte d'abord : CoinGecko écrit en anglais, ou pour des spécialistes
+paragraphs = (note or detail.description or "").split("\n\n") if note or detail.description else []
 if paragraphs:
     def text_html(parts: list[str]) -> str:
         return '<div class="fvcoin-text">' + "".join(f"<p>{esc(part)}</p>" for part in parts) + "</div>"
 
-    st.html(theme.card(text_html(paragraphs[:2])))
-    if len(paragraphs) > 2:
+    shown = 3 if note else 2  # nos textes sont courts : tout est visible
+    st.html(theme.card(text_html(paragraphs[:shown])))
+    if len(paragraphs) > shown:
         with st.expander("Lire la suite"):
-            st.html(text_html(paragraphs[2:]))
-    if detail.description_lang == "en":
+            st.html(text_html(paragraphs[shown:]))
+    if detail.description_lang == "en" and not note:
         st.caption(f"Cette description n'existe qu'en anglais chez {detail.source}.")
 else:
     st.caption("Pas de description disponible pour le moment.")

@@ -47,7 +47,8 @@ RSS_FEEDS = [
     {"name": "Le Devoir Économie", "url": "https://www.ledevoir.com/rss/section/economie.xml", "category": "macro", "region": "ca"},
     {"name": "The Globe and Mail", "url": "https://www.theglobeandmail.com/arc/outboundfeeds/rss/category/business/", "category": "entreprises", "region": "ca"},
     {"name": "Financial Post", "url": "https://financialpost.com/feed/", "category": "marches", "region": "ca"},
-    {"name": "BNN Bloomberg", "url": "https://www.bnnbloomberg.ca/arc/outboundfeeds/rss/category/business/?outputType=xml", "category": "marches", "region": "ca"},
+    {"name": "BNN Bloomberg", "url": "https://www.bnnbloomberg.ca/arc/outboundfeeds/rss/category/business/?outputType=xml", "category": "marches", "region": "ca",
+     "clock": "utc"},
     {"name": "Banque du Canada", "url": "https://www.banqueducanada.ca/content_type/communiques/feed/", "category": "macro", "region": "ca"},
     # --- Monde ---
     {"name": "MarketWatch", "url": "https://feeds.content.dowjones.io/public/rss/mw_topstories", "category": "marches", "region": "monde"},
@@ -61,6 +62,13 @@ RSS_FEEDS = [
     {"name": "Decrypt", "url": "https://decrypt.co/feed", "category": "crypto", "region": "monde"},
     {"name": "The Block", "url": "https://www.theblock.co/rss.xml", "category": "crypto", "region": "monde"},
 ]
+
+# Les sources qui écrivent en français (étape 67, vérifiées une par une) : la BCE publie ses communiqués en anglais, et
+# trois médias canadiens sur sept aussi. La région ne suffit donc pas pour « Dépêches en français ».
+FRENCH_SOURCES = frozenset(
+    {feed["name"] for feed in RSS_FEEDS if feed["region"] == "fr"} - {"BCE"}
+    | {"Radio-Canada Économie", "La Presse Affaires", "Le Devoir Économie", "Banque du Canada", "France 24 Économie"}
+)
 
 MAX_ARTICLES_PER_FEED = 25  # on garde les N articles les plus récents de chaque flux
 REQUEST_TIMEOUT = 10  # secondes d'attente maximum par requête

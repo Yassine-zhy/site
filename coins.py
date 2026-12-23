@@ -18,7 +18,7 @@ from core import crypto
 from theme import esc, safe_url
 from ui import _network, _not_empty, _resilient
 
-CHART_PERIODS = {"24 h": "1", "7 jours": "7", "30 jours": "30", "1 an": "365", "Depuis le début": "max"}
+CHART_PERIODS = {"24 h": "1", "7 jours": "7", "30 jours": "30", "1 an": "365", "Tout": "max"}
 COIN_ID = re.compile(r"[a-z0-9-]{1,64}")  # la forme des identifiants CoinGecko
 
 # La fiche : "ok", ou la raison pour laquelle on n'a rien à montrer
@@ -111,8 +111,15 @@ CSS = """<style>
   transition: border-color .15s, transform .15s, box-shadow .15s; }
 .fvcoin-hit:hover { border-color: var(--fv-brand); transform: translateY(-1px); box-shadow: var(--fv-elev-hover); }
 .fvcoin-hit img { width: 22px; height: 22px; border-radius: 50%; }
-.fvcoin-hit small { font-family: var(--fv-mono); font-size: .72rem; color: var(--fv-muted); }
+.fvcoin-hit small { font-size: .72rem; color: var(--fv-muted); }
 </style>"""
+
+
+def hero_pieces(ranking: list) -> list[dict]:
+    """Les trois pièces de l'en-tête : les premières du classement, hors pièces stables (leur cours ne bouge pas)."""
+    return [{"sym": c.symbol.upper(), "name": c.name, "price": f"{theme.price(c.price)} €",
+             "c": None if c.change_24h is None else round(c.change_24h, 2)}
+            for c in ranking if c.symbol.upper() not in {"USDT", "USDC", "DAI"}][:3]
 
 
 def hits_html(hits: list[crypto.CoinHit]) -> str:

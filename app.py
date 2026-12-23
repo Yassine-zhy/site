@@ -16,7 +16,7 @@ import theme
 from core import alerts, capacity, storage
 from newsletter import start as start_newsletter
 from public_pages import start as start_public_pages
-from ui import (PageEnd, accounts_at_risk, count_visit, current_user, get_secret, is_admin, load_quotes, load_symbol_quotes,
+from ui import (PageEnd, accounts_at_risk, count_visit, current_user, get_secret, is_admin, load_quotes, quotes_ready, load_symbol_quotes,
                 local_mode, start_warmers, sync_cookie)
 from views import legal
 
@@ -143,10 +143,18 @@ if accounts_at_risk() and is_admin(current_user()):  # visible par l'administrat
 capacity.configure(_int_setting("RENDER_SLOTS", capacity.DEFAULT_SLOTS))
 with capacity.QUEUE.slot(on_wait=lambda: st.toast(
         "Beaucoup de visiteurs en ce moment : ta page arrive dans quelques secondes…", icon=":material/hourglass_top:")):
-    if page.url_path != "terminal":  # le Terminal a son propre bandeau, dans son cadre noir
-        tape()
+    # Le bandeau des cours (le Terminal a le sien, dans son cadre noir). Juste après un redémarrage, les cours ne sont pas
+    # encore connus : la page passe devant et le bandeau prend sa place ensuite, au lieu de tout faire attendre (étape 67).
+    top = st.container() if page.url_path != "terminal" else None
+    ready = quotes_ready()
+    if top and ready:
+        with top:
+            tape()
     try:
         page.run()
     except PageEnd:  # la page s'est arrêtée tôt (connexion requise, quiz pas commencé…) : rien à signaler
         pass
+    if top and not ready:
+        with top:
+            tape()
     theme.footer()

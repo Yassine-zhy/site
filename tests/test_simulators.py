@@ -3,6 +3,7 @@
 import math
 
 import pandas as pd
+import pytest
 
 from core import simulators as sim
 
@@ -76,3 +77,31 @@ def test_pouvoir_d_achat():
     table = sim.purchasing_power(100, 2, 10)
     assert round(table["pouvoir d'achat"].iloc[1], 2) == 98.04
     assert round(table["pouvoir d'achat"].iloc[-1], 2) == round(100 / 1.02 ** 10, 2)
+
+
+def test_et_si_j_avais_investi():
+    closes = pd.Series([50.0, 100.0, 60.0, 150.0], index=pd.to_datetime(["2020-01-02", "2021-01-04", "2021-06-01", "2022-01-03"]))
+    value = sim.what_if(closes, 1000, "2021-01-01")
+    assert value.iloc[0] == 1000 and value.iloc[-1] == pytest.approx(1500)
+    low, day = sim.deepest(value)
+    assert low == pytest.approx(600) and day == pd.Timestamp("2021-06-01")
+    assert sim.what_if(closes, 1000, "2030-01-01").empty
+
+
+def test_aucun_graphique_ne_lit_une_colonne_a_apostrophe():
+    """Vega s'arrête sur « pouvoir d'achat:Q » (« Access path missing closing quote ») et n'affiche rien."""
+    import re
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[1]
+    found = [f"{path.name} : {field}" for path in [*root.glob("*.py"), *root.glob("views/*.py")]
+             for field in re.findall(r"\"([^\"\n{}]*'[^\"\n{}]*:[QNOT])\"", path.read_text(encoding="utf-8"))]
+    assert not found
+
+
+def test_comparer_ne_nomme_pas_ses_colonnes_comme_les_entreprises():
+    """« L'Oréal » vidait la course, « MC.PA » faussait l'infobulle : les champs s'appellent c0, c1…"""
+    from pathlib import Path
+
+    page = (Path(__file__).resolve().parents[1] / "views" / "compare.py").read_text(encoding="utf-8")
+    assert 'Tooltip(f"{name}' not in page and 'Tooltip(f"{s}' not in page and page.count('f"c{i}"') == 2

@@ -8,8 +8,8 @@ import streamlit as st
 
 import showpieces
 import theme
-from coins import CSS as SEARCH_CSS, search_box
-from core.crypto import fear_greed_label, source_label
+from coins import CSS as SEARCH_CSS, hero_pieces, search_box
+from core.crypto import fear_greed_label, market_change, source_label
 from theme import esc, safe_url
 from ui import api_keys, load_articles, load_crypto, load_fear_greed, realtime_note
 
@@ -18,15 +18,11 @@ source = source_label(coins[0].source if coins else "CoinGecko")  # CoinGecko, o
 live = any(coin.live for coin in coins)
 theme.page_header(
     "Les cryptomonnaies,",
-    "Les 20 premières cryptomonnaies par capitalisation, la taille du marché et l'humeur des investisseurs. "
-    + (f"Prix et variation sur 24 h en euros, en temps réel (Coinbase, Binance), classement et capitalisations "
-       f": {source}, actualisés toutes les 5 minutes." if live
-       else f"Cours en euros ({source}), mis à jour toutes les 5 minutes."),
+    "Les 20 premières en euros, la taille du marché et l'humeur des investisseurs, "
+    + ("en temps réel." if live else "mises à jour toutes les 5 minutes.")
+    + ("" if source == "CoinGecko" else f" Cours : {source}."),  # une source de secours : on le dit tout de suite
     eyebrow="Crypto", accent="en euros.", art="crypto",
-    # la maquette : les trois premières, hors pièces stables (leur cours ne bouge pas, leur filet ne dirait rien)
-    obj_data={"coins": [{"sym": c.symbol.upper(), "name": c.name, "price": f"{theme.price(c.price)} €",
-                         "c": None if c.change_24h is None else round(c.change_24h, 2)}
-                        for c in coins if c.symbol.upper() not in {"USDT", "USDC", "DAI"}][:3]},
+    obj_data={"coins": hero_pieces(coins)},
 )
 
 # Chercher une cryptomonnaie, quelle qu'elle soit : ses résultats mènent à sa fiche
@@ -50,9 +46,9 @@ history = load_fear_greed()
 # --- Chiffres clés ---------------------------------------------------------------------------------
 items = []
 if overview.get("market_cap"):
-    change = overview.get("change_24h")
+    change = market_change(coins)
     items.append(("Capitalisation totale", theme.compact_money(overview["market_cap"], "EUR"),
-                  (theme.change(change) + " sur 24 h") if change is not None else ""))
+                  (theme.change(change) + f" sur 24 h pour les {len(coins)} premières") if change is not None else ""))
 if overview.get("btc_dominance") is not None:
     items.append(("Dominance du bitcoin", f"{theme.fr_number(overview['btc_dominance'], 1)} %",
                   f"ether : {theme.fr_number(overview['eth_dominance'], 1)} % de la capitalisation"

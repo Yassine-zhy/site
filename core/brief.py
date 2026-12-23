@@ -177,12 +177,14 @@ class Brief:
 
 
 def front_page(recent: list[Article], categories: dict[str, str]) -> list[tuple[str, Article, int]]:
-    """Dans chaque rubrique, l'histoire reprise par le plus de sources : (rubrique, article, autres sources)."""
-    page = []
+    """Dans chaque rubrique, l'histoire reprise par le plus de sources : (rubrique, article, autres sources). Un même
+    rendez-vous (la Banque du Canada, la Fed…) n'occupe pas deux rubriques à la fois, même raconté en deux langues."""
+    page, told = [], set()
     for key, label in categories.items():
-        ranked = analytics.most_covered([a for a in recent if a.category == key])
+        ranked = analytics.most_covered([a for a in recent if a.category == key], recent)
         if ranked:
-            article, echoes = ranked[0]
+            article, echoes = next((item for item in ranked if not analytics.events(item[0].title) & told), ranked[0])
+            told |= analytics.events(article.title)
             page.append((label, article, echoes))
     return page
 

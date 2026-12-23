@@ -28,6 +28,34 @@ _lock = threading.Lock()
 _fetched: dict[str, None] = {}  # articles déjà lus, du plus ancien au plus récent (même borne que le cache)
 
 
+_SIZES = [  # adresses où la largeur et la hauteur demandées se lisent : (avant, largeur, entre, hauteur, après)
+    re.compile(r"(/resizer/v2/.*[?&]width=)(\d+)(&height=)(\d+)(.*)"),           # Globe and Mail, BNN Bloomberg
+    re.compile(r"(//i\.f1g\.fr/media/cms/)(\d+)(x)(\d+)(_crop/.*)"),            # Le Figaro
+    re.compile(r"(/cdn-cgi/image/width=)(\d+)(,height=)(\d+)(,.*)"),            # The Block
+]
+_BBC = re.compile(r"(//ichef\.bbci\.co\.uk/ace/standard/)(\d+)(/)")
+_WORDPRESS = ("fortune.com", "financialpost.com")  # « ?w= » : la largeur voulue
+
+
+def sized(url: str | None, width: int) -> str | None:
+    """La même photo, à la largeur utile : certains sites donnent l'original (7 500 pixels, près d'un mégaoctet), la BBC une
+    vignette de 240 pixels. Seulement là où le site sait répondre (essayé un par un) ; ailleurs, l'adresse ne change pas."""
+    if not url:
+        return url
+    for pattern in _SIZES:
+        if found := pattern.search(url):
+            before, wide, between, high, after = found.groups()
+            if int(wide) <= width or not int(high):
+                return url
+            return f"{url[:found.start()]}{before}{width}{between}{round(width * int(high) / int(wide))}{after}"
+    if found := _BBC.search(url):
+        best = next((size for size in (240, 480, 640, 800) if size >= width), 800)
+        return _BBC.sub(rf"\g<1>{best}\g<3>", url)
+    if (urlparse(url).hostname or "").removeprefix("www.") in _WORDPRESS:
+        return f"{url.split('?')[0]}?w={width}"
+    return url
+
+
 def find_share_image(page: str) -> str | None:
     """L'adresse de l'image de partage déclarée dans le HTML d'une page, ou None."""
     found = {}

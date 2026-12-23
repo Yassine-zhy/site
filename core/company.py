@@ -7,9 +7,12 @@ Yahoo Finance (yfinance) et sont mises en cache par `sheet.py`.
 from __future__ import annotations
 
 import re
+import time
 from datetime import date, timedelta
+from urllib.parse import quote
 
 import pandas as pd
+import requests
 import yfinance as yf
 
 from core import market
@@ -80,6 +83,19 @@ def quote_type(symbol: str, profile: dict | None = None) -> str:
 def is_stock(kind: str) -> bool:
     """Vrai pour une action ou un fonds indiciel (la fiche d'entreprise), faux pour un indice, une devise, etc."""
     return kind in STOCK_TYPES
+
+
+# Le jargon des places dans les noms courts de Yahoo : « SHELL PLC ORD EUR0.07 », « ROCHE HOLDING AG-GENUSSSCHEIN », « NESTLE N »
+_JARGON = re.compile(r"\b(ORD|ORDS|SHS|NPV|INH|GENUSSSCHEIN|REG|COM|CL ?[A-Z]|ADR)\b|\b(?:EUR|USD|GBP|GBX|CHF|SEK|DKK)? ?0\.\d+|-[A-Z]-$", re.IGNORECASE)
+
+
+def tidy_name(profile: dict) -> str | None:
+    """Le nom à montrer d'après la fiche Yahoo : le nom court, sauf s'il est tout en capitales ou plein du jargon de la
+    place ; le nom complet le remplace alors (« Shell plc »)."""
+    short, full = profile.get("shortName"), profile.get("longName")
+    if short and full and (_JARGON.search(short) or short.isupper() and " " in short):
+        return full
+    return short or full
 
 
 def known_name(symbol: str) -> str | None:
@@ -239,6 +255,84 @@ def yearly_results(income: pd.DataFrame | None, years: int = 4) -> list[dict]:
     return rows[::-1]
 
 
+# --- Les indicateurs calculés ici (étape 67) : quand Yahoo refuse sa fiche, ou n'y donne pas tout -------------------------
+
+
+def last_year(frame: pd.DataFrame | None, rows: list[str], today: date | None = None) -> dict[str, float] | None:
+    """Le total de chaque ligne sur les quatre derniers trimestres publiés, tous présents et qui se suivent ; None sinon
+    (beaucoup d'entreprises européennes ne publient que deux fois par an)."""
+    if frame is None or frame.empty or any(row not in frame.index for row in rows):
+        return None
+    table = frame.loc[rows].dropna(axis=1)
+    columns = sorted(table.columns, reverse=True)[:4]
+    if len(columns) < 4 or not 250 <= (columns[0] - columns[3]).days <= 300:
+        return None
+    if (pd.Timestamp(today or date.today()) - columns[0]).days > 220:  # des comptes trop vieux
+        return None
+    return {row: float(table.loc[row, columns].sum()) for row in rows}
+
+
+def _latest(frame: pd.DataFrame | None, row: str) -> list[tuple[pd.Timestamp, float]]:
+    """Les valeurs publiées d'une ligne, de la plus récente à la plus ancienne."""
+    if frame is None or frame.empty or row not in frame.index:
+        return []
+    return [(day, float(value)) for day, value in frame.loc[row].dropna().sort_index(ascending=False).items()]
+
+
+def compute_ratios(quarters: pd.DataFrame | None, years: pd.DataFrame | None, balance: pd.DataFrame | None,
+                   price: float | None, rate: float | None, today: date | None = None) -> dict[str, float]:
+    """Les indicateurs qui se calculent avec les comptes publiés et le cours, sous les noms de Yahoo (`INDICATORS`).
+    `price` et `rate` : le cours, et ce que vaut une unité de la monnaie des comptes dans celle du cours (1 si c'est la même :
+    TotalEnergies compte en dollars et cote en euros). Sans taux, ou si une action cotée ne vaut pas une action de
+    l'entreprise (`rate` à None), seuls les rapports entre deux lignes des comptes (marge, ROE, croissance) sont calculés."""
+    found: dict[str, float] = {}
+    profit, sales, share = "Net Income Common Stockholders", "Total Revenue", "Diluted EPS"
+    annual = {row: _latest(years, row) for row in (profit, sales, share)}
+
+    def total(rows: list[str]) -> dict[str, float] | None:
+        if recent := last_year(quarters, rows, today):
+            return recent
+        dated = [dict(annual[row]) for row in rows]
+        common = sorted(set(dated[0]).intersection(*dated[1:]), reverse=True)
+        return {row: values[common[0]] for row, values in zip(rows, dated)} if common else None
+
+    owned = _latest(balance, "Common Stock Equity") or _latest(balance, "Stockholders Equity")
+    equity = [value for _, value in owned]
+    if (both := total([profit, sales])) and both[sales] > 0:
+        found["profitMargins"] = both[profit] / both[sales]
+    if (earned := total([profit])) and equity and equity[0] > 0:
+        # comme Yahoo : la moyenne des capitaux propres d'aujourd'hui et d'il y a un an
+        year_ago = next((value for day, value in owned if 350 <= (owned[0][0] - day).days <= 380), equity[0])
+        found["returnOnEquity"] = earned[profit] / ((equity[0] + year_ago) / 2)
+    recent = _latest(quarters, sales)
+    before = next((value for day, value in recent if recent and 350 <= (recent[0][0] - day).days <= 380), None)
+    if before and before > 0:  # le dernier trimestre, comparé au même un an plus tôt
+        found["revenueGrowth"] = recent[0][1] / before - 1
+    elif len(annual[sales]) > 1 and annual[sales][1][1] > 0:
+        found["revenueGrowth"] = annual[sales][0][1] / annual[sales][1][1] - 1
+    if rate and price:
+        shares = [value for _, value in _latest(balance, "Ordinary Shares Number")]
+        if shares:
+            found["marketCap"] = price * shares[0]
+            if equity and equity[0] > 0:
+                found["priceToBook"] = price * shares[0] / (equity[0] * rate)
+        if (per_share := total([share])) and per_share[share] > 0:  # en perte, le PER n'a pas de sens
+            found["trailingPE"] = price / (per_share[share] * rate)
+    return found
+
+
+def beta(closes: pd.Series, index: pd.Series) -> float | None:
+    """Le bêta sur cinq ans, en variations mensuelles face au S&P 500 (la méthode de Yahoo) ; None avec moins de trois ans."""
+    def monthly(series: pd.Series) -> pd.Series:
+        series = series.dropna()
+        return series.groupby([series.index.year, series.index.month]).last().pct_change().dropna()
+
+    both = pd.concat([monthly(closes), monthly(index)], axis=1, keys=["a", "b"]).dropna()
+    if len(both) < 36 or not both["b"].var():
+        return None
+    return float(both["a"].cov(both["b"]) / both["b"].var())
+
+
 def annual_dividends(payments: list[tuple[str, float]], today: date | None = None, years: int = 5) -> list[tuple[int, float]]:
     """Le dividende total versé par année civile, pour les `years` dernières années COMPLÈTES : [(2021, 6.0), …].
     `payments` : [("2025-12-02", 5.5), …]. L'année en cours est laissée de côté : elle est incomplète."""
@@ -328,6 +422,114 @@ def fetch_income(symbol: str) -> list[dict]:
     with market.yahoo_call():
         income = yf.Ticker(symbol).income_stmt
     return yearly_results(income)
+
+
+def _accounts_currency(symbol: str) -> str:
+    """La monnaie des comptes publiés (TotalEnergies compte en dollars et cote en euros), ou une chaîne vide."""
+    now = int(time.time())
+    answer = requests.get(f"https://query2.finance.yahoo.com/ws/fundamentals-timeseries/v1/finance/timeseries/{quote(symbol)}",
+                          params={"symbol": symbol, "type": "annualNetIncome", "period1": now - 3 * 365 * 86400, "period2": now},
+                          headers={"User-Agent": "Mozilla/5.0"}, timeout=8)
+    for series in answer.json()["timeseries"]["result"] if answer.ok else []:
+        for value in series.get("annualNetIncome") or []:
+            if value and value.get("currencyCode"):
+                return value["currencyCode"]
+    return ""
+
+
+# Londres cote en pence et Johannesburg en cents, alors que les comptes sont en livres et en rands
+SUBUNITS = {"GBp": ("GBP", 100), "ZAc": ("ZAR", 100), "ILA": ("ILS", 100)}
+
+
+def _exchange_rate(accounts: str, currency: str) -> float | None:
+    """Ce que vaut une unité de la monnaie des comptes dans celle du cours, au dernier taux de change ; None si inconnu."""
+    if not accounts or accounts == currency:
+        return 1.0 if accounts else None
+    with market.yahoo_call():
+        closes = yf.Ticker(f"{accounts}{currency}=X").history(period="5d")["Close"].dropna()
+    return float(closes.iloc[-1]) if len(closes) and closes.iloc[-1] > 0 else None
+
+
+def fetch_ratios(symbol: str) -> dict:
+    """Les indicateurs calculés d'après les comptes publiés (voir `compute_ratios`) et la monnaie de ces comptes, quand la fiche Yahoo ne les donne pas."""
+    with market.yahoo_call():
+        ticker = yf.Ticker(symbol)
+        quarters, years, balance = ticker.quarterly_income_stmt, ticker.income_stmt, ticker.quarterly_balance_sheet
+        meta = ticker.history_metadata or {}
+    price, currency = meta.get("regularMarketPrice"), meta.get("currency")
+    # à New York, un titre étranger (ADR) peut valoir deux ou six actions de l'entreprise : on ne calcule qu'avec les
+    # entreprises américaines que le site connaît ; ailleurs, le titre coté est l'action elle-même
+    at_home = "." in symbol or market.place_of(symbol) is not None
+    unit, parts = SUBUNITS.get(currency, (currency, 1))
+    accounts = _accounts_currency(symbol)
+    rate = _exchange_rate(accounts, unit) if at_home and unit and price else None
+    found = compute_ratios(quarters, years, balance, price / parts if price else None, rate)
+    return {**found, "financialCurrency": accounts} if accounts else found
+
+
+# Les secteurs et les pays, que Yahoo donne en anglais
+SECTORS_FR = {"Technology": "Technologie", "Healthcare": "Santé", "Financial Services": "Finance", "Energy": "Énergie",
+              "Consumer Cyclical": "Consommation, luxe et automobile", "Consumer Defensive": "Consommation courante",
+              "Industrials": "Industrie", "Basic Materials": "Matériaux", "Utilities": "Eau, gaz et électricité",
+              "Real Estate": "Immobilier", "Communication Services": "Communication et médias"}
+COUNTRIES_FR = {"United States": "États-Unis", "United Kingdom": "Royaume-Uni", "Germany": "Allemagne", "Netherlands": "Pays-Bas",
+                "Switzerland": "Suisse", "Italy": "Italie", "Spain": "Espagne", "Belgium": "Belgique", "Ireland": "Irlande",
+                "Sweden": "Suède", "Denmark": "Danemark", "Norway": "Norvège", "Finland": "Finlande", "Japan": "Japon",
+                "China": "Chine", "South Korea": "Corée du Sud", "Taiwan": "Taïwan", "India": "Inde", "Brazil": "Brésil",
+                "South Africa": "Afrique du Sud", "Morocco": "Maroc", "Egypt": "Égypte", "Mexico": "Mexique", "Israel": "Israël",
+                "Australia": "Australie", "Singapore": "Singapour", "Austria": "Autriche", "Poland": "Pologne", "Greece": "Grèce"}
+
+
+def _fr(value: float, decimals: int = 1) -> str:
+    whole = f"{abs(value):,.{decimals}f}".replace(",", "\u202f").replace(".", ",")
+    return whole.removesuffix(",0") if decimals == 1 else whole
+
+
+def plain_words(profile: dict, closes, sign: str = "€") -> list[tuple[str, str]]:
+    """Les indicateurs traduits en phrases simples : [(question, réponse)], la réponse avec ses chiffres en <b>. Uniquement
+    des calculs sur les chiffres de la fiche, sans avis ni prévision ; une question sans donnée est laissée de côté.
+    `sign` : la monnaie de l'exemple « sur 100 € »."""
+    def number(key: str) -> float | None:
+        value = profile.get(key)
+        ok = isinstance(value, (int, float)) and not isinstance(value, bool) and value == value and abs(value) != float("inf")
+        return float(value) if ok else None
+
+    rows, year = [], closes.dropna() if closes is not None else None
+    if year is not None and len(year) > 200:
+        year = year[year.index >= year.index[-1] - pd.DateOffset(years=1)]
+        last, low, high = float(year.iloc[-1]), float(year.min()), float(year.max())
+        if low > 0:
+            change = (last / float(year.iloc[0]) - 1) * 100
+            moved = (f"Il a {'gagné' if change > 0 else 'perdu'} <b>{_fr(change)}\u00a0%</b> en un an." if abs(change) >= 0.5
+                     else "Il est au même niveau qu'il y a un an.")
+            under, above = (1 - last / high) * 100, (last / low - 1) * 100
+            place = ("Il est à son plus haut de l'année." if under < 0.5 else "Il est à son plus bas de l'année." if above < 0.5 else
+                     f"Il est <b>{_fr(under)}\u00a0%</b> sous son plus haut de l'année et <b>{_fr(above)}\u00a0%</b> au-dessus de son plus bas.")
+            rows.append(("Où en est le cours ?", f"{moved} {place}"))
+    price, ahead, margin = number("trailingPE"), number("forwardPE"), number("profitMargins")
+    if price and price > 0 and (margin is None or margin > 0):  # en perte, un PER n'a plus de sens
+        text = (f"Le marché paie l'entreprise <b>{_fr(price)}\u00a0fois</b> ses bénéfices d'un an (son PER) : à bénéfices constants, "
+                f"il faudrait environ {_fr(price, 0)}\u00a0ans de bénéfices pour égaler ce prix.")
+        if ahead and ahead > 0 and abs(ahead / price - 1) > 0.05:
+            text += (f" Sur les bénéfices attendus par les analystes, ce serait <b>{_fr(ahead)}\u00a0fois</b> : ils prévoient des bénéfices "
+                     f"en {'hausse' if ahead < price else 'baisse'}.")
+        rows.append(("Combien paie-t-on ses bénéfices ?", text))
+    if margin is not None:
+        text = (f"Oui. Sur 100\u00a0{sign} de ventes, il lui reste <b>{_fr(margin * 100)}\u00a0{sign}</b> une fois tout payé." if margin > 0 else
+                f"Non. Pour 100\u00a0{sign} de ventes, elle perd <b>{_fr(margin * 100)}\u00a0{sign}</b>.")
+        if (growth := number("revenueGrowth")) is not None:
+            text += (" Ses ventes sont stables sur un an" if abs(growth) < 0.005 else
+                     f" Ses ventes ont {'progressé' if growth > 0 else 'reculé'} de <b>{_fr(growth * 100)}\u00a0%</b> en un an") + \
+                " (dernier trimestre publié)."
+        rows.append(("Gagne-t-elle de l'argent ?", text))
+    if (rate := number("dividendYield")) and rate > 0:
+        rows.append(("Verse-t-elle un dividende ?", f"Oui : environ <b>{_fr(rate, 2)}\u00a0{sign}</b> par an pour 100\u00a0{sign} d'actions au cours actuel, "
+                     "avant impôts. Une entreprise peut le baisser ou le supprimer."))
+    if (beta := number("beta")) is not None and beta > 0:
+        how = "Presque pas avec le marché" if beta < 0.3 else "Autant que le marché" if 0.95 <= beta <= 1.05 else "Plus que le marché" if beta > 1 else "Moins que le marché"
+        rows.append(("Bouge-t-elle beaucoup ?", f"{how} : quand la Bourse varie de 10\u00a0%, elle varie en moyenne de "
+                     f"<b>{_fr(beta * 10)}\u00a0%</b> (son bêta est de {_fr(beta, 2)})."))
+    return rows
 
 
 def fetch_dividends(symbol: str) -> list[tuple[str, float]]:

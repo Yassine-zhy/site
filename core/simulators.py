@@ -90,6 +90,17 @@ def lump_sum(closes: pd.Series, amount: float, start) -> float:
     return float(amount / closes.iloc[0] * closes.iloc[-1]) if not closes.empty else 0.0
 
 
+def what_if(closes: pd.Series, amount: float, start) -> pd.Series:
+    """La valeur, jour après jour, d'une somme placée en une fois au premier cours à partir de `start`."""
+    closes = _since(closes, start)
+    return amount * closes / float(closes.iloc[0]) if len(closes) else closes
+
+
+def deepest(value: pd.Series) -> tuple[float, pd.Timestamp]:
+    """Le pire moment d'un placement : sa plus basse valeur, et le jour."""
+    return float(value.min()), value.idxmin()
+
+
 # --- Crédit immobilier -----------------------------------------------------------------------------
 
 

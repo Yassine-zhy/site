@@ -1,12 +1,9 @@
-"""Le monde 3D de FinVeille (guides 30 et 33) : une ambiance derrière les pages, et des maquettes dans les pages.
+"""Les objets 3D de FinVeille (guides 30, 33 et 67) : un par page, posé dans son en-tête.
 
-Le moteur (static/fv3d/, avec Three.js) tourne dans le navigateur du visiteur : le serveur n'envoie que des noms et
-quelques données. Derrière la page, une étendue de particules (engine.js). Dans la page, depuis l'étape 33, un objet
-par page, posé dans son en-tête : la ville du CAC 40, le globe des places, les pièces des cryptomonnaies… (vitrines.js,
-models.js, charts.js, desk.js, objects.js, districts.js…). Les fichiers du dossier static/ sont servis par Streamlit (server.enableStaticServing,
-.streamlit/config.toml) et gardés en cache par le navigateur : la page n'attend jamais la 3D.
-
-Sans WebGL (vieux navigateur, carte graphique désactivée), rien ne manque : les illustrations de l'étape 29 restent.
+Depuis l'étape 67, presque tous sont photographiés d'avance dans Blender (tools/blender/photo.py) : l'affiche est dans la
+page dès l'ouverture, et static/fv3d/photos.js la fait pivoter avec la souris. Aucune carte graphique n'est nécessaire.
+Seules les villes de l'accueil et des fiches d'entreprise restent calculées en direct (vitrines.js, avec Three.js) : leurs
+immeubles suivent les cours du jour. Les fichiers de static/ sont servis par Streamlit (server.enableStaticServing).
 """
 
 from __future__ import annotations
@@ -22,7 +19,7 @@ from streamlit.errors import StreamlitAPIException
 STATIC = Path(__file__).parent / "static" / "fv3d"
 # La version du moteur : elle change avec ses fichiers (le code, et les images et pièces de Blender du dossier img) et
 # oblige le navigateur à recharger la nouvelle version
-VERSION = hashlib.sha256(b"".join(path.read_bytes() for path in sorted([*STATIC.rglob("*.js"), *STATIC.glob("img/*")]))
+VERSION = hashlib.sha256(b"".join(path.read_bytes() for path in sorted([*STATIC.rglob("*.js"), *STATIC.glob("img/*"), *STATIC.parent.glob("objects/*/*")]))
                          ).hexdigest()[:12]
 
 # Le composant ne contient que ce petit chargeur : le moteur arrive par une adresse à part, mise en cache.
@@ -60,58 +57,70 @@ def _next(label: str, hint: str) -> dict:
 OBJECTS = {
     "markets": ("globe", {"act": {"type": "reveal", "in": ".fv-tile", "keyed": True, "hint": "Cliquer : sa tuile de cours",
                                   "hintAll": "Cliquer : les indices"}},
-                "Un globe de bureau : une épingle par grande place boursière.",
-                "Une épingle par place : verte si l'indice monte, rouge s'il baisse. Clique-la pour voir son cours."),
+                "Un globe : un point par grande place boursière.",
+                "Un point par place : vert si l'indice monte, rouge s'il baisse. Clique-le pour voir son cours."),
     "company": ("skyline", {"act": {"type": "open", "keyed": True, "hint": "Cliquer : sa fiche", "hintAll": "Cliquer : la suite"}},
                 "L'immeuble de l'entreprise dans sa ville, entouré des autres valeurs de son secteur.",
                 "Plus la tour est haute, plus l'entreprise pèse. Son sommet suit la séance."),
     "about": ("logo", {"act": _next("FinVeille", "Cliquer : le projet")}, "Le logo de FinVeille, en relief.", ""),
     "crypto": ("coins", {"act": {"type": "reveal", "in": ".fv-table tbody tr", "keyed": True,
                                  "hint": "Cliquer : sa ligne du classement", "hintAll": "Cliquer : le classement"}},
-               "Trois pièces gravées : les trois premières cryptomonnaies.",
-               "Le filet autour de chaque pièce : vert si elle monte sur 24 h, rouge si elle baisse."),
+               "Les pièces des premières cryptomonnaies.",
+               "Variation sur 24 h. Clique une pièce pour voir sa ligne."),
     "assistant": ("orb", {"act": {"type": "ask", "keyed": True, "label": "L'assistant", "hint": "Cliquer : poser cette question",
                                   "hintAll": "Cliquer : écrire ta question"}},
-                  "Une sphère armillaire en laiton : un globe de verre et des bulles de dialogue sur ses anneaux.",
-                  "Chaque bulle porte une question : clique-la pour la poser."),
+                  "Deux bulles de dialogue, une bleue et une verte : la question et la réponse.",
+                  ""),
     "quiz": ("quiz", {"act": _next("Le quiz", "Cliquer : aller aux questions")},
-             "Quatre cartes dans leur porte-cartes : la bonne réponse se lève.", ""),
+             "Quatre cartes, A, B, C et D : la bonne réponse se lève.", ""),
     "brief": ("paper", {"act": _next("Le brief du jour", "Cliquer : le lire")},
-              "Le journal du matin sur une table de noyer, un café et des lunettes.", ""),
+              "Le journal du matin et une tasse de café.", ""),
     "stats": ("bars", {"act": _next("Le fil en chiffres", "Cliquer : les chiffres du fil")},
-              "Des colonnes bleues derrière une règle de laiton : les dépêches heure par heure.", ""),
-    "compare": ("duel", {"act": _next("Deux quartiers", "Cliquer : la comparaison")}, "Deux quartiers de tours de part et d'autre d'une avenue, l'un bleu, l'autre violet.", ""),
+              "Un graphique en colonnes, la dernière en vert.", ""),
+    "compare": ("duel", {"act": _next("La comparaison", "Cliquer : la comparaison")}, "Une balance : un graphique bleu sur un plateau, un violet sur l'autre.", ""),
     "portfolio": ("ring", {"act": _next("Ton portefeuille", "Cliquer : tes positions")},
-                  "Un anneau d'acier et d'émail découpé en parts : la répartition d'un portefeuille.", ""),
+                  "Un anneau découpé en parts : la répartition d'un portefeuille.", ""),
     "simulators": ("stairs", {"act": _next("Les intérêts composés", "Cliquer : le simulateur")},
-                   "Des piles de pièces, année après année : l'argent versé, puis l'or des intérêts qui s'y ajoutent.", ""),
-    "economy": ("ridges", {"act": _next("Les courbes des taux", "Cliquer : les indicateurs")},
-                "Des courbes des taux en relief, l'une derrière l'autre, celle du jour devant.", ""),
+                   "Des piles de jetons qui grandissent : en bleu l'argent versé, en vert les intérêts qui s'y ajoutent.", ""),
+    "economy": ("ridges", {"act": _next("L'économie", "Cliquer : les indicateurs")},
+                "Une banque centrale à colonnes, un signe % sur son fronton.", ""),
     "alerts": ("bell", {"act": _next("Une alerte", "Cliquer : créer une alerte")},
-               "Une cloche de bronze dans son portique, avec une pastille rouge : une alerte qui sonne.", ""),
+               "Une cloche bleue avec une pastille rouge : une alerte qui sonne.", ""),
     "following": ("lens", {"act": _next("Tes suivis", "Cliquer : tes entreprises")},
-                  "Une loupe au-dessus d'un quartier de tours : les entreprises que tu suis.", ""),
+                  "Une loupe devant un graphique : les entreprises que tu suis.", ""),
     "favorites": ("bookmark", {"act": _next("Tes favoris", "Cliquer : tes articles")},
-                  "Un livre ouvert et son signet de soie bleue : à lire plus tard.", ""),
+                  "Deux carnets et leur ruban vert : à lire plus tard.", ""),
     "glossary": ("books", {"act": {"type": "search", "input": "PER, inflation", "keyed": True, "then": '[data-testid="stTextInput"]',
                                    "hint": "Cliquer : chercher ce sujet", "hintAll": "Cliquer : le glossaire"}},
-                 "Quatre livres reliés aux titres dorés : le vocabulaire de la finance.",
+                 "Quatre livres, PER, Dividende, Inflation et ETF : le vocabulaire de la finance.",
                  "Clique un livre : le glossaire cherche son sujet."),
-    "settings": ("gear", {"act": _next("Les réglages", "Cliquer : tes préférences")}, "Trois engrenages montés comme dans une montre : les réglages.", ""),
+    "settings": ("gear", {"act": _next("Les réglages", "Cliquer : tes préférences")}, "Trois engrenages qui s'emboîtent : les réglages.", ""),
     "account": ("member", {"act": _next("Ton compte", "Cliquer : ton profil")},
-                "Une carte de membre FinVeille sur son support, et une clé : ton compte.", ""),
+                "Une carte de membre FinVeille sur son support : ton compte.", ""),
     "terminal": ("console", {"act": _next("Le terminal", "Cliquer : les places")},
-                 "Un pupitre avec quatre boutons, cours, actus, taux et alertes : le terminal.", ""),
-    "setup": ("console", {"act": _next("La configuration", "Cliquer : les services")},
-              "Un pupitre avec un voyant, un bouton et un interrupteur par service : la configuration du site.", ""),
+                 "Un écran et son clavier : le terminal.", ""),
+    "setup": ("setup", {"act": _next("La configuration", "Cliquer : les services")},
+              "Un panneau d'interrupteurs, un par service : la configuration du site.", ""),
 }
 # Les photos des objets (tools/render_objects.py) : légères, sans carte graphique, pour le téléphone et les pages vides
 RENDERS = Path(__file__).parent / "static" / "renders"
+# Les mêmes objets en photo, sous tous leurs angles (étape 67, tools/blender/photo.py)
+OBJECTS_DIR = Path(__file__).parent / "static" / "objects"
 
 
-def picture(name: str | None) -> str | None:
-    """L'adresse de la photo de l'objet de la page `name` (OBJECTS), ou None (la ville d'une fiche n'en a pas)."""
+def coin_kind(symbol: str) -> str:
+    """La pièce d'une cryptomonnaie, ou la pièce FinVeille quand elle n'a pas la sienne."""
+    name = f"coin-{symbol.lower()}"
+    return name if (OBJECTS_DIR / name / "poster.webp").exists() else "coin-any"
+
+
+def picture(name: str | None, data: dict | None = None) -> str | None:
+    """L'adresse de la photo de l'objet de la page `name` (OBJECTS), ou None (la ville d'une fiche n'en a pas).
+    `data` : celles de l'objet, pour montrer la pièce de la cryptomonnaie de la page, et non toujours le bitcoin."""
     kind = OBJECTS[name][0] if name in OBJECTS else None
+    if kind == "coins":
+        pieces = (data or {}).get("coins") or [{"sym": "btc"}]
+        kind = coin_kind(str(pieces[0]["sym"]))
     path = RENDERS / f"{kind}.webp"
     return f"app/static/renders/{kind}.webp?v={int(path.stat().st_size)}" if kind and path.exists() else None
 
@@ -199,13 +208,51 @@ def city_data(quotes, place: str = "france") -> dict:
     return {"towers": towers, "act": CITY_ACT}
 
 
+def _figure(body: str, caption: str, classes: str) -> str:
+    note = f"<figcaption>{escape(caption)}</figcaption>" if caption else ""
+    return f'<figure class="fv-obj-wrap {escape(classes)}">{body}{note}</figure>'
+
+
+def photo(name: str, kind: str, data: dict | None = None, label: str = "") -> str:
+    """Un objet photographié dans Blender (étape 67, tools/blender/photo.py) : son affiche est dans la page dès le départ,
+    static/fv3d/photos.js le fait pivoter ensuite. `name` : le dossier de ses photos ; `kind` : son nom pour la mise en page."""
+    payload = escape(json.dumps(data or {}, ensure_ascii=False, separators=(",", ":")))
+    base = f"app/static/objects/{escape(name)}"
+    size = (OBJECTS_DIR / name / "poster.webp").stat().st_size
+    return (f'<div class="fv-obj fv-photo" data-obj="{escape(kind)}" data-photo="{base}" data-obj-data="{payload}" role="group" '
+            f'aria-label="{escape(label)}"><img class="fv-photo-img" src="{base}/poster.webp?v={size}" alt="" draggable="false"></div>')
+
+
+def coins_photo(data: dict, label: str, caption: str, classes: str) -> str:
+    """Les pièces de la page Crypto (ou la seule pièce d'une fiche) : chacune sa photo, son cours et sa variation dessous."""
+    items = []
+    for coin in data.get("coins", [])[:3]:
+        name = coin_kind(coin["sym"])
+        change = coin.get("c")
+        tone = "" if not change else "up" if change > 0 else "down"
+        text = "" if change is None else f"{'+' if change > 0 else '−' if change < 0 else ''}{abs(change):.2f} %".replace(".", ",")
+        act = {**data["act"], "key": coin["name"]} if data.get("act") else None
+        items.append(f'<div class="fv-coin3d">{photo(name, "coin", {"act": act} if act else {}, coin["name"])}'
+                     f'<p><b>{escape(coin["name"])}</b><span>{escape(coin["price"])}</span>'
+                     f'<em class="fv-delta {tone}">{text}</em></p></div>')
+    return _figure(f'<div class="fv-coins3d" data-count="{len(items)}" role="group" aria-label="{escape(label)}">{"".join(items)}</div>',
+                   caption, classes)
+
+
 def vitrine(kind: str, data: dict | None = None, label: str = "", caption: str = "", fallback: str | None = None,
             classes: str = "") -> str:
     """L'emplacement d'une maquette dans la page : le moteur (vitrines.js) y dessine l'objet `kind` avec ses données.
 
     `label` décrit l'objet aux lecteurs d'écran ; `caption`, visible, dit comment lire ses couleurs ; `fallback` : une
     image pour les navigateurs sans WebGL (l'illustration de l'étape 29)."""
-    payload = escape(json.dumps(data or {}, ensure_ascii=False, separators=(",", ":")))
+    data = data or {}
+    if kind == "coins":
+        return coins_photo(data, label, caption, classes)
+    if (OBJECTS_DIR / kind / "poster.webp").exists():
+        if kind == "books":
+            data = {**data, "terms": ["PER", "Dividende", "Inflation", "ETF"]}
+        return _figure(photo(kind, kind, data, label), caption, classes)
+    payload = escape(json.dumps(data, ensure_ascii=False, separators=(",", ":")))
     image = f'<img class="fv-obj-fallback" src="{escape(fallback)}" alt="">' if fallback else ""
     note = f"<figcaption>{escape(caption)}</figcaption>" if caption else ""
     return (f'<figure class="fv-obj-wrap {escape(classes)}"><div class="fv-obj" data-obj="{escape(kind)}" data-obj-data="{payload}" '
@@ -220,7 +267,7 @@ def page_object(name: str | None, data: dict | None = None, fallback: str | None
     payload = {**settings, **(data or {})}
     if name == "markets" and "markers" not in payload:
         payload["markers"] = markers()
-    return vitrine(kind, payload, label, caption, fallback)
+    return vitrine(kind, payload, label, payload.pop("caption", caption), fallback)
 
 
 def company_data(symbol: str, name: str, change: float | None, peers=()) -> dict:

@@ -149,6 +149,10 @@ def place_of(symbol: str) -> str | None:
 CURRENCIES = {
     "EUR": "Euro", "USD": "Dollar américain", "GBP": "Livre sterling", "CHF": "Franc suisse",
     "JPY": "Yen japonais", "CNY": "Yuan chinois", "CAD": "Dollar canadien",
+    # étape 67 : les monnaies des bourses africaines du site, et quelques voisines
+    "MAD": "Dirham marocain", "XOF": "Franc CFA (Afrique de l'Ouest)", "XAF": "Franc CFA (Afrique centrale)",
+    "DZD": "Dinar algérien", "TND": "Dinar tunisien", "EGP": "Livre égyptienne", "NGN": "Naira nigérian",
+    "ZAR": "Rand sud-africain", "KES": "Shilling kényan", "HKD": "Dollar de Hong Kong", "SEK": "Couronne suédoise",
 }
 
 

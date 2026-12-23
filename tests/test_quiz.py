@@ -43,3 +43,19 @@ def test_quiz_limite_a_une_rubrique():
 def test_verdicts():
     assert quiz.verdict(10, 10).startswith("Sans faute")
     assert quiz.verdict(2, 10).startswith("Un bon point de départ")
+
+
+def test_mask_hides_plurals_and_each_word():
+    from core.quiz import mask
+
+    assert "points" not in mask("Un taux qui monte de 25 points de base (pb).", "Point de base")
+    hidden = mask("Dividende annuel ÷ cours de l'action. Un rendement de 3 %.", "Rendement du dividende").lower()
+    assert "dividende" not in hidden and "rendement" not in hidden
+
+
+def test_streak_restarts_after_a_mistake():
+    from core.quiz import Question, streak
+
+    quiz = [Question("", [], "x", "") for _ in range(4)]
+    assert streak(["x", "x"], quiz) == 2
+    assert streak(["x", "non", "x"], quiz) == 1

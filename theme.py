@@ -192,57 +192,27 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
 
 /* Écran de connexion et assistant de configuration */
 /* L'assistant IA (views/assistant.py) */
-.fv-ai-hero { margin-top: .4rem; padding: 1.4rem 1.6rem 1.5rem; }
-.fv-ai-hero .fv-show-list { margin-top: 1.1rem; }
-.fv-ai-hero .fv-show-list { grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); }
-.fv-ai-status { display: inline-flex; align-items: center; gap: .45rem; padding: .25rem .7rem; border-radius: 99px;
-  font-size: .74rem; font-weight: 600; background: rgba(255, 255, 255, .14); color: var(--ink-0); }
-.fv-ai-status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--blue-150); }
-.fv-ai-status.is-on::before { background: var(--mint-300); box-shadow: 0 0 0 3px color-mix(in srgb, var(--mint-300) 25%, transparent); }
-.fv-cites { margin-top: .6rem; }
-.fv-cites-title { margin: 0 0 .4rem !important; font-size: .7rem; font-weight: 700; letter-spacing: 0;
-  text-transform: none; color: var(--fv-muted); }
-.fv-cites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; }
-.fv-cite { display: flex; align-items: flex-start; gap: .55rem; padding: .55rem .7rem; border-radius: 10px;
-  background: var(--fv-surface); border: 1px solid var(--fv-line); color: var(--fv-text) !important;
-  text-decoration: none !important; transition: border-color .15s, box-shadow .15s; }
-.fv-cite:hover { border-color: var(--fv-brand); box-shadow: 0 2px 10px var(--fv-shadow); }
-.fv-cite-n { flex: none; display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; border-radius: 6px;
-  font: 600 .72rem/1 var(--fv-mono); background: var(--fv-brand-soft); color: var(--fv-brand); }
-.fv-cite img { flex: none; width: 16px; height: 16px; margin-top: .15rem; border-radius: 3px; }
-.fv-cite-text { min-width: 0; font-size: .8rem; line-height: 1.35; }
-.fv-cite-text b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
-  font-weight: 600; }
-.fv-cite-text small { display: block; margin-top: .15rem; color: var(--fv-muted); font-size: .72rem; }
-[data-testid="stChatMessage"] { padding: .9rem 1rem; border-radius: 14px; background: var(--fv-surface);
-  border: 1px solid var(--fv-line); }
-[data-testid="stChatMessage"]:has([data-testid="stChatMessageAvatarUser"]) { background: var(--fv-hover); }
-[data-testid="stChatMessage"] [data-testid="stMarkdownContainer"] a { font-weight: 600; text-decoration: none; }
-[class*="st-key-fvanalysis_"], .st-key-fvdigest { padding: 1.1rem 1.25rem; border-radius: 12px;
-  border: 1px solid var(--fv-line); border-left: 4px solid var(--fv-brand); background: var(--fv-surface); }
-.st-key-fvdigest p { font-family: var(--fv-serif); font-size: 1.08rem; line-height: 1.65; }
+.stApp ul.fv-promises { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1.6rem; margin: 1rem 0 .6rem !important; padding: 0 !important; list-style: none; }
+.stApp .fv-promises li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: .7rem; margin: 0 !important; padding: 0 !important;
+  font-size: .9rem; line-height: 1.5; color: var(--fv-muted); }
+.fv-promises img { width: 22px; height: 22px; }
+@media (max-width: 760px) { .stApp ul.fv-promises { grid-template-columns: 1fr; gap: .8rem; } }
+.fv-ai-status { display: inline-flex; align-items: center; gap: .45rem; font-size: .82rem; font-weight: 600; color: var(--fv-text); }
+.fv-ai-status::before { content: ""; width: .5rem; height: .5rem; border-radius: 50%; background: var(--fv-faint); }
+.fv-ai-status.is-on::before { background: var(--fv-up); }
 
 /* L'illustration de la page de connexion (theme.showcase_html) */
-.fv-showcase { position: relative; overflow: hidden; margin-top: 1rem; padding: 2rem 2rem 2.2rem; border-radius: 16px;
-  color: var(--ink-0); background: var(--curve) center bottom / 100% 45% no-repeat,
-    radial-gradient(circle at 85% 0%, color-mix(in srgb, var(--mint-300) 28%, transparent), transparent 45%),
-    linear-gradient(150deg, var(--blue-600) 0%, var(--blue-700) 55%, var(--blue-900) 100%); box-shadow: 0 12px 40px color-mix(in srgb, var(--blue-700) 25%, transparent); }
-.fv-show-eyebrow { margin: 0 0 .4rem; font-size: .72rem; font-weight: 700; letter-spacing: 0;
-  text-transform: none; color: var(--blue-200); }
-.fv-show-title { margin: 0 0 1.4rem !important; padding: 0 !important; color: var(--ink-0) !important; max-width: 22ch;
-  font: 600 1.7rem/1.2 var(--fv-serif) !important; letter-spacing: -.01em; }
-.stApp ul.fv-show-list { position: relative; display: grid; gap: .8rem; margin: 0 !important; padding: 0 !important;
-  list-style: none; }
-.fv-show-list li { display: flex; gap: .85rem; align-items: center; margin: 0 !important; padding: .7rem .85rem;
-  border-radius: 12px; background: rgba(255, 255, 255, .09); border: 1px solid rgba(255, 255, 255, .14);
-  backdrop-filter: blur(4px); font-size: .86rem; line-height: 1.35; color: var(--blue-100); }
-.fv-show-list b { display: block; color: var(--ink-0); font-size: .93rem; }
-.fv-show-icon { display: grid; place-items: center; flex: none; width: 38px; height: 38px; border-radius: 10px;
-  background: var(--ink-0); color: var(--blue-700); }
-.fv-show-icon img { width: 21px; height: 21px; }
-.fv-show-foot { position: relative; display: flex; align-items: center; gap: .5rem; margin: 1.4rem 0 0;
-  font-size: .82rem; color: var(--blue-100); }
-.fv-show-foot img { width: 18px; height: 18px; }
+.fv-showcase { display: grid; grid-template-columns: minmax(0, 1fr) 13rem; gap: 0 1.5rem; align-items: center; margin-top: 1rem;
+  padding: 1.8rem 2rem 1.6rem; border-radius: 20px; color: #fff; background: linear-gradient(160deg, #14264f, #0b1735); }
+.fv-show-title { margin: 0 !important; padding: 0 !important; color: #fff !important; font: 650 1.9rem/1.12 "Inter", var(--fv-sans) !important;
+  letter-spacing: -.035em; text-wrap: balance; }
+.fv-show-pic { width: 100%; height: auto; }
+.stApp ul.fv-show-list { grid-column: 1 / -1; margin: 1.2rem 0 0 !important; padding: 0 !important; list-style: none; }
+.stApp .fv-show-list li { display: grid; grid-template-columns: 24px minmax(0, 1fr); gap: 1rem; align-items: center; margin: 0 !important;
+  padding: .85rem 0 !important; border-top: 1px solid rgba(255, 255, 255, .14); font-size: .88rem; line-height: 1.45; color: #c3cde6; }
+.fv-show-list b { display: block; color: #fff; font-size: .96rem; font-weight: 600; }
+.fv-show-list img { width: 24px; height: 24px; }
+.fv-show-foot { grid-column: 1 / -1; margin: .4rem 0 0; padding-top: 1rem; border-top: 1px solid rgba(255, 255, 255, .14); font-size: .86rem; color: #c3cde6; }
 @media (max-width: 640px) { .fv-showcase { display: none; } }
 
 .fv-or { display: flex; align-items: center; gap: .8rem; margin: .6rem 0 .2rem; font-size: .76rem; color: var(--fv-muted); }
@@ -285,14 +255,14 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
   outline: 2px solid var(--fv-brand); outline-offset: 2px; }
 
 /* --- Champs de saisie et listes : une même surface, une bordure, un halo de marque au focus --- */
-[data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"], [data-baseweb="select"] > div,
-[data-testid="stDateInputField"], [data-baseweb="textarea"] {
+[data-testid="stTextInputRootElement"], [data-testid="stNumberInputContainer"], .react-aria-ComboBox > div,
+[data-testid="stDateInputField"], [data-testid="stTextAreaRootElement"] {
   background: var(--control-bg) !important; border-color: var(--control-border) !important;
   border-radius: var(--control-radius) !important; transition: border-color var(--duration-fast), box-shadow var(--duration-fast); }
 [data-testid="stTextInputRootElement"]:focus-within, [data-testid="stNumberInputContainer"]:focus-within,
-[data-baseweb="select"] > div:focus-within, [data-baseweb="textarea"]:focus-within {
+.stApp .react-aria-ComboBox > div:focus-within, [data-testid="stTextAreaRootElement"]:focus-within {
   border-color: var(--fv-brand) !important; box-shadow: var(--ring); }
-[data-baseweb="input"], [data-baseweb="base-input"], [data-testid="stNumberInputContainer"] input { background: transparent !important; }
+[data-testid="stNumberInputContainer"] input { background: transparent !important; }
 [data-testid="stChatInput"] > div { background: var(--control-bg); border: 1px solid var(--control-border);
   border-radius: var(--radius-lg); box-shadow: 0 18px 40px -24px var(--fv-shadow-deep); }
 [data-testid="stChatInput"] > div:focus-within { border-color: var(--fv-brand); box-shadow: var(--ring); }
@@ -458,7 +428,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
 .fv-sessions li.is-open { color: var(--fv-text); }
 .fv-sessions li.is-open::before { background: var(--fv-up); box-shadow: 0 0 0 3px var(--fv-up-soft); }
 .fv-sessions b { font-weight: 600; color: var(--fv-text); }
-.fv-sessions time { font-family: var(--fv-mono); font-size: .72rem; }
+.fv-sessions time { font-size: .72rem; font-variant-numeric: tabular-nums; }
 
 .fv-cat { display: inline-flex; align-items: center; gap: .35rem; padding: .08rem .45rem; border-radius: 5px;
   background: color-mix(in srgb, var(--c) 13%, transparent); color: color-mix(in srgb, var(--c) 55%, var(--fv-text));
@@ -467,7 +437,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
 .fv-kicker { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .75rem; font-size: .78rem; color: var(--fv-muted); }
 .fv-src { display: inline-flex; align-items: center; gap: .4rem; color: var(--fv-text); font-weight: 500; }
 .fv-src img { width: 16px; height: 16px; border-radius: 4px; }
-.fv-time { font-family: var(--fv-mono); font-size: .74rem; }
+.fv-time { font-size: .76rem; font-variant-numeric: tabular-nums; }
 .fv-flag { padding: .05rem .4rem; border-radius: 5px; background: var(--fv-hover); font-size: .68rem; font-weight: 600; }
 .fv-echo { padding: .05rem .45rem; border-radius: 5px; background: var(--fv-brand-soft); color: var(--fv-brand);
   font-size: .7rem; font-weight: 600; }
@@ -704,7 +674,7 @@ img.stLogo { height: 28px !important; width: 28px !important; max-width: none; }
   margin: 0; padding: .45rem 0; border-bottom: 1px solid var(--fv-line); font-size: .85rem; }
 .fv-list li:last-child { border-bottom: 0; }
 .fv-list li img { width: 18px; height: 18px; border-radius: 4px; }
-.fv-list small { color: var(--fv-muted); font-family: var(--fv-mono); font-size: .7rem; margin-left: .35rem; }
+.fv-list small { color: var(--fv-muted); font-size: .7rem; margin-left: .35rem; }
 .fv-tone { list-style: none; margin: 0; padding: 0; }
 .fv-tone li { display: grid; grid-template-columns: 8rem 1fr 3.6rem; align-items: center; gap: .7rem; margin: 0;
   padding: .55rem 0; border-bottom: 1px solid var(--fv-line); font-size: .82rem; }
@@ -786,7 +756,7 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 /* Cryptomonnaies : nom avec logo, jauge de l'indice peur et avidité */
 .fv-coin { display: inline-flex; align-items: center; gap: .55rem; }
 .fv-coin img { width: 20px; height: 20px; border-radius: 50%; }
-.fv-coin small { font-family: var(--fv-mono); }
+.fv-coin small { font-variant-numeric: tabular-nums; }
 .fv-table td img.fv-spark { display: block; width: 96px; height: 28px; margin-left: auto; }
 .fv-gauge-value { display: flex; align-items: baseline; gap: .6rem; margin: .2rem 0 .8rem; }
 .fv-gauge-value b { font-family: var(--fv-mono); font-size: 2.4rem; font-weight: 500; letter-spacing: -.03em; line-height: 1; }
@@ -828,6 +798,31 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 .fv-quote-big b { font-family: var(--fv-mono); font-size: 1.9rem; font-weight: 500; letter-spacing: -.03em; }
 .fv-quote-big span { font-size: .95rem; font-weight: 500; }
 .fv-quote-big small { font-size: .78rem; color: var(--fv-muted); }
+.fv-cites { margin-top: .6rem; }
+.fv-cites-title { margin: 0 0 .4rem !important; font-size: .7rem; font-weight: 700; letter-spacing: 0;
+  text-transform: none; color: var(--fv-muted); }
+.fv-cites-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: .5rem; }
+.fv-cite { display: flex; align-items: flex-start; gap: .55rem; padding: .55rem .7rem; border-radius: 10px;
+  background: var(--fv-surface); border: 1px solid var(--fv-line); color: var(--fv-text) !important;
+  text-decoration: none !important; transition: border-color .15s, box-shadow .15s; }
+.fv-cite:hover { border-color: var(--fv-brand); box-shadow: 0 2px 10px var(--fv-shadow); }
+.fv-cite-n { flex: none; display: grid; place-items: center; min-width: 1.35rem; height: 1.35rem; border-radius: 6px;
+  font: 600 .72rem/1 var(--fv-mono); background: var(--fv-brand-soft); color: var(--fv-brand); }
+.fv-cite img { flex: none; width: 16px; height: 16px; margin-top: .15rem; border-radius: 3px; }
+.fv-cite-text { min-width: 0; font-size: .8rem; line-height: 1.35; }
+.fv-cite-text b { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden;
+  font-weight: 600; }
+.fv-cite-text small { display: block; margin-top: .15rem; color: var(--fv-muted); font-size: .72rem; }
+.fv-legend { display: flex; flex-wrap: wrap; gap: .35rem 1.4rem; margin: .2rem 0 0; padding: 0 .3rem; list-style: none; font-size: .86rem; color: var(--fv-muted); }
+.fv-legend li { display: inline-flex; align-items: center; gap: .45rem; margin: 0; padding: 0; }
+.fv-legend i { width: .65rem; height: .65rem; border-radius: 50%; background: var(--c); }
+.fv-legend b { color: var(--fv-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+.fv-plain { margin: 0; border-top: 1px solid var(--fv-line); }
+.fv-plain div { display: grid; grid-template-columns: minmax(12rem, 1fr) 3fr; gap: .2rem 2rem; padding: .95rem 0; border-bottom: 1px solid var(--fv-line); }
+.fv-plain dt { font-weight: 600; font-size: .95rem; color: var(--fv-text); }
+.fv-plain dd { margin: 0; max-width: 72ch; font-size: .98rem; line-height: 1.55; color: var(--fv-muted); text-wrap: pretty; }
+.fv-plain b { color: var(--fv-text); font-weight: 600; font-variant-numeric: tabular-nums; }
+@media (max-width: 640px) { .fv-plain div { grid-template-columns: 1fr; padding: .8rem 0; } }
 .fv-ratios { margin: 0; display: grid; grid-template-columns: 1fr auto; }
 .fv-ratios dt, .fv-ratios dd { margin: 0; padding: .45rem 0; border-bottom: 1px solid var(--fv-line); font-size: .85rem; }
 .fv-ratios dt { cursor: help; color: var(--fv-muted); }
@@ -884,9 +879,10 @@ a.fv-tick:hover b, a.fv-tick:focus-visible b { color: var(--fv-brand); }
 .fv-topics li { display: grid; grid-template-columns: 1.7rem 1fr auto; gap: .5rem; align-items: baseline; margin: 0;
   padding: .5rem 0; border-bottom: 1px solid var(--fv-line); counter-increment: topic; font-size: .92rem; }
 .fv-topics li:last-child { border-bottom: 0; }
-.fv-topics li::before { content: counter(topic); font-family: var(--fv-mono); font-size: .8rem; font-weight: 500;
+.fv-topics li::before { content: counter(topic); font-size: .8rem; font-weight: 500;
   color: var(--fv-brand); }
-.fv-topics li span:first-child { font-weight: 600; }
+.fv-topics li a { font-weight: 600; color: inherit !important; text-decoration: none !important; }
+.fv-topics li a:hover { color: var(--fv-brand) !important; text-decoration: underline !important; text-underline-offset: .2em; }
 .fv-topics small { color: var(--fv-muted); font-size: .76rem; font-variant-numeric: tabular-nums; }
 
 /* =============================================================================================
@@ -1223,14 +1219,13 @@ html.fv-3d .fv-3d-caption::before { content: ""; display: inline-block; width: .
   background: var(--card-bg); box-shadow: var(--card-shadow); }
 .fv-bento > .is-wide { grid-column: span 2; }
 .fv-bento b { display: block; font: 700 2rem/1.05 var(--fv-sans); letter-spacing: -.03em; color: var(--fv-text); }
-.fv-bento b em { font-style: normal; background: linear-gradient(90deg, var(--fv-brand), var(--fv-brand-2));
-  -webkit-background-clip: text; background-clip: text; color: transparent; }
+.fv-bento b em { font-style: normal; }
 .fv-bento span { display: block; margin-top: .35rem; font-size: .88rem; line-height: 1.5; color: var(--fv-muted); }
 .fv-stack { display: flex; flex-wrap: wrap; gap: .5rem; margin: .8rem 0 0; padding: 0; list-style: none; }
 .stApp .fv-stack li { margin: 0; padding: .35rem .8rem; border: 1px solid var(--fv-line-strong); border-radius: 999px;
   font-size: .82rem; font-weight: 500; color: var(--fv-text); background: var(--fv-surface); }
 @media (max-width: 900px) { .fv-bento { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 520px) { .fv-bento { grid-template-columns: 1fr; } .fv-bento > .is-wide { grid-column: auto; } }
+@media (max-width: 520px) { .fv-bento { gap: .6rem; } .fv-bento > div { padding: .9rem 1rem; } .fv-bento b { font-size: 1.6rem; } }
 
 /* =============================================================================================
    15. Étape 32 : le récit de la séance (accueil), les cours en rouleaux, une typographie de presse
@@ -1338,7 +1333,7 @@ html:not(.fv-story-on) .fv-story-rail { display: none; }
 @media (pointer: coarse) {
   .stApp button, .stApp a[data-testid^="stBaseLinkButton"], .stApp [data-testid="stPopoverButton"],
   [data-testid="stSidebarNavLink"], [data-testid="stLogoLink"], [data-testid="stTextInputRootElement"],
-  [data-testid="stNumberInputContainer"], [data-baseweb="select"] > div { min-height: 44px; }
+  [data-testid="stNumberInputContainer"] { min-height: 44px; }
   [data-testid="stMainMenuButton"], [data-testid="stExpandSidebarButton"], [data-testid="stBaseButton-headerNoPadding"],
   [data-testid="stBaseButton-elementToolbar"], [data-testid="stNumberInputStepDown"], [data-testid="stNumberInputStepUp"],
   [data-testid="stChatInputSubmitButton"] { min-width: 44px; min-height: 44px; }
@@ -1850,14 +1845,15 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-film-strip button::after { display: none !important; }
 .fv-film-strip button { cursor: pointer; }
 .fv-chip-gap { display: block; height: 22px; }
+.stApp [data-testid="stCheckbox"] label { align-items: center; }   /* l'interrupteur au milieu de sa ligne, même haute au doigt */
 /* Téléphone : les choix tiennent sur une ligne qu'on fait glisser, les tuiles de cours vont par deux, sans courbe */
 @media (max-width: 640px) {
   /* étape 46 : les choix passent à la ligne, tous visibles d'un coup d'œil (plus de ligne qu'on fait glisser) */
   .stApp [role="radiogroup"]:has(> [data-variant="segmented_control"]) { flex-wrap: wrap !important; overflow: visible; max-width: 100%; }
-  .stApp [data-variant="segmented_control"] { flex: 1 1 auto !important; }
+  .stApp [data-variant="segmented_control"] { flex: 1 1 auto !important; padding-inline: .6rem !important; }
   /* les onglets aussi : sur plusieurs lignes, l'onglet ouvert en pastille */
   .stApp [role="tablist"] { flex-wrap: wrap !important; overflow: visible !important; gap: .3rem !important; }
-  .stApp [data-baseweb="tab-highlight"], .stApp [data-baseweb="tab-border"] { display: none !important; }
+  .stApp [role="tablist"] .react-aria-SelectionIndicator, .stApp [role="tablist"]::after { display: none !important; }
   .stApp [role="tab"] { min-height: 40px; padding: 0 .8rem !important; border-radius: 999px; border: 1px solid var(--fv-line) !important; }
   .stApp [role="tab"][aria-selected="true"] { background: var(--fv-text) !important; border-color: var(--fv-text) !important; }
   .stApp [role="tab"][aria-selected="true"] p { color: var(--fv-bg) !important; }
@@ -1888,7 +1884,8 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   /* des cibles de doigt d'au moins 44 px */
   .stApp button, .stApp [data-testid="stPopoverButton"], .stApp [data-variant="segmented_control"], .stApp [data-variant="pills"],
   .stApp a.mk-hit, .stApp .fv-film-strip button { min-height: 44px; }
-  .stApp input, .stApp textarea, .stApp [data-baseweb="select"] > div { min-height: 44px; font-size: 16px !important; }   /* 16 px : pas de zoom à la saisie sur iPhone */
+  .stApp :is([data-testid="stNumberInputContainer"], [data-testid="stTextInputRootElement"], .react-aria-ComboBox > div) { height: auto !important; min-height: 44px; }
+  .stApp input, .stApp textarea { min-height: 42px; font-size: 16px !important; }   /* 16 px : pas de zoom à la saisie sur iPhone */
   /* les tableaux larges glissent dans leur carte au lieu d'élargir la page */
   .fv-table-wrap { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .fv-table td, .fv-table th { white-space: nowrap; }
@@ -1909,6 +1906,8 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-kpi::after, .fv-tile::after, .fv-float::after { display: none !important; }
 /* partout : un focus visible au clavier, et pas de mouvement pour qui l'a demandé */
 .stApp :focus-visible { outline: 2px solid var(--fv-brand) !important; outline-offset: 2px; }
+/* un champ de saisie : c'est son cadre qui s'allume, pas un deuxième rectangle à l'intérieur */
+.stApp :is(.stTextInput, .stNumberInput, .stTextArea, [data-testid="stChatInput"], .stMultiSelect, .stSelectbox, .stDateInput) :is(input, textarea):focus-visible { outline: none !important; }
 @media (prefers-reduced-motion: reduce) { .stApp *, .stApp *::before, .stApp *::after { animation: none !important; transition: none !important; } }
 /* ==== Étape 46 : rien ne glisse de côté sur téléphone =============================================================
    Un tableau devient une pile de fiches : le nom en titre, puis chaque valeur précédée du titre de sa colonne
@@ -2018,6 +2017,23 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   .stApp .fv-tiles:has(> :nth-child(5):last-child) .fv-tile img { width: 100%; } }
 /* la photo de l'objet : téléphone, pages vides, raccourcis, connexion */
 .fv-hero-mini { display: none; }
+/* « Tu débutes ? » : trois pas, montrés aux premières visites (installStart, dans engine.js) */
+[data-testid="stElementContainer"]:has(> div .fv-start), [data-testid="stElementContainer"]:has(> .fv-start) { display: none; }
+html[data-fv-start] [data-testid="stElementContainer"]:has(.fv-start) { display: block; }
+.fv-start { margin: 1.4rem 0 .6rem; padding: 1.1rem 1.2rem 1.2rem; border: 1px solid var(--fv-line); border-radius: 18px; background: var(--fv-card); }
+.fv-start header { display: flex; align-items: center; justify-content: space-between; gap: .4rem 1rem; margin-bottom: .8rem; }
+.stApp .fv-start h2 { margin: 0; padding: 0; font-size: 1.15rem; font-weight: 600; letter-spacing: -.015em; }
+.fv-start-hide { min-height: 36px; padding: 0 .7rem; border: 0; border-radius: 999px; background: none; color: var(--fv-muted); font: inherit; font-size: .85rem; cursor: pointer; white-space: nowrap; }
+.fv-start-hide:hover { background: var(--fv-hover); color: var(--fv-text); }
+.stApp .fv-start ol { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .7rem; margin: 0; padding: 0; list-style: none; }
+.stApp .fv-start li { margin: 0; padding: 0; }
+.stApp .fv-start a { display: flex; align-items: center; gap: .9rem; height: 100%; padding: .7rem .8rem; border-radius: 12px; background: var(--fv-hover); color: var(--fv-text); text-decoration: none; }
+.fv-start img { flex: none; width: 76px; height: 60px; object-fit: contain; transition: transform .25s cubic-bezier(.2,.7,.2,1); }
+.fv-start a:hover img { transform: scale(1.06); }
+.fv-start b { display: block; font-size: .98rem; font-weight: 600; letter-spacing: -.01em; }
+.fv-start small { display: block; margin-top: .1rem; font-size: .83rem; line-height: 1.4; color: var(--fv-muted); }
+@media (pointer: coarse) { .fv-start-hide { min-height: 44px; } }
+@media (max-width: 900px) { .stApp .fv-start ol { grid-template-columns: minmax(0, 1fr); gap: .5rem; } .fv-start header { align-items: flex-start; } }
 .fv-gos { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: .8rem; margin: .8rem 0 1.6rem; }
 .stApp a.fv-go { display: flex; flex-direction: column; padding: 0 0 .9rem; overflow: hidden; border: 1px solid var(--fv-line); border-radius: 14px;
   background: var(--fv-surface); color: var(--fv-text) !important; text-decoration: none !important; transition: border-color .15s ease; }
@@ -2034,13 +2050,11 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .fv-empty img { width: 100%; max-height: 10rem; object-fit: contain; }
 .fv-empty h3 { margin: 0 !important; padding: 0 !important; font-size: 1.2rem !important; letter-spacing: -.015em; }
 .fv-empty p { margin: .35rem 0 0; max-width: 52ch; color: var(--fv-muted); line-height: 1.5; }
-.fv-show-pic { position: absolute; right: 1rem; top: 1.1rem; width: 11rem; height: auto; }
-.fv-showcase .fv-show-title { max-width: calc(100% - 11.5rem); }
 @media (max-width: 1100px) {   /* tablette : les cours par deux */
   .fv-hero.has-obj .fv-hero-aside { grid-template-columns: repeat(2, minmax(0, 1fr)); row-gap: .8rem; }
   .stApp .fv-hero.has-obj .fv-float:nth-child(odd) { padding-left: 0 !important; border-left: 0 !important; }
 }
-@media (max-width: 1100px) { .fv-gos { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fv-show-pic { width: 8rem; } }
+@media (max-width: 1100px) { .fv-gos { grid-template-columns: repeat(4, minmax(0, 1fr)); } .fv-showcase { grid-template-columns: minmax(0, 1fr) 8rem; } }
 @media (max-width: 640px) {
   .fv-gos { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
   .fv-go-pic { height: 6.4rem; } .fv-go-pic img { max-height: 5rem; }
@@ -2060,7 +2074,7 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
 .stApp .st-key-fvmosaic [class*="st-key-fvlead_"], .stApp .st-key-fvmosaic [class*="st-key-fvtile_"] { position: relative; height: 100%; padding: 0 !important;
   overflow: hidden; border-radius: 18px !important; }
 .st-key-fvmosaic [data-testid="stElementContainer"], .st-key-fvmosaic [data-testid="stHtml"] { position: static !important; }
-.stApp .st-key-fvmosaic .fv-item { position: absolute; inset: 0; padding: 0; display: flex; flex-direction: column; justify-content: flex-end; border: 0; }
+.stApp .st-key-fvmosaic .fv-item { position: absolute; inset: 0; padding: 0; display: flex; flex-direction: column; align-items: stretch; justify-content: flex-end; border: 0; }
 .stApp .st-key-fvmosaic .fv-media { position: absolute; inset: 0; border-radius: 0; }
 .stApp .st-key-fvmosaic .fv-media > img { width: 100%; height: 100%; aspect-ratio: auto; transition: transform .6s cubic-bezier(.2,.7,.2,1) !important; }
 .stApp .st-key-fvmosaic .fv-item:hover .fv-media > img { transform: scale(1.03) !important; }
@@ -2188,6 +2202,81 @@ html.fv-3d .fv-table-wrap { background: var(--card-bg) !important; }
   .stApp .fv-hero.has-obj:has([data-obj="quiz"]) .fv-hero-copy { padding-block: 1rem; }
   .stApp .fv-hero.has-obj:has([data-obj="quiz"]) .fv-hero-title { font-size: 3.2rem !important; }
 }
+/* ==== Étape 67 : les objets photographiés (scene3d.photo, photos.js) ====================================================
+   Une image posée sur le sol de l'en-tête ; une toile de la même taille la remplace pendant qu'elle pivote. */
+.fv-photo { cursor: pointer; touch-action: pan-y; user-select: none; -webkit-user-select: none; }
+.fv-photo.can-turn { cursor: grab; } .fv-photo.can-turn:active { cursor: grabbing; }
+.fv-photo-img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 50% 100%; }
+.fv-photo-canvas { position: absolute; pointer-events: none; }
+.fv-hero.has-obj:has(.fv-photo) { --fv-px: 74%; --fv-py: 84%; }
+kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px solid var(--fv-line-strong); border-bottom-width: 2px; border-radius: 5px; background: var(--fv-surface);
+  color: var(--fv-text); font: 600 .78em/1.4 "Inter", var(--fv-sans); text-align: center; }
+/* Le bouton « Partager » : le même dessin que les liens d'action de Streamlit, à côté desquels il est posé */
+.fv-share { display: inline-flex; align-items: center; gap: .45rem; min-height: 32px; margin: 0; padding: .25rem .5rem; border: 0; border-radius: 8px;
+  background: none; color: var(--fv-text); font: 500 .875rem/1.4 "Inter", var(--fv-sans); cursor: pointer; }
+.st-key-fvq_actions { align-items: center; }
+.fv-share::before { content: ""; width: 1.05em; height: 1.05em; background: currentColor;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23000' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 15V3M8 7l4-4 4 4M5 12v7a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2v-7'/%3E%3C/svg%3E") center / contain no-repeat; }
+.fv-share:hover { background: var(--fv-hover, color-mix(in srgb, var(--fv-text) 7%, transparent)); }
+.fv-share:focus-visible { outline: 2px solid var(--fv-brand); outline-offset: 2px; }
+.fv-share.is-done { color: var(--fv-up); }
+/* Sur téléphone, les chiffres clés vont deux par deux : la suite de la page arrive plus vite */
+@media (max-width: 640px) { .stApp .fv-kpis.fv-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: .6rem; }
+  .stApp .sp-big .fv-kpis.fv-kpis { grid-template-columns: minmax(0, 1fr); gap: 0; }
+  .stApp .fv-kpi { padding: .85rem .9rem; } .stApp .fv-kpis.fv-kpis .fv-kpi-value { font-size: clamp(1.05rem, 5.2vw, 1.4rem) !important; } }
+/* La liste des cryptomonnaies sur téléphone : deux lignes par pièce (nom et cours, capitalisation et 24 h) ; le reste est sur sa fiche */
+@media (max-width: 640px) {
+  .stApp .fvcoin-rows .fv-table tbody tr { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: 0 .8rem; padding: .55rem .95rem .7rem; }
+  .stApp .fvcoin-rows .fv-table tbody td { display: block; padding: 0 !important; border: 0; text-align: right; }
+  .stApp .fvcoin-rows .fv-table tbody td::before { content: none !important; }
+  .stApp .fvcoin-rows .fv-table tbody td:first-child { text-align: left; }
+  .stApp .fvcoin-rows .fv-table tbody td:nth-child(2) { font-weight: 600; }
+  .stApp .fvcoin-rows .fv-table tbody td:nth-child(3) { grid-row: 2; grid-column: 2; }
+  .stApp .fvcoin-rows .fv-table tbody td:nth-child(6) { grid-row: 2; grid-column: 1; text-align: left; font-weight: 400; color: var(--fv-muted); }
+  .stApp .fvcoin-rows .fv-table tbody td:nth-child(n+4):not(:nth-child(6)) { display: none !important; } }
+.stApp ul.fvq-crumbs { margin: 0 !important; padding: 0 !important; }
+@media (max-width: 640px) { .stApp [data-testid="stHorizontalBlock"]:has(.fvq-crumbs, .fvcoin-crumb) { row-gap: .5rem !important; }
+  .stApp :has(> .fvq-crumbs), .stApp :has(> .fvcoin-crumb) { min-height: 0; } }
+.stApp .fv-hero-aside > .fv-float:only-child { max-width: none; overflow: visible; }  /* un seul cours : un grand nombre n'est jamais rogné */
+/* Les définitions en bulle (engine.js, installTips) */
+.fv-tip { position: fixed; z-index: 1000001; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: .7rem .85rem;
+  border-radius: 12px; background: #0d1a3a; color: #fff; font: 450 .84rem/1.45 "Inter", var(--fv-sans); box-shadow: 0 10px 30px rgba(5, 12, 32, .28);
+  pointer-events: none; visibility: hidden; opacity: 0; transition: opacity .12s; }
+.fv-tip.is-on { visibility: visible; opacity: 1; }
+@media (prefers-color-scheme: dark) { .fv-tip { border: 1px solid rgba(255, 255, 255, .16); } }
+[data-tip] { cursor: help; }
+/* Le repère « Depuis ta dernière visite » du fil (engine.js) */
+.st-key-fvpanel_feed[data-fresh]::before { content: attr(data-fresh); display: block; box-sizing: border-box; width: 100%; padding: .7rem 1.1rem; border-bottom: 1px solid var(--fv-line);
+  color: var(--fv-brand); font: 600 .86rem/1.4 "Inter", var(--fv-sans); }
+.st-key-fvpanel_feed .stVerticalBlock.stVerticalBlock[data-known] { border-top: 2px solid var(--fv-brand) !important; }   /* sous ce trait bleu : déjà là à la visite d'avant */
+.sp-keys { margin-left: .8rem; font-size: .86rem; color: var(--fv-muted); }
+@media (hover: none), (max-width: 900px) { .sp-keys { display: none; } }
+/* une place boursière : un point sur le globe, son nom et sa séance */
+.fv-spot { position: absolute; left: 0; top: 0; z-index: 3; width: 0; height: 0; padding: 0; border: 0; background: none; cursor: pointer; transition: opacity .2s ease; --tone: var(--fv-muted); }
+.fv-spot[data-tone="up"] { --tone: var(--fv-up); } .fv-spot[data-tone="down"] { --tone: var(--fv-down); }
+.fv-spot.is-away { opacity: 0; pointer-events: none; }
+.fv-spot i { position: absolute; left: -7px; top: -7px; width: 14px; height: 14px; border: 2.5px solid #fff; border-radius: 50%; background: var(--tone); box-shadow: 0 1px 4px rgb(0 0 0 / .4); transition: scale .15s ease; }
+.fv-spot i::after { content: ""; position: absolute; inset: -13px; }   /* une cible assez large pour le doigt */
+.fv-spot:hover i, .fv-spot:focus-visible i { scale: 1.3; }
+.fv-spot span { position: absolute; left: 0; top: 0; transition: transform .25s cubic-bezier(.2,0,0,1), opacity .15s ease; padding: .22rem .55rem; border: 1px solid var(--fv-line); border-radius: 8px; white-space: nowrap;
+  background: var(--fv-surface); color: var(--fv-text); font: 600 .8rem/1.25 "Inter", var(--fv-sans); box-shadow: 0 2px 10px rgb(0 0 0 / .16); }
+.fv-spot em { font-style: normal; color: var(--tone); font-variant-numeric: tabular-nums; }
+.fv-spot.is-quiet:not(:hover, :focus-visible) span { opacity: 0; }   /* pas de place libre : l'étiquette attend le survol */
+.fv-spot:is(:hover, :focus-visible) { z-index: 4; } .fv-spot:is(:hover, :focus-visible) span { border-color: var(--tone); }
+.fv-spot:focus-visible { outline: 0; } .fv-spot:focus-visible i { outline: 3px solid var(--fv-brand); outline-offset: 2px; }
+/* un livre du glossaire : toute sa tranche se clique */
+.fv-spot.is-zone { left: -1.6rem; top: -5.5rem; width: 3.2rem; height: 11rem; border-radius: 8px; }
+.fv-spot.is-zone:focus-visible { outline: 3px solid var(--fv-brand); }
+/* les pièces : une photo et, dessous, le nom, le cours et la variation */
+.fv-coins3d { position: absolute; inset: 1rem 1.4rem 2.6rem 0; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); align-items: end; }
+.fv-coins3d[data-count="3"] { grid-template-columns: minmax(0, 1fr) minmax(0, 1.35fr) minmax(0, 1fr); }
+.fv-coin3d { display: grid; grid-template-rows: minmax(0, 1fr) auto; height: 100%; min-width: 0; }
+.stApp .fv-hero.has-obj .fv-coin3d .fv-obj { position: relative; inset: auto; width: 100%; height: 100%; margin: 0; }
+.fv-coins3d[data-count="3"] .fv-coin3d:not(:first-child) .fv-photo { scale: .94; transform-origin: 50% 100%; }
+.fv-coins3d[data-count="3"] .fv-coin3d:first-child { order: 2; } .fv-coins3d[data-count="3"] .fv-coin3d:nth-child(2) { order: 1; } .fv-coins3d[data-count="3"] .fv-coin3d:nth-child(3) { order: 3; }
+.fv-coin3d p { display: grid; gap: .1rem; margin: .5rem 0 0 !important; text-align: center; line-height: 1.3; font-size: .95rem; color: var(--fv-text); }
+.fv-coin3d p b { font-weight: 700; } .fv-coin3d p span, .fv-coin3d p em { font-style: normal; font-variant-numeric: tabular-nums; }
+.fv-coin3d em.up { color: var(--fv-up); } .fv-coin3d em.down { color: var(--fv-down); } .fv-coin3d em { color: var(--fv-muted); font-weight: 600; }
 </style>
 
 """
@@ -2319,7 +2408,7 @@ def favicon_url(url: str, icons: Mapping[str, str] | None = None) -> str:
 def fr_number(value: float, decimals: int = 2) -> str:
     """Nombre à la française : 8 012,34 (espace fine insécable pour les milliers, virgule décimale)."""
     text = f"{value:,.{decimals}f}"
-    return text.replace(",", "\u202f").replace(".", ",")  # \u202f : espace fine insécable
+    return text.replace(",", "\u202f").replace(".", ",").replace("-", "−")  # \u202f : espace fine insécable ; « − » : le vrai signe moins
 
 
 def fr_date(moment: datetime) -> str:
@@ -2368,6 +2457,17 @@ def quotes_note(us_live: bool = True) -> str:
         return ("Cours : temps réel pour la crypto et les actions américaines, différés d'environ 15 min pour les "
                 "autres places.")
     return "Cours : temps réel pour la crypto, différés d'environ 15 min pour les actions et les indices."
+
+
+def share_button(title: str, text: str = "") -> str:
+    """Le bouton « Partager » (étape 67) : la feuille de partage du téléphone, ou le lien copié sur ordinateur (engine.js)."""
+    return (f'<button type="button" class="fv-share" data-share-title="{esc(title)}" data-share-text="{esc(text)}">'
+            '<span aria-live="polite">Partager</span></button>')
+
+
+def _span(quote) -> str:
+    """La période de la variation affichée : la séance, ou 24 heures pour une cryptomonnaie (son marché ne ferme jamais)."""
+    return "sur 24 h" if getattr(quote, "group", "") == "Crypto" else "sur la séance"
 
 
 def freshness(quote, now: datetime | None = None) -> str:
@@ -2430,7 +2530,7 @@ def float_tile(quote, animate: bool = True) -> str:
     """Une tuile de cours « flottante » de l'en-tête : nom, cours, variation de la séance, courbe sur un mois."""
     month_change = quote.change_over(21)
     trend = direction(quote.change).removeprefix("fv-")
-    summary = f"{quote.name} : {price(quote.last)}, {signed(quote.change, quote.unit)} sur la séance"
+    summary = f"{quote.name} : {price(quote.last)}, {signed(quote.change, quote.unit)} {_span(quote)}"
     return (
         f'<a class="fv-float is-{trend}" href="{fiche_url(quote.symbol)}" target="_self" title="{esc(summary)}">'
         f'<span class="fv-float-name">{esc(quote.name)}</span>'
@@ -2852,7 +2952,7 @@ def page_header(title: str, dek: str, eyebrow: str = "", accent: str = "", quote
     import scene3d
 
     name = scene or art
-    picture = scene3d.picture(name)
+    picture = scene3d.picture(name, obj_data)
     obj = scene3d.page_object(name, obj_data, fallback=picture or (artwork.spot(art) if art else None))
     # Un titre qui nomme la page, sans surtitre ni fin de phrase colorée (étape 42 : pas de tics de site généré).
     # Seul un complément entre parenthèses (le symbole d'une cryptomonnaie) est gardé.
@@ -2888,6 +2988,26 @@ def shortcuts_html(names=()) -> str:
         for name, path, title, text in SHORTCUTS
         if (not names or name in names) and (picture := scene3d.picture(name)))
     return f'<nav class="fv-gos" aria-label="Les autres pages">{tiles}</nav>'
+
+
+# Les trois premiers pas, dans l'ordre : lire, comprendre, essayer. Rien ne demande de compte.
+FIRST_STEPS = [
+    ("brief", "brief", "Lis le brief", "L'essentiel du jour en une minute."),
+    ("glossary", "glossary", "Comprends les mots", "PER, dividende, inflation : tout est expliqué simplement."),
+    ("simulators", "simulators", "Fais un essai", "Et si j'avais investi 1 000 € ? Le calcul avec les vrais cours."),
+]
+
+
+def first_steps_html() -> str:
+    """« Tu débutes ? » sur l'accueil : caché au départ, le navigateur le montre aux premières visites (installStart)."""
+    import scene3d
+
+    steps = "".join(
+        f'<li><a href="./{path}" target="_self"><img src="{esc(scene3d.picture(name) or "")}" alt="" loading="lazy">'
+        f'<span><b>{i}. {esc(title)}</b><small>{esc(text)}</small></span></a></li>'
+        for i, (name, path, title, text) in enumerate(FIRST_STEPS, 1))
+    return ('<section class="fv-start" aria-label="Tu débutes ?"><header><h2>Tu débutes ? Trois pas pour commencer</h2>'
+            f'<button type="button" class="fv-start-hide">Ne plus afficher</button></header><ol>{steps}</ol></section>')
 
 
 def empty_state(name: str, title: str, text: str) -> None:
@@ -2951,30 +3071,23 @@ def icon(name: str, color: str = "#1536b4") -> str:
     return f'<img src="{svg_uri(svg)}" alt="">'
 
 
-_CURVE = ('<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 400 160" preserveAspectRatio="none">'
-          '<path d="M0 130 C40 120 60 135 95 110 S150 70 185 85 S245 60 280 45 S350 30 400 12 V160 H0Z" fill="#fff" '
-          'fill-opacity=".08"/><path d="M0 130 C40 120 60 135 95 110 S150 70 185 85 S245 60 280 45 S350 30 400 12" '
-          'fill="none" stroke="#6ee7a8" stroke-opacity=".7" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>')
-
-
 def showcase_html() -> str:
-    """L'illustration de la page de connexion : le logo, ce que le compte apporte, une courbe et des cartes
-    décoratives (un dessin, pas des données réelles)."""
+    """À côté du formulaire de connexion : ce que le compte apporte, et la carte de membre."""
+    import scene3d
+
     features = [
         ("star", "Favoris et notes", "Garde les articles importants avec tes remarques."),
         ("wallet", "Portefeuille virtuel", "Entraîne-toi à investir, sans risquer un euro."),
         ("bell", "Alertes de cours", "Un e-mail dès qu'un seuil est franchi."),
         ("mail", "Le brief du matin", "L'essentiel de la veille dans ta boîte, chaque matin de Bourse."),
     ]
-    rows = "".join(f'<li><span class="fv-show-icon">{icon(name)}</span><span><b>{esc(title)}</b>{esc(text)}</span></li>'
+    rows = "".join(f'<li>{icon(name, "#6ee7a8")}<span><b>{esc(title)}</b>{esc(text)}</span></li>'
                    for name, title, text in features)
     return (
-        f'<div class="fv-showcase" style="--curve:url({svg_uri(_CURVE)})">'
-        '<img class="fv-show-pic" src="app/static/renders/member.webp" alt="" loading="lazy">'
-        '<p class="fv-show-eyebrow">Ton compte FinVeille</p>'
-        '<h3 class="fv-show-title">Ta veille financière, partout avec toi.</h3>'
+        '<div class="fv-showcase"><h3 class="fv-show-title">Ta veille financière, partout avec toi.</h3>'
+        f'<img class="fv-show-pic" src="app/static/objects/member/poster.webp?v={scene3d.VERSION}" alt="" loading="lazy">'
         f'<ul class="fv-show-list">{rows}</ul>'
-        f'<p class="fv-show-foot">{icon("spark", "#6ee7a8")}Gratuit, sans publicité, tes données t\'appartiennent.</p></div>'
+        f'<p class="fv-show-foot">Gratuit, sans publicité, tes données t\'appartiennent.</p></div>'
     )
 
 
@@ -3007,11 +3120,10 @@ def assistant_hero_html(engine: str | None, articles: int) -> str:
         ("star", "Il cite ses sources : clique sur [1], [2]… pour vérifier dans l'article."),
         ("mail", "Il explique les termes difficiles, comme un professeur patient."),
     ]
-    rows = "".join(f'<li><span class="fv-show-icon">{icon(name)}</span><span>{esc(text)}</span></li>'
+    rows = "".join(f'<li>{icon(name, "#3b6cff")}<span>{esc(text)}</span></li>'
                    for name, text in points)
     # Le grand titre est dans l'en-tête de la page : la carte ne garde que l'état de l'IA et ses trois promesses
-    return (f'<div class="fv-showcase fv-ai-hero" style="--curve:url({svg_uri(_CURVE)})">{status}'
-            f'<ul class="fv-show-list">{rows}</ul></div>')
+    return f'{status}<ul class="fv-promises">{rows}</ul>'
 
 
 def category_tag(key: str, label: str) -> str:
@@ -3113,6 +3225,14 @@ def area_fill(color: str):
                                alt.GradientStop(color=_rgba(color, 0.26), offset=1)])
 
 
+def spread(values, gap: float) -> list[float]:
+    """Des hauteurs rangées de bas en haut, écartées d'au moins `gap` : rien ne se chevauche au bout des courbes."""
+    places: list[float] = []
+    for value in values:
+        places.append(max(value, places[-1] + gap) if places else value)
+    return places
+
+
 def end_labels(ends, x, value: str, series: str, color, fmt, span: float):
     """Étiquettes directes au bout des courbes : un point de la couleur de la série (cerclé du fond) et, à côté, le
     nom et la dernière valeur, à la couleur du texte. Deux étiquettes trop proches sont écartées l'une de l'autre
@@ -3120,10 +3240,7 @@ def end_labels(ends, x, value: str, series: str, color, fmt, span: float):
     import altair as alt
 
     ends = ends.sort_values(value).reset_index(drop=True)
-    gap, positions = span * 0.13, []
-    for current in ends[value]:
-        positions.append(max(current, positions[-1] + gap) if positions else current)
-    ends = ends.assign(label_y=positions, label=[f"{name}  {fmt(v)}" for name, v in zip(ends[series], ends[value])])
+    ends = ends.assign(label_y=spread(ends[value], span * 0.13), label=[f"{name}  {fmt(v)}" for name, v in zip(ends[series], ends[value])])
     dots = alt.Chart(ends).mark_circle(size=70, opacity=1, stroke=chart_surface(), strokeWidth=2).encode(
         x=x, y=f"{value}:Q", color=color)
     # Étape 47 : l'étiquette est DANS le graphique, alignée à droite au-dessus du bout de la courbe (avant, 150 px
@@ -3214,7 +3331,9 @@ _SPARK_MOTION = (  # la mini-courbe se dessine, puis son aire et son point appar
 
 # --- Les fiches : chaque valeur (action, indice, devise, matière première) et chaque cryptomonnaie a sa page ------------
 # Ce sont des pages cachées du menu (app.py) ; un lien relatif marche quelle que soit la page d'où l'on vient.
-CRYPTO_IDS = {"BTC-USD": "bitcoin", "ETH-USD": "ethereum", "BTC-EUR": "bitcoin", "ETH-EUR": "ethereum"}
+_COINS = {"BTC": "bitcoin", "ETH": "ethereum", "XRP": "ripple", "BNB": "binancecoin", "SOL": "solana", "DOGE": "dogecoin", "ADA": "cardano",
+          "TRX": "tron", "LINK": "chainlink", "LTC": "litecoin", "AVAX": "avalanche-2", "DOT": "polkadot", "USDT": "tether", "USDC": "usd-coin"}
+CRYPTO_IDS = {f"{coin}-{money}": name for coin, name in _COINS.items() for money in ("USD", "EUR")}
 
 
 def fiche_url(symbol: str) -> str:
@@ -3236,13 +3355,13 @@ def quote_tile(quote) -> str:
     month = quote.history.tail(22)
     month_change = quote.change_over(21)
     summary = (
-        f"{quote.name} : {price(quote.last)}, {signed(quote.change, quote.unit)} sur la séance, "
+        f"{quote.name} : {price(quote.last)}, {signed(quote.change, quote.unit)} {_span(quote)}, "
         f"{signed(month_change, quote.unit)} sur un mois"
     )
     trend = direction(quote.change).removeprefix("fv-")  # « up », « down » ou « flat » : l'accent de la tuile
     if len(quote.history) < 10:  # une seule séance connue (Lagos, BRVM, Nairobi, Casablanca) : ni courbe ni variation
         return (f'<a class="fv-tile is-{trend}" href="{fiche_url(quote.symbol)}" target="_self" '
-                f'title="{esc(quote.name)} : {price(quote.last)}, {signed(quote.change, quote.unit)} sur la séance">'
+                f'title="{esc(quote.name)} : {price(quote.last)}, {signed(quote.change, quote.unit)} {_span(quote)}">'
                 f'<div class="fv-tile-label">{esc(quote.name)}</div><div class="fv-tile-value">{price(quote.last)}</div>'
                 f'<div class="fv-tile-delta">{change(quote.change, quote.unit)}</div>'
                 f'<div class="fv-tile-sub">{esc(quote.group)}</div></a>')
@@ -3321,9 +3440,17 @@ def footer() -> None:
     )
 
 
+CURRENCY_SIGNS = {"EUR": "€", "USD": "$", "GBP": "£", "JPY": "¥"}
+
+
+def sign(currency: str) -> str:
+    """Le signe d'une monnaie connue (« € »), sinon son code (« CHF ») ; les pence et les cents en toutes lettres."""
+    return {"GBp": "pence", "ZAc": "cents"}.get(currency) or CURRENCY_SIGNS.get(currency, currency or "")
+
+
 def compact_money(value: float, currency: str = "") -> str:
     """« 187,3 Md€ », « 4,9 Md$ » : montants en milliards ou millions, à la française."""
-    symbol = {"EUR": "€", "USD": "$", "GBP": "£", "JPY": "¥"}.get(currency, f" {currency}" if currency else "")
+    symbol = CURRENCY_SIGNS.get(currency, f" {currency}" if currency else "")
     if abs(value) >= 1e9:
         return f"{fr_number(value / 1e9, 1)} Md{symbol}"
     if abs(value) >= 1e6:

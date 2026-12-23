@@ -5,8 +5,9 @@ from __future__ import annotations
 import html
 import re
 import textwrap
+from email.utils import parsedate
 from datetime import datetime, timezone
-from urllib.parse import quote
+from urllib.parse import quote, unquote
 from zoneinfo import ZoneInfo
 
 import feedparser
@@ -34,6 +35,10 @@ _CREDIT_RE = re.compile(r"^Image source:.*$", re.IGNORECASE)  # crédit photo se
 _HEADING_RE = re.compile(r"^Key Points\s*")  # intertitre collé au texte : « Key PointsForecasting… » (Nasdaq)
 
 
+_URL_ONLY_RE = re.compile(r"https?://\S+")  # un résumé réduit à une adresse n'apprend rien (BFM Bourse)
+_AGENCY_RE = re.compile(r"^Investing\.com\s*[-–—]+\s*")  # « Investing.com -- » : la source est déjà affichée
+
+
 def clean_html(text: str | None) -> str:
     """Transforme un fragment HTML en texte brut lisible."""
     text = _BLOCK_RE.sub(" ", text or "")  # enlève les blocs de code CSS/JavaScript ET leur contenu
@@ -44,7 +49,8 @@ def clean_html(text: str | None) -> str:
     text = _REAL_TAG_RE.sub(" ", text)  # seulement de vraies balises : « 3 < 5 » reste du texte
     text = _CSS_RE.sub(" ", text)  # du CSS « nu » glissé par erreur dans certains flux (ex. Nasdaq)
     text = _SPACES_RE.sub(" ", text).strip()
-    return _HEADING_RE.sub("", _CREDIT_RE.sub("", text))
+    text = _HEADING_RE.sub("", _CREDIT_RE.sub("", text))
+    return "" if _URL_ONLY_RE.fullmatch(text) else _AGENCY_RE.sub("", text)
 
 
 def shorten(text: str, width: int = 400) -> str:
@@ -52,20 +58,26 @@ def shorten(text: str, width: int = 400) -> str:
     return textwrap.shorten(text, width=width, placeholder=" …")
 
 
-def _entry_date(entry) -> datetime:
-    """Date de publication d'une entrée RSS, en UTC (maintenant si le flux n'en donne pas)."""
+def _entry_date(entry, clock: str = "") -> datetime:
+    """Date de publication d'une entrée RSS, en UTC (maintenant si le flux n'en donne pas, ou s'il annonce le futur).
+
+    `clock="utc"` (core/config.py) : le flux écrit l'heure universelle avec un mauvais décalage (« 19:31 -0400 » pour
+    19:31 UTC) ; on lit l'heure et on ignore le décalage, sans quoi ses dépêches passaient quatre heures en tête du fil."""
+    now = datetime.now(timezone.utc)
+    if clock == "utc" and (raw := parsedate(entry.get("published") or "")):
+        return min(datetime(*raw[:6], tzinfo=timezone.utc), now)
     parsed = entry.get("published_parsed") or entry.get("updated_parsed")
     if parsed:
-        return datetime(*parsed[:6], tzinfo=timezone.utc)
-    return datetime.now(timezone.utc)
+        return min(datetime(*parsed[:6], tzinfo=timezone.utc), now)
+    return now
 
 
 def _entry_image(entry) -> str | None:
     """URL de l'image d'illustration, si le flux en fournit une."""
     for key in ("media_content", "media_thumbnail"):
         for media in entry.get(key) or []:
-            if media.get("url"):
-                return media["url"]
+            if media.get("url"):  # le Journal du Coin écrit ses adresses « https%3A%2F%2F… »
+                return unquote(media["url"]) if "%3A%2F%2F" in media["url"][:16] else media["url"]
     for link in entry.get("links", []):
         if link.get("rel") == "enclosure" and link.get("type", "").startswith("image"):
             return link.get("href")
@@ -85,6 +97,8 @@ def fetch_rss(feed: dict) -> list[Article]:
     articles = []
     for entry in parsed.entries:
         title = clean_html(entry.get("title"))
+        if feed["name"].startswith("La Presse"):  # « Octobre | Le PIB a progressé » : la barre est leur surtitre
+            title = title.replace(" | ", " : ", 1)
         url = entry.get("link", "")
         if not title or not url:
             continue  # entrée incomplète : on l'ignore
@@ -93,7 +107,7 @@ def fetch_rss(feed: dict) -> list[Article]:
                 title=title,
                 url=url,
                 source=feed["name"],
-                published=_entry_date(entry),
+                published=_entry_date(entry, feed.get("clock", "")),
                 summary=shorten(clean_html(entry.get("summary"))),
                 category=feed["category"],
                 image=_entry_image(entry),

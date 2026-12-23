@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from typing import Callable
 
@@ -9,7 +10,7 @@ import requests
 
 from core.analytics import detect_companies
 from core.classifier import classify
-from core.config import FINNHUB_CATEGORIES, RSS_FEEDS
+from core.config import FINNHUB_CATEGORIES, FRENCH_SOURCES, RSS_FEEDS
 from core.models import Article
 from core.sources import (
     SourceError,
@@ -28,6 +29,24 @@ WORKERS = 12  # requêtes en parallèle (une quarantaine de flux)
 
 # Une « tâche » = (nom affiché, fonction à appeler, arguments de la fonction)
 Task = tuple[str, Callable[..., list[Article]], tuple]
+
+
+# Les avis automatiques qui n'apprennent rien à un lecteur (dividendes de fonds, achats d'élus publiés à la chaîne) : ils
+# arrivent par rafales et repoussaient les vraies nouvelles (étape 67)
+ROUTINE = re.compile(r"\b(ETF|ETN|Fund|Trust|Portfolio)\b.*\bdeclares\b.*\b(dividend|distribution)s?\b|\bstock trades? reported by\b"
+                     r"|^(?:Le titre|L.action) .{1,40} atteint un (?:plus|nouveau|sommet).*52 semaines|\bstock (?:hits|reaches) .{0,20}\b52[ -]week (?:low|high)\b",
+                     re.IGNORECASE)
+
+
+# Un dirigeant vend ou achète pour tel montant d'actions de sa société : une dépêche automatique par déclaration, par
+# dizaines le soir. Gardée seulement pour une grande entreprise (le patron de Nvidia qui vend, c'est une nouvelle).
+INSIDER = re.compile(r"\b(?:vend|cède|achète|acquiert)\b.*(?:\bactions?\b.*\d\s?(?:M|million|millions)?\s?[$€]|\d\s?(?:M|million|millions)?\s?[$€].*\bactions?\b)"
+                     r"|\b(?:sells?|buys?|sold|bought|acquires?|purchases?)\b.*\$\s?[\d.,]+\s?(?:k|m|million)?\b.*\b(?:stock|shares)$", re.IGNORECASE)
+
+
+def is_noise(article: Article) -> bool:
+    """Un avis automatique, sans intérêt pour un lecteur."""
+    return bool(ROUTINE.search(article.title)) or bool(INSIDER.search(article.title)) and not detect_companies(article)
 
 
 def deduplicate(articles: list[Article]) -> list[Article]:
@@ -77,7 +96,7 @@ def run_tasks(tasks: list[Task]) -> tuple[list[Article], list[str]]:
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         results = list(pool.map(_run, tasks))
 
-    articles = [article for found, _ in results for article in found]
+    articles = [article for found, _ in results for article in found if not is_noise(article)]
     errors = [error for _, error in results if error]
 
     for article in articles:
@@ -149,6 +168,11 @@ def filter_region(articles: list[Article], region: str | None) -> list[Article]:
     if not region or region == "tout":
         return articles
     return [article for article in articles if article.region == region]
+
+
+def only_french(articles: list[Article]) -> list[Article]:
+    """Les articles des sources qui écrivent en français."""
+    return [article for article in articles if article.source in FRENCH_SOURCES]
 
 
 def prefer_french(ranked: list[tuple[Article, int]]) -> tuple[Article, int]:

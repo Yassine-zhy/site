@@ -16,12 +16,12 @@ import theme
 import ui
 from core.crypto import CoinHit
 from core.market import PLACES, WATCHLIST
-from core.filters import normalize
+from core.filters import matches_query, normalize
 from core.glossary import GLOSSARY
 from theme import esc, safe_url
 
 MIN_CHARS = 2  # en dessous, des raccourcis plutôt que des résultats
-MAX_VALUES, MAX_COINS, MAX_PAGES, MAX_TERMS = 8, 5, 4, 4
+MAX_VALUES, MAX_COINS, MAX_PAGES, MAX_TERMS, MAX_NEWS = 8, 5, 4, 4, 4
 DEFINITION_CHARS = 90
 
 # (titre, adresse, mots-clés) : les adresses sont relatives, comme celles des fiches (`theme.fiche_url`)
@@ -164,6 +164,21 @@ def shorten(text: str, limit: int = DEFINITION_CHARS) -> str:
 # --- Le rendu --------------------------------------------------------------------------------------------
 
 
+def news_hits(query: str) -> list:
+    """Les dernières dépêches du fil qui contiennent la recherche (déjà en mémoire : aucun appel de plus)."""
+    try:
+        articles, _, _ = ui.load_articles(ui.api_keys())
+    except Exception:  # le fil en panne ne prive pas de la recherche
+        return []
+    return [article for article in articles if matches_query(article, query)][:MAX_NEWS]
+
+
+def _news_row(article) -> str:
+    return (f'<a class="fvs-hit" href="{esc(safe_url(article.url))}" target="_blank" rel="noopener"><span class="fvs-main">'
+            f'<span class="fvs-text"><b>{esc(theme.tidy(article.title))}</b><small>{esc(article.source)}, {theme.time_ago(article.published)}</small>'
+            "</span></span></a>")
+
+
 def _row(href: str, name: str, tag: str = "", sub: str = "", thumb: str = "") -> str:
     """Une ligne cliquable : le nom en gras (avec une précision en petit dessous), à droite le symbole ou la place."""
     image = f'<img src="{safe_url(thumb)}" alt="" loading="lazy">' if safe_url(thumb) != "#" else ""
@@ -181,16 +196,21 @@ def _group(title: str, rows: list[str]) -> str:
 
 
 def results_html(values: list[dict], coin_hits: list[CoinHit], pages: list[tuple[str, str]],
-                 terms: list[tuple[str, str]]) -> str:
-    """Les résultats en groupes (valeurs, cryptomonnaies, pages, glossaire) ; un groupe vide n'apparaît pas."""
+                 terms: list[tuple[str, str]], news: tuple | list = (), query: str = "") -> str:
+    """Les résultats en groupes (valeurs, cryptomonnaies, dépêches, pages, glossaire) ; un groupe vide n'apparaît pas.
+    Une recherche qui est un mot du glossaire (« inflation ») commence par sa définition."""
+    glossary = _group("Glossaire", [_row(f"./glossary?q={url_quote(term, safe='')}", term, sub=shorten(definition))
+                                    for term, definition in terms[:MAX_TERMS]])
+    exact = normalize(query) in {normalize(term) for term, _ in terms}
     return "".join([
+        glossary if exact else "",
         _group("Valeurs", [_row(theme.fiche_url(v["symbol"]), v["name"], v["symbol"], v.get("exchange", ""))
                            for v in values[:MAX_VALUES]]),
         _group("Cryptomonnaies", [_row(theme.coin_url(c.id), c.name, c.symbol, thumb=c.thumb)
                                   for c in coin_hits[:MAX_COINS]]),
+        _group("Dépêches", [_news_row(article) for article in news]),
         _group("Pages du site", [_row(address, title) for title, address in pages[:MAX_PAGES]]),
-        _group("Glossaire", [_row(f"./glossary?q={url_quote(term, safe='')}", term, sub=shorten(definition))
-                             for term, definition in terms[:MAX_TERMS]]),
+        "" if exact else glossary,
     ])
 
 
@@ -212,15 +232,15 @@ def open_dialog() -> None:
     """Le champ de recherche et ses résultats ; un clic sur un résultat ouvre la fiche (le dialogue se ferme avec la
     page). Appelé par le bouton de la barre du haut (app.py)."""
     query = st.text_input("Chercher", key="fvsearch_q", label_visibility="collapsed", icon=":material/search:",
-                          placeholder="Action, indice, crypto, page…").strip()[:60]
-    st.html('<p class="fvs-note">Entrée pour chercher</p>')
+                          placeholder="Action, indice, crypto, dépêche, page…").strip()[:60]
+    st.html('<p class="fvs-note">Entrée pour chercher<span class="sp-keys"><kbd>↓</kbd> <kbd>↑</kbd> pour parcourir</span></p>')
     if len(query) < MIN_CHARS:
         st.html(shortcuts_html())
         return
     values = merge_values(local_values(query), ui.search_companies(query) or [])
     found_coins = coins.search_coins(query)
     page_found, terms = page_hits(query), glossary_hits(query)
-    body = results_html(values, found_coins or [], page_found, terms)
+    body = results_html(values, found_coins or [], page_found, terms, news_hits(query), query)
     if body:
         st.html(body)
     else:

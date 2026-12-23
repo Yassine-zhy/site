@@ -24,8 +24,11 @@ if ":" in str(_raw):  # une valeur de Lagos, de la BRVM, de Nairobi ou de Casabl
     end_page()
 symbol = company.normalize_symbol(st.query_params.get("s"))
 user = current_user()
+if symbol in theme.CRYPTO_IDS:  # les grandes cryptomonnaies ont leur page, avec la variation sur 24 h de tout le site
+    st.switch_page("views/coin.py", query_params={"c": theme.CRYPTO_IDS[symbol]})
 
 if symbol:
+    sheet.prepare_quote(symbol)
     overview = sheet.load_overview(symbol)
     history = load_history(symbol, "5y")
     known = bool(overview) or (history is not None and not history.empty)
@@ -46,7 +49,9 @@ if not known:  # pas de symbole, ou un symbole inconnu de Yahoo : on propose de 
 
 kind = company.quote_type(symbol, overview)
 stock = company.is_stock(kind)
-name = company.known_name(symbol) or overview.get("shortName") or symbol
+if stock:
+    sheet.prepare_stock(symbol)
+name = company.known_name(symbol) or company.tidy_name(overview) or symbol
 currency = overview.get("currency", "")
 unit = "pb" if symbol in company.RATE_SYMBOLS else "%"
 
@@ -61,8 +66,8 @@ with finder:
     sheet.search_box()
 
 if stock:
-    dek = ", ".join(part for part in (overview.get("longName"), symbol, overview.get("fullExchangeName"), overview.get("sector"),
-                                      overview.get("country")) if part)
+    dek = ", ".join(part for part in (overview.get("longName"), symbol, overview.get("fullExchangeName"), company.SECTORS_FR.get(overview.get("sector"), overview.get("sector")),
+                                      company.COUNTRIES_FR.get(overview.get("country"), overview.get("country"))) if part)
 else:
     dek = f"Cours, graphique et performances de {name}, d'après Yahoo Finance (cours différés)."
 # Le cours le plus frais (Finnhub en temps réel pour une action américaine, sinon Yahoo) : sa fraîcheur est dite sous
@@ -74,7 +79,8 @@ theme.page_header(f"{name},", dek, eyebrow="Marchés", accent="la fiche complèt
                   obj_data=scene3d.company_data(symbol, name, header[0].change if header else None, company.sector_peers(symbol))
                   if stock else None)
 if fresh is not None:
-    st.caption(f"Cours : {theme.freshness(fresh).rstrip('.')}.")
+    small = {"GBp": " Il est en pence : 100 pence font 1 livre.", "ZAc": " Il est en cents : 100 cents font 1 rand."}.get(currency, "")
+    st.caption(f"Cours : {theme.freshness(fresh).rstrip('.')}.{small}")
 sheet.actions_row(symbol, name, user, stock)
 
 if stock:
@@ -85,7 +91,7 @@ if stock:
     sheet.performance_section(symbol)
     results, analysts = st.columns([1.5, 1], gap="large")
     with results:
-        sheet.results_section(symbol, currency)
+        sheet.results_section(symbol, sheet.accounts_currency(symbol, overview))
     with analysts:
         sheet.analysts_section(symbol, overview, currency)
     sheet.dividends_section(symbol, overview, currency)

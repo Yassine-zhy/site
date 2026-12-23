@@ -22,7 +22,7 @@ import theme
 import requests
 
 from core import accounts, analytics, assistant, capacity, crypto, images, macro, market, notify, realtime, storage
-from core.aggregator import collect_articles, collect_followed
+from core.aggregator import collect_articles, collect_followed, only_french
 from core.market import fetch_quotes
 from core.config import AI_KEYS, API_KEYS, CATEGORIES, COMPANIES
 from core.models import Article
@@ -433,7 +433,7 @@ def login_panel(key: str, title: str, text: str, preview: str = "") -> None:
         with reset_tab:
             _reset_forms(key)
         st.caption("Ton mot de passe n'est jamais enregistré en clair (empreinte scrypt). FinVeille ne garde que ton "
-                   "nom et ton e-mail, et tu peux tout supprimer depuis « Mon compte ».")
+                   "nom et ton e-mail, et tu peux tout supprimer depuis « Mon compte ».")
 
 
 class PageEnd(Exception):
@@ -558,7 +558,7 @@ def _fetch_now(key: str, fetch, args, empty):
 LIVE = {"on": False, "seen": 0.0}
 TTLS = {"quotes": 60, "world": 120, "cac40": 120, "place": 900, "africa": 300, "crypto_markets": 300, "crypto_spot": 20,
         "crypto_overview": 300, "euro_rates": 600, "fear_greed": 3600, "macro": 6 * 3600, "yield_curves": 6 * 3600,
-        "calendar": 6 * 3600, "profile": 6 * 3600, "search": 3600, "overview": 6 * 3600, "income": 6 * 3600,
+        "calendar": 6 * 3600, "profile": 6 * 3600, "search": 3600, "overview": 6 * 3600, "ratios": 6 * 3600, "income": 6 * 3600,
         "dividends": 6 * 3600, "analysts": 6 * 3600, "coin": 600, "coin_texts": 6 * 3600, "coin_chart": 600,
         "coin_search": 3600}
 SPINNERS = {"place": "Chargement des cours de la place…", "cac40": "Chargement des 40 valeurs du CAC 40…",
@@ -591,8 +591,10 @@ def _own(value):
 
 def _remember(key: str, value):
     LAST_GOOD.put(key, value)
-    partial = key.startswith("macro|") and value[1]  # des indicateurs manquent : nouvel essai dans cinq minutes
-    _STAMPS.put(key, (time.monotonic() - (_ttl("macro") - 300 if partial else 0), value))
+    # des indicateurs manquent (statistiques officielles, ou fiche minimale d'une action) : nouvel essai dans cinq minutes
+    partial = (key.startswith("macro|") and value[1]) or (
+        key.startswith("overview|") and value.get("quoteType") == "EQUITY" and value.get("marketCap") is None)
+    _STAMPS.put(key, (time.monotonic() - (6 * 3600 - 300 if partial else 0), value))
     return value
 
 
@@ -642,6 +644,14 @@ def _behind(key: str, job) -> None:
     threading.Thread(target=run, name="fv-behind", daemon=True).start()
 
 
+def prepare(*jobs: tuple[str, object]) -> None:
+    """Lance ensemble, en arrière-plan, ce qu'une page va demander l'un après l'autre : (clé, chargement). La page attend
+    ensuite chaque réponse déjà en route (`_flight`), au lieu de la commander à son tour. Rien pendant les tests."""
+    if LIVE["on"]:
+        for key, load in jobs:
+            _behind(f"avance|{key}", load)
+
+
 def _warm_list() -> list[tuple]:
     """Ce que les pages montrent : (nom, chargement, intervalle en secondes). L'accueil d'abord."""
     year = date.today().year
@@ -650,6 +660,7 @@ def _warm_list() -> list[tuple]:
         ("usa", lambda: load_place("usa"), 600), ("crypto", load_crypto, 120), ("africa", load_africa, 600),
         ("canada", lambda: load_place("canada"), 600), ("euro", load_euro_rates, 900),
         ("sp500", lambda: load_history("^GSPC", "5y"), 900), ("peur", load_fear_greed, 3600),
+        ("comparer", lambda: load_closes(("AAPL", "MC.PA", "TTE.PA", "AIR.PA"), "1y"), 900),
         ("macro", lambda: load_macro(f"{year - 10}-01-01"), 300),
         ("taux", lambda: load_yield_curves(f"{year - 2}-01-01"), 3 * 3600),
     ]
@@ -779,11 +790,11 @@ load_articles.clear = _clear_articles
 
 
 @st.cache_data(ttl=900, max_entries=8, show_spinner=False)
-def load_trends(collected: datetime) -> list[tuple[str, int, int]]:
+def load_trends(collected: datetime, french: bool = False) -> list[tuple[str, int, int]]:
     """Les sujets qui montent, calculés une fois par collecte (`collected` sert de clé) au lieu d'une fois par
-    visiteur : le calcul parcourt toutes les dépêches."""
+    visiteur : le calcul parcourt toutes les dépêches. `french` : d'après les seules sources en français."""
     articles, _, _ = load_articles(api_keys())
-    return analytics.rising_topics(articles, now=datetime.now(timezone.utc))
+    return analytics.rising_topics(only_french(articles) if french else articles, now=datetime.now(timezone.utc))
 
 
 def realtime_note() -> str:
@@ -807,7 +818,13 @@ def _realtime(quotes: list) -> list:
 @st.cache_data(ttl=60, max_entries=2, show_spinner=False)
 @_network
 def _quotes():
-    return _not_empty(market.sane_quotes(market.fetch_quotes_with_fallback(fetch=fetch_quotes), _known("quotes")))
+    return realtime.over_24h(
+        _not_empty(market.sane_quotes(market.fetch_quotes_with_fallback(fetch=fetch_quotes), _known("quotes"))))
+
+
+def quotes_ready() -> bool:
+    """Vrai si les cours du bandeau sont déjà en mémoire : les afficher ne fera attendre personne."""
+    return _known("quotes") is not None
 
 
 def load_quotes():
@@ -886,7 +903,10 @@ def load_symbol_quotes(symbols: tuple[str, ...], labels: dict[str, str] | None =
             _behind(f"symbols|{group}|{sorted(missing)}", lambda: _fetch_symbols(missing, labels, group))
             return found | recent
     if missing:
-        found |= _fetch_symbols(missing, labels, group)
+        with capacity.QUEUE.released(), _flight(f"symbols|{group}|{sorted(missing)}"):  # déjà en route (`prepare`) : on l'attend
+            found |= {s: q for s in missing if (q := SYMBOL_QUOTES.get(f"{group}|{s}")) is not None}
+            if left := [s for s in missing if s not in found]:
+                found |= _fetch_symbols(left, labels, group)
         for symbol in missing:  # pas de réponse : le dernier cours connu, s'il y en a un
             if symbol not in found and (last := LAST_GOOD.get(f"symbol|{group}|{symbol}")) is not None:
                 found[symbol] = last
@@ -1349,6 +1369,7 @@ def article_card(
     key = f"{key_prefix}_{article.id}"
     layout = "lead" if lead else "tile" if tile else "compact" if compact else "row"
     picture = (image or article.image) if show_image and layout != "compact" else None
+    picture = images.sized(picture, {"lead": 1200, "tile": 800}.get(layout, 480))
 
     # La clé du conteneur devient une classe CSS (st-key-fvcard_…) que theme.CSS met en forme.
     summary_open = st.session_state.get(f"summary_{article.id}", False)

@@ -9,6 +9,7 @@ import theme
 from core import metrics, shapes
 from core.config import COMPANIES
 from core.market import INDICATORS
+from sheet import load_overview, prepare_indicators, with_ratios
 from theme import esc
 from ui import company_choices, current_user, end_page, favicons, load_closes, load_profile
 
@@ -22,11 +23,16 @@ choices = company_choices(current_user())  # mes suivis, puis les grandes valeur
 
 def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[str, str], period: str,
                      logos: dict[str, str]) -> alt.LayerChart:
-    """Courbes en base 100, une couleur par entreprise, réticule qui affiche toutes les valeurs à la même date."""
+    """Courbes en base 100, une couleur par entreprise, réticule qui affiche toutes les valeurs à la même date.
+    Sur plusieurs années, un point sur trois ou cinq : la même courbe à l'œil, une page bien plus légère."""
+    every = max(1, len(rebased) // 260)
+    rebased = rebased.iloc[::-every].iloc[::-1].round(2)   # depuis la fin : la dernière séance reste
     long = rebased.rename(columns=names).rename_axis("date").reset_index().melt("date", var_name="entreprise", value_name="base100")
-    wide = rebased.rename(columns=names).rename_axis("date").reset_index()
+    # l'infobulle lit des colonnes c0, c1… : Vega ne lit ni « L'Oréal » (l'apostrophe vidait tout le graphique) ni « MC.PA »
+    fields = {symbol: f"c{i}" for i, symbol in enumerate(rebased.columns)}
+    wide = rebased.rename(columns=fields).rename_axis("date").reset_index()
     color = alt.Color("entreprise:N", scale=alt.Scale(domain=list(colors), range=list(colors.values())),
-                      legend=alt.Legend(title=None, orient="top"))
+                      legend=None)  # le nom est écrit au bout de chaque courbe, et le classement est juste à côté
     interval, step = TICKS[period]
     x = alt.X("date:T", title=None, axis=alt.Axis(grid=False, labelAngle=0, format="%b %Y" if interval == "month" else "%Y",
                                                   domainOpacity=0.4, tickCount={"interval": interval, "step": step}))
@@ -35,7 +41,7 @@ def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[
                      axis=alt.Axis(gridOpacity=0.18, domain=False, ticks=False)),
         color=color,
     )
-    # Étiquettes directes au bout de chaque courbe (nom + dernière valeur), en plus de la légende
+    # Étiquettes directes au bout de chaque courbe (nom + dernière valeur) : elles remplacent la légende
     ends = long.dropna().sort_values("date").groupby("entreprise").tail(1)
     span = float(long["base100"].max() - long["base100"].min()) or 1.0
     labels = theme.end_labels(ends, x, "base100", "entreprise", color, lambda v: theme.fr_number(v, 0), span)
@@ -45,11 +51,12 @@ def comparison_chart(rebased: pd.DataFrame, names: dict[str, str], colors: dict[
         x=x,
         opacity=alt.condition(hover, alt.value(1), alt.value(0)),
         tooltip=[alt.Tooltip("date:T", title="Date", format="%d/%m/%Y")]
-        + [alt.Tooltip(f"{name}:Q", title=name, format=".1f") for name in colors],
+        + [alt.Tooltip(f"{field}:Q", title=names[symbol], format=".1f") for symbol, field in fields.items()],
     ).add_params(hover)
     points = theme.hover_points(long, x, "base100:Q", color, hover)
-    heads = alt.Chart(ends.assign(logo=ends["entreprise"].map(logos))).mark_image(width=22, height=22, xOffset=16).encode(
-        x=x, y="base100:Q", url="logo:N")  # le logo en tête de chaque courbe
+    ends = ends.sort_values("base100")
+    heads = alt.Chart(ends.assign(logo=ends["entreprise"].map(logos), haut=theme.spread(ends["base100"], span * 0.065))).mark_image(
+        width=22, height=22, xOffset=16).encode(x=x, y="haut:Q", url="logo:N")  # le logo en tête de chaque courbe, jamais l'un sur l'autre
     return (baseline + lines + labels + heads + rule + points).properties(height=440, background="transparent",
                                                                    padding={"left": 5, "top": 22, "bottom": 5, "right": 34})
 
@@ -59,6 +66,8 @@ theme.page_header("Comparer", "Jusqu'à quatre entreprises côte à côte : perf
 
 # Par défaut, quatre secteurs différents (technologie, luxe, énergie, aéronautique) : la diversification se voit mieux
 defaults = [s for s in ["AAPL", "MC.PA", "TTE.PA", "AIR.PA"] if s in choices]
+asked = list(dict.fromkeys(s for s in str(st.query_params.get("s", "")).upper().split(",") if s in choices))[:4]  # ?s=MC.PA,RMS.PA
+defaults = asked if len(asked) >= 2 else defaults
 selected = st.multiselect("Entreprises", list(choices), default=defaults, max_selections=4,
                           format_func=lambda s: f"{choices[s]}, {s}", placeholder="Choisis 2 à 4 entreprises")
 period = st.segmented_control("Période", list(PERIODS), default="1 an", label_visibility="collapsed") or "1 an"
@@ -67,6 +76,7 @@ if len(selected) < 2:
     st.info("Choisis au moins deux entreprises à comparer.")
     end_page()
 
+prepare_indicators(selected)
 closes = load_closes(tuple(selected), PERIODS[period])
 if closes is None or closes.empty or len(closes) < 5:
     st.warning("Historique indisponible pour le moment.", icon=":material/cloud_off:")
@@ -114,7 +124,8 @@ st.html(theme.table(
 left, right = st.columns([1.3, 1], gap="large")
 with left:
     theme.section("Valorisation")
-    profiles = {s: load_profile(s) for s in selected}
+    # comme sur les fiches : ce que Yahoo ne donne pas est calculé d'après les comptes publiés (étape 67)
+    profiles = {s: with_ratios(s, load_overview(s))[0] for s in selected}
 
     def cell(symbol: str, key: str) -> str:
         value = profiles[symbol].get(key)
@@ -128,7 +139,7 @@ with left:
         return theme.fr_number(value, 1) + ("×" if kind == "x" else "")
 
     body = "".join(
-        f'<tr><td title="{esc(INDICATORS[key][2])}">{esc(INDICATORS[key][0])}</td>'
+        f'<tr><td tabindex="0" data-tip="{esc(INDICATORS[key][2])}">{esc(INDICATORS[key][0])}</td>'
         + "".join(f"<td>{cell(s, key)}</td>" for s in selected) + "</tr>"
         for key in RATIOS
     )
@@ -163,10 +174,12 @@ x = alt.X("volatilité:Q", title="Risque : volatilité annualisée (%)", scale=a
           axis=alt.Axis(gridOpacity=0.18, domainOpacity=0.4))
 y = alt.Y("rendement:Q", title="Rendement annuel moyen (%)", scale=alt.Scale(zero=False),
           axis=alt.Axis(gridOpacity=0.18, domain=False))
-cloud = alt.Chart(portfolios).mark_circle(size=12, opacity=0.35, color=theme.NEUTRAL).encode(
+shown = portfolios.sample(min(len(portfolios), 1200), random_state=1).round(3)  # le nuage : assez de points pour voir sa forme
+parts = {s: f"c{i}" for i, s in enumerate(selected)}
+cloud = alt.Chart(shown.rename(columns=parts)).mark_circle(size=12, opacity=0.35, color=theme.NEUTRAL).encode(
     x=x, y=y, tooltip=[alt.Tooltip("rendement:Q", format=".1f"), alt.Tooltip("volatilité:Q", format=".1f"),
                        alt.Tooltip("sharpe:Q", title="Sharpe", format=".2f")]
-    + [alt.Tooltip(f"{s}:Q", title=names[s], format=".0%") for s in selected],
+    + [alt.Tooltip(f"{parts[s]}:Q", title=names[s], format=".0%") for s in selected],
 )
 # La frontière et les deux portefeuilles remarquables sont à l'encre du texte : les couleurs des séries sont
 # réservées aux entreprises (une couleur, un sens)

@@ -21,7 +21,7 @@ function loadGsap() {   // GSAP est distribué en script classique : on l'ajoute
     for (const name of ["gsap.min.js", "ScrollTrigger.min.js"]) {
       await new Promise((resolve, reject) => {
         const tag = document.createElement("script");
-        tag.src = BASE + name; tag.onload = resolve; tag.onerror = reject;
+        tag.src = BASE + name + new URL(import.meta.url).search; tag.onload = resolve; tag.onerror = reject;
         document.head.appendChild(tag);
       });
     }

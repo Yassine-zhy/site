@@ -73,3 +73,15 @@ def test_le_graphique_finit_au_cours_de_l_en_tete():
         raise RuntimeError("Yahoo en pause")
 
     assert market.fill_history(history, "NVDA", hourly=boom)["Close"].isna().iloc[-1]
+
+
+def test_la_vignette_montre_la_piece_de_la_page():
+    """Sur téléphone, la fiche d'Ethereum montre sa pièce, pas celle du bitcoin ; une petite crypto, la pièce FinVeille."""
+    for symbol, kind in {"ETH": "coin-eth", "BTC": "coin-btc", "LINK": "coin-any"}.items():
+        assert f"/{kind}.webp" in scene3d.picture("crypto", {"coins": [{"sym": symbol}]})
+    assert "/coin-btc.webp" in scene3d.picture("crypto")
+
+
+def test_trois_pas_pour_commencer():
+    html = theme.first_steps_html()
+    assert html.count("<li>") == 3 and 'class="fv-start-hide"' in html and 'src=""' not in html

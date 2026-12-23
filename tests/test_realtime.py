@@ -267,3 +267,48 @@ def test_les_requetes_de_finnhub_sont_au_plus_cinq_a_la_fois():
 def test_le_reseau_est_coupe_pendant_les_tests():
     """Le conftest remplace l'accès réseau par défaut : sans `get`, tout échoue aussitôt, rien ne sort."""
     assert crypto_spot(["BTC"]) == {} and finnhub_quotes(["AAPL"], "clé", limiter=Limiter()) == {}
+
+
+def test_le_bitcoin_du_bandeau_a_la_variation_de_la_page_crypto():
+    closes = pd.Series([48000.0, 47000.0])
+    quotes = [Quote("BTC-USD", "Bitcoin", "Crypto", "%", 47000.0, 48000.0, closes), Quote("GC=F", "Or", "Matières premières", "%", 10.0, 9.0, closes)]
+    now = datetime.now(timezone.utc)
+    bitcoin, gold = realtime.over_24h(quotes, spot=lambda symbols: {"BTC": (44000.0, 4.0, now)})
+    assert bitcoin.change == pytest.approx(4.0) and bitcoin.last == 47000.0
+    assert gold is quotes[1]
+
+    def down(symbols):
+        raise requests.ConnectionError
+
+    kept = realtime.over_24h(quotes, spot=down)[0]   # Coinbase manque une fois : la variation connue sert encore
+    assert kept.change == pytest.approx(4.0)
+    later = lambda: realtime.time.monotonic() + realtime.KEEP_CHANGE + 1  # noqa: E731
+    assert realtime.over_24h(quotes, spot=down, clock=later) == quotes   # trop vieille : les chiffres de Yahoo
+    realtime._last_changes.clear()
+
+
+def test_la_variation_part_du_prix_d_il_y_a_24_heures_pas_de_l_heure_ronde():
+    class Answer:
+        def __init__(self, payload): self.payload = payload
+        def raise_for_status(self): pass
+        def json(self): return self.payload
+
+    def get(url, params=None, timeout=None):
+        if url.endswith("/ticker"):
+            return Answer({"price": "104", "time": "2026-12-23T20:20:00Z"})
+        if url.endswith("/candles"):
+            assert params["end"].startswith("2026-12-22T20:20")
+            return Answer([[200, 99, 101, 100, 100, 5], [100, 1, 2, 1, 1, 5]])   # la plus récente des bougies
+        return Answer({"open": "103.5"})   # les statistiques : un prix pris 40 minutes trop tard
+
+    assert realtime._coinbase_one(get, "BTC")[1] == pytest.approx(4.0)
+
+
+def test_la_variation_du_marche_crypto_suit_celle_de_ses_pieces():
+    from core.crypto import Coin, market_change
+
+    def coin(cap, change):
+        return Coin(1, "A", "a", "", 1.0, cap, 0.0, change, None, None, None, [])
+
+    assert market_change([coin(110.0, 10.0), coin(100.0, 0.0)]) == pytest.approx(5.0)
+    assert market_change([coin(110.0, None), coin(100.0, None)]) is None and market_change([]) is None

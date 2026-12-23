@@ -22,7 +22,7 @@ import time
 from collections import deque
 from concurrent.futures import ThreadPoolExecutor
 from dataclasses import replace
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 from zoneinfo import ZoneInfo
 
 import pandas as pd
@@ -72,6 +72,18 @@ def _json(get, url: str, params: dict | None = None):
 
 # --- Crypto : Coinbase, puis Binance ----------------------------------------------------------------------
 
+def _day_ago(get, symbol: str, now: datetime) -> float | None:
+    """Le prix d'il y a 24 h, à cinq minutes près. Les statistiques de Coinbase, elles, partent de l'heure ronde suivante :
+    un bond survenu pendant cette heure-là disparaissait (+0,5 % ici, +3,9 % sur la fiche du même bitcoin)."""
+    try:
+        end = now - timedelta(days=1)
+        candles = _json(get, f"{COINBASE}/products/{symbol}-EUR/candles", {
+            "granularity": 300, "start": (end - timedelta(minutes=20)).isoformat(), "end": end.isoformat()})
+        return _positive(max(candles, key=lambda candle: candle[0])[4])   # [heure, bas, haut, ouverture, clôture, volume]
+    except Exception:
+        return None
+
+
 def _coinbase_one(get, symbol: str) -> tuple[float, float | None, datetime] | None:
     """(prix en euros, variation sur 24 h en %, heure) d'une cryptomonnaie d'après Coinbase, ou None (paire inconnue,
     panne, réponse inattendue)."""
@@ -85,7 +97,7 @@ def _coinbase_one(get, symbol: str) -> tuple[float, float | None, datetime] | No
         return None
     change = None
     try:  # la variation est un plus : sans elle, le prix temps réel reste utile
-        opened = _positive(_json(get, f"{COINBASE}/products/{symbol}-EUR/stats").get("open"))
+        opened = _day_ago(get, symbol, asof) or _positive(_json(get, f"{COINBASE}/products/{symbol}-EUR/stats").get("open"))
         change = (price / opened - 1) * 100 if opened else None
     except Exception:
         pass
@@ -175,6 +187,29 @@ def crypto_spot(symbols, usd_eur=None, get=None) -> dict[str, tuple[float, float
         except Exception:
             pass
     return found
+
+
+KEEP_CHANGE = 1800  # secondes : au-delà, une variation sur 24 h qu'on n'a pas pu rafraîchir ne veut plus rien dire
+_last_changes: dict[str, tuple[float, float]] = {}  # symbole → (heure, variation sur 24 h)
+
+
+def over_24h(quotes: list, spot=crypto_spot, clock=time.monotonic) -> list:
+    """Les cryptomonnaies du bandeau (« BTC-USD ») avec leur variation sur 24 h, celle de la page Crypto : ce marché ne
+    ferme jamais, et Yahoo compte depuis minuit (le même bitcoin pouvait monter ici et baisser là). Si la réponse manque une
+    fois, la variation connue sert encore une demi-heure : sinon le chiffre sauterait d'une méthode à l'autre."""
+    pairs = {quote.symbol: quote.symbol.removesuffix("-USD") for quote in quotes if quote.group == "Crypto" and quote.symbol.endswith("-USD")}
+    try:
+        found = spot(tuple(pairs.values())) if pairs else {}
+    except Exception:  # la variation connue, sinon celle de Yahoo
+        found = {}
+    now = clock()
+    for symbol, coin in pairs.items():
+        if coin in found and found[coin][1] is not None and found[coin][1] > -100:
+            _last_changes[symbol] = (now, found[coin][1])
+    changes = {symbol: _last_changes[symbol][1] for symbol in pairs
+               if symbol in _last_changes and now - _last_changes[symbol][0] < KEEP_CHANGE}
+    return [replace(quote, previous=quote.last / (1 + changes[quote.symbol] / 100)) if quote.symbol in changes else quote
+            for quote in quotes]
 
 
 # --- Actions américaines : Finnhub ------------------------------------------------------------------------
