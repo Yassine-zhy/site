@@ -22,7 +22,7 @@ from core.sources import fetch_yahoo_ticker_news
 from theme import esc
 from ui import (NO_STATUS, _known, _network, _not_empty, _resilient, ai_count, ai_enabled, ai_quota, api_keys, article_card,
                 complete_ai, favicon, favicons, load_articles, load_calendar, load_history, load_symbol_quotes,
-                search_companies)
+                prepare, search_companies, warm_favicons)
 
 CHART_PERIODS = {"1 mois": "1mo", "6 mois": "6mo", "1 an": "1y", "5 ans": "5y"}
 
@@ -64,7 +64,7 @@ def with_ratios(symbol: str, profile: dict) -> tuple[dict, bool]:
     missing = [key for key in INDICATORS if profile.get(key) is None]
     if profile.get("quoteType") != "EQUITY" or not set(missing) - {"forwardPE", "enterpriseToEbitda", "dividendYield"}:
         return profile, False
-    found = dict(_resilient("ratios", _ratios, symbol, empty={}))
+    found = dict(_load_ratios(symbol))
     if "dividendYield" in missing:
         found["dividendYield"] = company.trailing_yield(load_dividends(symbol), profile.get("regularMarketPrice"))
     if "beta" in missing:
@@ -118,6 +118,23 @@ def _ticker_news(symbol: str) -> list:
 def load_ticker_news(symbol: str) -> list:
     """Les nouvelles de Yahoo Finance sur une valeur, gardées 15 minutes."""
     return _resilient("ticker_news", _ticker_news, symbol, empty=[])
+
+
+def prepare_quote(symbol: str) -> None:
+    """Dès l'adresse connue : l'historique (deux périodes) et les valeurs du même secteur, pendant que la fiche arrive."""
+    peers = dict(company.sector_peers(symbol))
+    prepare((f"{symbol}|5y", lambda: load_history(symbol, "5y")), (f"{symbol}|6mo", lambda: load_history(symbol, "6mo")),
+            *([(f"{symbol}|voisines", lambda: load_symbol_quotes(tuple(peers), peers, "Fiche"))] if peers else []))
+
+
+def prepare_stock(symbol: str) -> None:
+    """Une action : les comptes, les dividendes, l'agenda, les analystes et les dépêches de sa page, demandés ensemble."""
+    prepare(*((f"{symbol}|{load.__name__}", lambda load=load: load(symbol))
+              for load in (_load_ratios, load_ticker_news, load_dividends, load_calendar, load_income, load_analysts)))
+
+
+def _load_ratios(symbol: str) -> dict:
+    return _resilient("ratios", _ratios, symbol, empty={})
 
 
 def display_name(symbol: str) -> str:
@@ -571,6 +588,7 @@ def news_section(articles: list, symbol: str, user: str | None) -> None:
     if not articles:
         st.caption("Aucune dépêche récente sur cette valeur.")
         return
+    warm_favicons([article.url for article in articles], deadline=1.5)  # ensemble : un par un, ils prenaient quatre secondes
     statuses = storage.get_statuses(user) if user else {}
     with st.container(key=f"fvpanel_fiche_{symbol}"):
         for article in articles:

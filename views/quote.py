@@ -28,6 +28,7 @@ if symbol in theme.CRYPTO_IDS:  # les grandes cryptomonnaies ont leur page, avec
     st.switch_page("views/coin.py", query_params={"c": theme.CRYPTO_IDS[symbol]})
 
 if symbol:
+    sheet.prepare_quote(symbol)
     overview = sheet.load_overview(symbol)
     history = load_history(symbol, "5y")
     known = bool(overview) or (history is not None and not history.empty)
@@ -48,6 +49,8 @@ if not known:  # pas de symbole, ou un symbole inconnu de Yahoo : on propose de 
 
 kind = company.quote_type(symbol, overview)
 stock = company.is_stock(kind)
+if stock:
+    sheet.prepare_stock(symbol)
 name = company.known_name(symbol) or company.tidy_name(overview) or symbol
 currency = overview.get("currency", "")
 unit = "pb" if symbol in company.RATE_SYMBOLS else "%"
