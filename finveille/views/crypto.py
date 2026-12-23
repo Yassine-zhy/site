@@ -8,7 +8,7 @@ import streamlit as st
 
 import showpieces
 import theme
-from coins import CSS as SEARCH_CSS, search_box
+from coins import CSS as SEARCH_CSS, hero_pieces, search_box
 from core.crypto import fear_greed_label, source_label
 from theme import esc, safe_url
 from ui import api_keys, load_articles, load_crypto, load_fear_greed, realtime_note
@@ -23,10 +23,7 @@ theme.page_header(
        f": {source}, actualisés toutes les 5 minutes." if live
        else f"Cours en euros ({source}), mis à jour toutes les 5 minutes."),
     eyebrow="Crypto", accent="en euros.", art="crypto",
-    # la maquette : les trois premières, hors pièces stables (leur cours ne bouge pas, leur filet ne dirait rien)
-    obj_data={"coins": [{"sym": c.symbol.upper(), "name": c.name, "price": f"{theme.price(c.price)} €",
-                         "c": None if c.change_24h is None else round(c.change_24h, 2)}
-                        for c in coins if c.symbol.upper() not in {"USDT", "USDC", "DAI"}][:3]},
+    obj_data={"coins": hero_pieces(coins)},
 )
 
 # Chercher une cryptomonnaie, quelle qu'elle soit : ses résultats mènent à sa fiche

@@ -224,6 +224,22 @@ function installVisit() {
   mark();
 }
 
+// --- La fenêtre « Page not found » de Streamlit, en français ----------------------------------------------------------
+function installFrench() {
+  if (window.__fvFrench) return;
+  window.__fvFrench = true;
+  const words = { "Page not found": "Cette page n'existe pas",
+    "The page that you have requested does not seem to exist. Running the app's main page.": "L'adresse est fausse, ou la page a changé de nom. Voici l'accueil : tout le site est dans le menu du haut." };
+  const translate = () => {
+    const dialog = document.querySelector('[role="dialog"] h2')?.closest('[role="dialog"]');
+    if (!dialog) return;
+    const walker = document.createTreeWalker(dialog, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) { const french = words[walker.currentNode.data.trim()]; if (french) walker.currentNode.data = french; }
+  };
+  new MutationObserver((changes) => { if (changes.some((c) => c.addedNodes.length)) translate(); }).observe(document.body, { childList: true });
+  translate();
+}
+
 // --- Le quiz au clavier : A à D (ou 1 à 4) choisit une carte, Entrée passe à la suite ---------------------------------
 function installQuizKeys() {
   if (window.__fvQuizKeys) return;
@@ -256,6 +272,7 @@ export function show(data) {
   installQuizKeys();
   installShare();
   installVisit();
+  installFrench();
   installPhotos();
   installCities();
   if (data?.scene === "none" || !webgl()) { world?.release(); return () => {}; }   // pas de décor derrière la page (étape 42)
