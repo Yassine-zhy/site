@@ -11,7 +11,7 @@ import { asset, keyLight, metal, session, canvas, texture, normalMap } from "./s
 
 // --- Les pièces de Blender, chargées une fois : { nom : [{ geo, mat }] } ---------------------------------------------
 let kitPromise = null;
-function cityKit() {
+export function cityKit() {
   return (kitPromise ??= new GLTFLoader().loadAsync(asset("city.glb")).then((file) => {
     const kit = {};
     for (const node of file.scene.children) {
@@ -88,6 +88,7 @@ function lightsCanvas(kind) {   // la nuit : des étages encore au travail, des 
 
 // --- Les formes ------------------------------------------------------------------------------------------------------
 const STYLES = [["setback", "stone"], ["round", "glass"], ["slant", "bands"], ["fins", "fins"], ["circle", "glass"], ["taper", "glass"], ["round", "bands"], ["setback", "fins"]];
+const CURB = 0.035;   // la hauteur d'un trottoir
 const PLAN = { setback: "square", round: "round", fins: "chamfer", taper: "square", circle: "circle", slant: "square", plain: "square" };
 const CROWN = { setback: 1.57, round: 0.24, fins: 0.44, taper: 0.97, circle: 0.18, slant: 0.68, plain: 0.16 };
 function outline(plan) {   // les mêmes contours que dans tools/blender/city.py, dans le sens où la façade regarde dehors
@@ -157,7 +158,7 @@ function streets(pal, W, D, roads, cross, roadW, crossW) {
     }
   });
 }
-function glow(W, D, spots) {
+export function glow(W, D, spots) {
   return canvas(512, Math.round(512 * D / W), (x, w, h) => {
     x.fillStyle = "#06080e"; x.fillRect(0, 0, w, h);
     x.globalCompositeOperation = "lighter";
@@ -169,11 +170,89 @@ function glow(W, D, spots) {
   });
 }
 
+// Semer des pièces de Blender : une seule instance par matière. `places` : [x, y, z, angle, taille].
+const dummy = new THREE.Object3D();
+export const scatter = (root, shared, parts, places, mats, colors = null) => {
+  for (const { geo, mat } of parts || []) {
+    const m = new THREE.InstancedMesh(geo, mats[mat] || shared[mat] || shared.stone, places.length);
+    places.forEach(([x, y, z, turn, s], i) => {
+      dummy.position.set(x, y, z); dummy.rotation.set(0, turn, 0); dummy.scale.setScalar(s); dummy.updateMatrix();
+      m.setMatrixAt(i, dummy.matrix);
+      if (colors?.[mat]) m.setColorAt(i, colors[mat][i]);
+    });
+    m.castShadow = !isPhone();
+    m.receiveShadow = true;
+    m.raycast = () => {};
+    root.add(m);
+  }
+};
+
+// L'architecte : les matières du quartier et `build`, qui monte une tour. Partagé avec Comparer et Suivi (districts.js).
+export function architect(pal, rnd, root) {
+  const phone = isPhone();
+  const sheets = {};
+  const facadeMat = (kind, tint) => {
+    const s = (sheets[kind] ??= (() => {
+      const c = facadeCanvases(kind), tile = (t) => { t.repeat.setScalar(LIGHTS / TILE); return t; };
+      return { map: tile(texture(c.color, { srgb: true, repeat: true })), roughnessMap: tile(texture(c.orm, { repeat: true })),
+        normalMap: phone ? null : tile(normalMap(c.height, 1.6, true)), emissiveMap: pal.dark ? texture(lightsCanvas(kind), { srgb: true, repeat: true }) : null };
+    })());
+    const m = new THREE.MeshStandardMaterial({ map: s.map, roughnessMap: s.roughnessMap, metalnessMap: s.roughnessMap, normalMap: s.normalMap,
+      roughness: 1, metalness: 1, color: new THREE.Color(tint).multiplyScalar(pal.dark ? 0.75 : 1) });
+    if (pal.dark) { m.emissiveMap = s.emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 0; }
+    m.userData.lit = pal.dark ? 1.25 : 0;
+    return m;
+  };
+  const std = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
+  const shared = {
+    stone: std(pal.dark ? 0x5c5f67 : 0xd9d4ca), deck: std(pal.dark ? 0x3a3d44 : 0xa8a9a8, { roughness: 0.95 }),
+    frame: metal(pal.dark ? 0x9298a3 : 0xb4b9c0, 0.32), plant: std(pal.dark ? 0x565a63 : 0xb6b9bd, { metalness: 0.4, roughness: 0.5 }),
+    lobby: new THREE.MeshPhysicalMaterial({ color: pal.dark ? 0x3a2f22 : 0x33444f, roughness: 0.08, metalness: 0.5,
+      emissive: pal.dark ? 0xffc88e : 0x000000, emissiveIntensity: pal.dark ? 0.5 : 0 }),
+    leaf: std(pal.dark ? 0x3d5a3a : 0x6f9450, { roughness: 0.95 }), paint: std(0xf2f2ee), beacon: new THREE.MeshBasicMaterial({ color: 0xff5148 }),
+  };
+  const crownMat = (c, tone) => {   // la séance : le bandeau du sommet, vert ou rouge ; gris sans cours
+    const col = tone ?? (c == null ? (pal.dark ? 0x6a6e78 : 0xa9adb3) : session(pal, c));
+    return new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2, emissive: col, emissiveIntensity: pal.dark ? 0.55 : 0.1 });
+  };
+  const cast = (m) => { m.castShadow = !phone; m.receiveShadow = true; return m; };
+  const TINTS = { glass: [0xffffff, 0xd8ecff, 0xe2f2ee], stone: [0xffffff, 0xf3dfc8, 0xe6e6e8], bands: [0xffffff, 0xf0e8dc], fins: [0xffffff, 0xc9ccd2] };
+
+  // --- les tours. En attendant les pièces de Blender : le fût et un toit plat de la couleur de la séance.
+  const build = (t, i, { style, kind, w, d, h, x, z, delay, front, y = CURB, tone = null }) => {
+    const g = new THREE.Group(), body = new THREE.Group(), facade = facadeMat(kind, TINTS[kind][i % TINTS[kind].length]), crown = crownMat(t.c, tone);
+    if (!front) facade.userData.lit *= 0.6;
+    const foot = front ? 0.345 * w : 0, tall = Math.max(CELL * 2, h - foot);
+    const wall = cast(new THREE.Mesh(shaft(PLAN[style], w, d, tall, rnd()), facade));
+    wall.position.y = foot;
+    const lid = cast(new THREE.Mesh(new THREE.BoxGeometry(w * 0.98, 0.08, d * 0.98), crown));
+    lid.position.y = h;
+    body.add(wall, lid);
+    body.scale.y = 0.001;
+    g.add(body);
+    g.position.set(x, y, z);
+    tag(g, i);
+    root.add(g);
+    const dress = (kit) => {
+      body.remove(lid);
+      for (const [name, y] of front ? [[`${style}_base`, 0], [`${style}_top`, h]] : [["plain_top", h]]) for (const { geo, mat } of kit[name] || []) {
+        const part = cast(new THREE.Mesh(mat === "facade" ? wrapFacade(geo, w) : geo, mat === "facade" ? facade : mat === "session" ? crown : shared[mat] || shared.stone));
+        part.scale.set(w, front ? w : 0.72, d);
+        part.position.y = y;
+        part.userData = { ...wall.userData };
+        body.add(part);
+      }
+    };
+    return { ...t, h, top: h + CROWN[style] * w, x, z, g, body, facade, delay, dress };
+  };
+  return { shared, std, cast, build };
+}
+
 export function skyline(data, pal, scene) {
   const phone = isPhone(), root = new THREE.Group(), rnd = random(7), given = (data.towers || []).slice(0, 8);
   const n = Math.max(1, given.length), step = 2.6, fw = 1.15, W = n * step + 1.4;
   // une avenue devant, une rue entre les deux rangs, une rue transversale entre deux entreprises du jour
-  const GW = W + 0.6, GD = 5.7, cz = -0.6, ROADS = [1.5, -1.25], roadW = 0.56, crossW = 0.4, CURB = 0.035;
+  const GW = W + 0.6, GD = 5.7, cz = -0.6, ROADS = [1.5, -1.25], roadW = 0.56, crossW = 0.4;
   const cross = [...Array(n - 1).keys()].map((k) => (k + 1 - n / 2) * step);
   keyLight(scene, pal, { reach: Math.max(10, GW * 0.6), at: [-9, 13, 10], power: pal.dark ? 1.9 : 1.9, color: pal.dark ? 0xaebdf0 : 0xfff0da, map: 4096 });
 
@@ -216,61 +295,7 @@ export function skyline(data, pal, scene) {
 
   // --- les matières du quartier
   const wmax = Math.max(...given.map((t) => t.w || 1), ...(data.crowd || []).map((t) => t.w || 1), 1);
-  const sheets = {};
-  const facadeMat = (kind, tint) => {
-    const s = (sheets[kind] ??= (() => {
-      const c = facadeCanvases(kind), tile = (t) => { t.repeat.setScalar(LIGHTS / TILE); return t; };
-      return { map: tile(texture(c.color, { srgb: true, repeat: true })), roughnessMap: tile(texture(c.orm, { repeat: true })),
-        normalMap: phone ? null : tile(normalMap(c.height, 1.6, true)), emissiveMap: pal.dark ? texture(lightsCanvas(kind), { srgb: true, repeat: true }) : null };
-    })());
-    const m = new THREE.MeshStandardMaterial({ map: s.map, roughnessMap: s.roughnessMap, metalnessMap: s.roughnessMap, normalMap: s.normalMap,
-      roughness: 1, metalness: 1, color: new THREE.Color(tint).multiplyScalar(pal.dark ? 0.75 : 1) });
-    if (pal.dark) { m.emissiveMap = s.emissiveMap; m.emissive.set(0xffffff); m.emissiveIntensity = 0; }
-    m.userData.lit = pal.dark ? 1.25 : 0;
-    return m;
-  };
-  const std = (color, o) => new THREE.MeshStandardMaterial({ color, roughness: 0.7, ...o });
-  const shared = {
-    stone: std(pal.dark ? 0x5c5f67 : 0xd9d4ca), deck: std(pal.dark ? 0x3a3d44 : 0xa8a9a8, { roughness: 0.95 }),
-    frame: metal(pal.dark ? 0x9298a3 : 0xb4b9c0, 0.32), plant: std(pal.dark ? 0x565a63 : 0xb6b9bd, { metalness: 0.4, roughness: 0.5 }),
-    lobby: new THREE.MeshPhysicalMaterial({ color: pal.dark ? 0x3a2f22 : 0x33444f, roughness: 0.08, metalness: 0.5,
-      emissive: pal.dark ? 0xffc88e : 0x000000, emissiveIntensity: pal.dark ? 0.5 : 0 }),
-    leaf: std(pal.dark ? 0x3d5a3a : 0x6f9450, { roughness: 0.95 }), paint: std(0xf2f2ee), beacon: new THREE.MeshBasicMaterial({ color: 0xff5148 }),
-  };
-  const crownMat = (c) => {   // la séance : le bandeau du sommet, vert ou rouge ; gris sans cours
-    const col = c == null ? (pal.dark ? 0x6a6e78 : 0xa9adb3) : session(pal, c);
-    return new THREE.MeshPhysicalMaterial({ color: col, roughness: 0.4, clearcoat: 0.6, clearcoatRoughness: 0.2, emissive: col, emissiveIntensity: pal.dark ? 0.55 : 0.1 });
-  };
-  const cast = (m) => { m.castShadow = !phone; m.receiveShadow = true; return m; };
-  const TINTS = { glass: [0xffffff, 0xd8ecff, 0xe2f2ee], stone: [0xffffff, 0xf3dfc8, 0xe6e6e8], bands: [0xffffff, 0xf0e8dc], fins: [0xffffff, 0xc9ccd2] };
-
-  // --- les tours. En attendant les pièces de Blender : le fût et un toit plat de la couleur de la séance.
-  const build = (t, i, { style, kind, w, d, h, x, z, delay, front }) => {
-    const g = new THREE.Group(), body = new THREE.Group(), facade = facadeMat(kind, TINTS[kind][i % TINTS[kind].length]), crown = crownMat(t.c);
-    if (!front) facade.userData.lit *= 0.6;
-    const foot = front ? 0.345 * w : 0, tall = Math.max(CELL * 2, h - foot);
-    const wall = cast(new THREE.Mesh(shaft(PLAN[style], w, d, tall, rnd()), facade));
-    wall.position.y = foot;
-    const lid = cast(new THREE.Mesh(new THREE.BoxGeometry(w * 0.98, 0.08, d * 0.98), crown));
-    lid.position.y = h;
-    body.add(wall, lid);
-    body.scale.y = 0.001;
-    g.add(body);
-    g.position.set(x, CURB, z);
-    tag(g, i);
-    root.add(g);
-    const dress = (kit) => {
-      body.remove(lid);
-      for (const [name, y] of front ? [[`${style}_base`, 0], [`${style}_top`, h]] : [["plain_top", h]]) for (const { geo, mat } of kit[name] || []) {
-        const part = cast(new THREE.Mesh(mat === "facade" ? wrapFacade(geo, w) : geo, mat === "facade" ? facade : mat === "session" ? crown : shared[mat] || shared.stone));
-        part.scale.set(w, front ? w : 0.72, d);
-        part.position.y = y;
-        part.userData = { ...wall.userData };
-        body.add(part);
-      }
-    };
-    return { ...t, h, top: h + CROWN[style] * w, x, z, g, body, facade, delay, dress };
-  };
+  const { shared, std, cast, build } = architect(pal, rnd, root);
   const towers = given.map((t, k) => {
     const [style, kind] = STYLES[k % STYLES.length];
     return build(t, k, { style, kind, w: fw, d: fw, h: 1.6 + 4.4 * Math.sqrt((t.w || 1) / wmax), x: (k - (n - 1) / 2) * step, z: 0, delay: 0.2 + k * 0.1, front: true });
@@ -292,20 +317,7 @@ export function skyline(data, pal, scene) {
   }
   root.add(pad);
 
-  // --- la rue, semée dès que les pièces de Blender arrivent : une seule instance par matière
-  const dummy = new THREE.Object3D();
-  const scatter = (parts, places, mats, colors = null) => {
-    for (const { geo, mat } of parts || []) {
-      const m = new THREE.InstancedMesh(geo, mats[mat] || shared[mat] || shared.stone, places.length);
-      places.forEach(([x, y, z, turn, s], i) => {
-        dummy.position.set(x, y, z); dummy.rotation.set(0, turn, 0); dummy.scale.setScalar(s); dummy.updateMatrix();
-        m.setMatrixAt(i, dummy.matrix);
-        if (colors?.[mat]) m.setColorAt(i, colors[mat][i]);
-      });
-      cast(m).raycast = () => {};
-      root.add(m);
-    }
-  };
+  // --- la rue, semée dès que les pièces de Blender arrivent
   const clear = (x) => cross.every((v) => Math.abs(x - v) > crossW / 2 + 0.24);
   const treesAt = [[], []];
   for (const [z, gap] of [[ROADS[0] - roadW / 2 - 0.15, 0.62], [ROADS[0] + roadW / 2 + 0.17, 0.62], [ROADS[1] - roadW / 2 - 0.2, 0.62], [ROADS[1] + roadW / 2 + 0.13, 0.7]]) {
@@ -326,13 +338,13 @@ export function skyline(data, pal, scene) {
     everyone.forEach((t) => t.dress(kit));
     const green = (list) => list.map(() => new THREE.Color().setHSL(0.25 + rnd() * 0.05, pal.dark ? 0.3 : 0.38, (pal.dark ? 0.24 : 0.36) + rnd() * 0.08));
     const wood = { bark: std(pal.dark ? 0x4a3b30 : 0x6b5644, { vertexColors: true, roughness: 0.95 }), leaf_tree: std(0xffffff, { vertexColors: true, roughness: 0.95 }) };
-    ["tree_a", "tree_b"].forEach((name, i) => scatter(kit[name], treesAt[i], wood, { leaf_tree: green(treesAt[i]) }));
+    ["tree_a", "tree_b"].forEach((name, i) => scatter(root, shared, kit[name], treesAt[i], wood, { leaf_tree: green(treesAt[i]) }));
     const coat = new THREE.MeshPhysicalMaterial({ vertexColors: true, roughness: 0.35, metalness: 0.25, clearcoat: 1, clearcoatRoughness: 0.08 });
-    scatter(kit.car, carsAt, { paint_car: coat, glass_car: std(0x12161c, { roughness: 0.06, metalness: 0.6 }), tyre: std(0x17181a, { roughness: 0.9 }),
+    scatter(root, shared, kit.car, carsAt, { paint_car: coat, glass_car: std(0x12161c, { roughness: 0.06, metalness: 0.6 }), tyre: std(0x17181a, { roughness: 0.9 }),
       head: pal.dark ? new THREE.MeshBasicMaterial({ color: 0xfff1d0 }) : std(0xf4f6f8, { roughness: 0.2 }),
       tail: pal.dark ? new THREE.MeshBasicMaterial({ color: 0xff4038 }) : std(0xb3231c, { roughness: 0.3 }) },
     { paint_car: carsAt.map((_, i) => paints[(i * 7 + Math.floor(i / 3)) % paints.length]) });
-    scatter(kit.lamp, lampAt.map(([x, z, s]) => [x, CURB, z, s > 0 ? 0 : Math.PI, 0.62]),
+    scatter(root, shared, kit.lamp, lampAt.map(([x, z, s]) => [x, CURB, z, s > 0 ? 0 : Math.PI, 0.62]),
       { bulb: pal.dark ? new THREE.MeshBasicMaterial({ color: 0xffdca6 }) : std(0xf4f1ea) });
     fresh = true;
   }).catch(() => {});   // sans le fichier, les tours simples restent

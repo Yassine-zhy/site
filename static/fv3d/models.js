@@ -14,10 +14,13 @@ import {
   THREE, RoundedBoxGeometry, mat, metal, lights, plinth, disc, engraving, changeColor, signed, phase, overshoot,
   isLand, onSphere, random, tag, pickFrom, facadeTexture, facadeBox, cardTexture, atmosphere, lightTube,
 } from "./kit.js";
-import { ATELIER } from "./atelier.js";
 import { globe } from "./globe.js";
 import { coins } from "./coins.js";
 import { skyline } from "./skyline.js";
+import { duel, lens } from "./districts.js";
+import { bars, ring, stairs, ridges } from "./charts.js";
+import { paper, bookmark, books, quiz, member } from "./desk.js";
+import { bell, orb, gear, console3d, logo } from "./objects.js";
 import { isPhone } from "./phone.js";
 
 // --- Le CAC 40 en maquette (l'accueil) ---------------------------------------------------------------------------
@@ -295,121 +298,5 @@ function cityLight(scene, pal, reach, at = [-8, 13, 7]) {   // le soleil de l'ap
 
 const WHITE = new THREE.Color(1, 1, 1);
 
-// --- La sphère de l'assistant (et la main du quiz) ---------------------------------------------------------------
-// Une coque de verre ; dedans, un réseau de neurones en lumière autour d'un cœur ; autour, trois orbites portent les
-// fiches des dépêches dont l'assistant se sert pour répondre.
-function sourceCard(pal, seed, w = 0.66, h = 0.45) {
-  const m = new THREE.MeshStandardMaterial({ color: pal.dark ? 0x0f1a3a : 0xe6ecf8, metalness: 0.4, roughness: 0.25,
-    emissive: pal.dark ? 0xffffff : 0x2f5bea, emissiveMap: cardTexture(seed), emissiveIntensity: 1.1 });
-  m.userData.role = "glass";
-  const card = new THREE.Mesh(new RoundedBoxGeometry(w, h, 0.025, 2, 0.02), m);
-  card.castShadow = true;
-  return card;
-}
-function orb(data, pal, scene) {
-  lights(scene, pal, { reach: 4.2, map: 1024 });
-  const root = new THREE.Group();
-  root.add(disc(pal, 1.9));
-  if (data.variant === "quiz") return hand(root, pal);
-  // le socle tourné, avec sa gorge de lumière
-  const base = new THREE.Mesh(new THREE.LatheGeometry([[0, 0], [0.95, 0], [0.98, 0.05], [0.9, 0.12], [0.55, 0.16], [0.5, 0.3],
-    [0.3, 0.34], [0, 0.34]].map(([x, y]) => new THREE.Vector2(x, y)), 96), metal(pal));
-  const groove = new THREE.Mesh(new THREE.TorusGeometry(0.93, 0.012, 8, 128).rotateX(Math.PI / 2),
-    new THREE.MeshBasicMaterial({ color: pal.brand.clone().multiplyScalar(2) }));
-  groove.position.y = 0.08;
-  groove.userData.noEdges = true;
-  root.add(base, groove);
-  const core = new THREE.Group();
-  core.position.y = 2.15;
-  root.add(core);
-  const shell = new THREE.Mesh(new THREE.SphereGeometry(1.2, 96, 64), mat(pal.porcelain, { opacity: pal.dark ? 0.38 : 0.45 }));
-  shell.userData.noEdges = true;
-  const net = new THREE.IcosahedronGeometry(0.82, 2);
-  const lattice = new THREE.LineSegments(new THREE.EdgesGeometry(net, 1), new THREE.LineBasicMaterial({
-    color: pal.brand.clone().multiplyScalar(1.6), transparent: true, opacity: 0, depthWrite: false }));
-  const seen = new Map();   // les nœuds : un par sommet du réseau
-  const p = net.attributes.position;
-  for (let i = 0; i < p.count; i++) seen.set(`${p.getX(i).toFixed(3)},${p.getY(i).toFixed(3)},${p.getZ(i).toFixed(3)}`, [p.getX(i), p.getY(i), p.getZ(i)]);
-  const nodes = new THREE.InstancedMesh(new THREE.SphereGeometry(0.028, 10, 8), new THREE.MeshBasicMaterial({ color: pal.ink.clone().multiplyScalar(1.5) }), seen.size);
-  [...seen.values()].forEach((v, i) => nodes.setMatrixAt(i, new THREE.Matrix4().setPosition(...v)));
-  const heart = new THREE.Mesh(new THREE.SphereGeometry(0.26, 32, 24), new THREE.MeshBasicMaterial({ color: pal.violet.clone().multiplyScalar(2.2) }));
-  core.add(lattice, nodes, heart, shell, atmosphere(1.26, pal.brand, pal.dark ? 1.2 : 0.5));
-  const orbits = [[2.0, 0.32, 0.1], [1.75, -0.5, 0.6], [2.25, 0.9, -0.4]].map(([r, tx, tz]) => {
-    const g = new THREE.Group();
-    g.rotation.set(Math.PI / 2 + tx * 0.35, 0, tz * 0.35);
-    const ring = new THREE.Mesh(new THREE.TorusGeometry(r, 0.006, 6, 220),
-      new THREE.MeshBasicMaterial({ color: pal.brand.clone().multiplyScalar(1.4), transparent: true, opacity: 0.7 }));
-    ring.userData.noEdges = true;
-    g.add(ring);
-    core.add(g);
-    return { g, r };
-  });
-  // chaque fiche porte une des questions suggérées de la page : un clic la pose à l'assistant
-  const questions = data.questions || [];
-  const cards = [];
-  orbits.forEach((o, i) => [0, 1].forEach((j) => {
-    const n = i * 2 + j, card = sourceCard(pal, n + 3);
-    tag(card, n);
-    o.g.add(card);
-    cards.push({ card, o, a: j * Math.PI + i * 0.9, delay: 0.6 + n * 0.12, question: questions[n % Math.max(1, questions.length)] });
-  }));
-  let hover = null;
-  return {
-    root, view: { pos: [0.6, 3.7, 9.6], look: [0, 1.85, 0], fov: 30, aspect: 1.15 }, intro: 2.4,
-    update(t) {
-      const k = overshoot(t, 0.05, 0.8);
-      shell.scale.setScalar(Math.max(0.001, k));
-      heart.scale.setScalar(Math.max(0.001, phase(t, 0.3, 0.6)));
-      lattice.material.opacity = phase(t, 0.4, 0.9) * 0.75;
-      nodes.scale.setScalar(Math.max(0.001, phase(t, 0.6, 0.6)));
-      let moving = t < 2.4;
-      for (const c of cards) {   // les fiches rejoignent leur orbite, face au regard ; la fiche visée grandit
-        const q = phase(t, c.delay, 0.9), a = c.a + (1 - q) * 1.4;
-        c.card.position.set(Math.cos(a) * c.o.r * q, Math.sin(a) * c.o.r * q, 0);
-        c.card.rotation.set(-Math.PI / 2, 0, 0);
-        const s = Math.max(0.001, q) * (c === hover ? 1.25 : 1);
-        if (Math.abs(c.card.scale.x - s) > 0.002) { c.card.scale.setScalar(c.card.scale.x + (s - c.card.scale.x) * 0.3); moving = true; }
-      }
-      return moving;
-    },
-    pick: (ray) => (questions.length ? pickFrom(ray, cards.map((c) => c.card), (id) => cards[id].question, (id) => cards[id].question) : null),
-    setHover(id) { hover = id == null || id === "all" ? null : cards[id]; },
-  };
-}
-function hand(root, pal) {   // quatre réponses en éventail ; la bonne se lève, et son « ? » s'allume
-  const glyph = engraving("?", pal, { scale: 0.7 });
-  const cards = [0, 1, 2, 3].map((i) => {
-    const right = i === 2;
-    const c = sourceCard(pal, 20 + i, 1.1, 1.55);
-    if (right) {
-      const mark = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.8), mat(pal.porcelain, { map: glyph.map, bump: glyph.bump, bumpScale: 2 }));
-      mark.position.z = 0.016;
-      mark.userData.noEdges = true;
-      c.add(mark);
-      c.material = c.material.clone();
-      c.material.emissiveIntensity = 0.2;
-      const frame = new THREE.Mesh(new THREE.TorusGeometry(0.62, 0.012, 6, 4, Math.PI * 2).rotateZ(Math.PI / 4),
-        new THREE.MeshBasicMaterial({ color: pal.brand.clone().multiplyScalar(1.8) }));
-      frame.scale.set(0.82, 1.15, 1);
-      frame.userData.noEdges = true;
-      c.add(frame);
-    }
-    root.add(c);
-    return { c, i, right };
-  });
-  return {
-    root, view: { pos: [0.3, 3.2, 9.4], look: [0, 1.35, 0], fov: 30, aspect: 1.15 }, intro: 2,
-    update(t) {
-      for (const it of cards) {
-        const k = phase(t, 0.2 + it.i * 0.15, 0.7);
-        const a = (it.i - 1.5) * 0.26 * k;
-        it.c.position.set(Math.sin(a) * 2.6, 0.85 + Math.cos(a) * 0.35 - 0.35 + (it.right ? 0.55 * phase(t, 1.2, 0.6) : 0), -Math.abs(it.i - 1.5) * 0.08);
-        it.c.rotation.set(-0.08, 0, -a);
-        it.c.scale.setScalar(Math.max(0.001, k));
-      }
-      return t < 2;
-    },
-  };
-}
-
-export const MODELS = { city, skyline, globe, coins, orb, ...ATELIER };
+export const MODELS = { city, skyline, globe, coins, orb, quiz, paper, bookmark, books, member, bars, ring, stairs, ridges, duel, lens,
+  bell, gear, console: console3d, logo };
