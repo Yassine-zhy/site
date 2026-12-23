@@ -134,8 +134,8 @@ with log:
             for number, suggestion in enumerate(SUGGESTIONS):
                 st.button(suggestion, key=f"suggest_{number}", on_click=ask, args=(suggestion,))
         if not engines:
-            st.caption("Pour des réponses rédigées, ajoute une clé gratuite GEMINI_API_KEY ou GROQ_API_KEY dans les "
-                       "secrets (guide 24). En attendant, l'assistant cherche dans les dépêches et le glossaire.")
+            # sans clé d'IA (guide 24) : le visiteur lit ce que la page sait faire, pas comment la configurer
+            st.caption("L'assistant cherche ta réponse dans les dépêches du moment et dans le glossaire.")
 
     for turn in history:
         show_turn(turn)

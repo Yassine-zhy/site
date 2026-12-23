@@ -106,10 +106,10 @@ def crawler_text(site: str = SITE) -> str:
                     for path, name, what in PAGES if what)
     legal = " · ".join(f'<a href="{escape(site)}/{escape(path)}">{escape(name)}</a>' for path, name, what in PAGES if not what)
     return (
-        '<style>#fv-seo{max-width:760px;margin:0 auto;padding:48px 20px;font:16px/1.6 system-ui,sans-serif;color:#1d1d1f}'
+        '<style>#fv-seo{max-width:760px;margin:0 auto;padding:48px 20px;font:16px/1.6 system-ui,sans-serif;color:#0c1836}'
         '#fv-seo h1{font-size:34px;margin:0 0 8px}#fv-seo a{color:#1f4ed8}'
         'body:has([data-testid="stMainBlockContainer"] [data-testid="stElementContainer"]) #fv-seo{display:none}'
-        '@media (prefers-color-scheme:dark){#fv-seo{color:#f5f5f7}#fv-seo a{color:#6f95ff}}</style>'
+        '@media (prefers-color-scheme:dark){#fv-seo{color:#f0f4ff}#fv-seo a{color:#6f95ff}}</style>'
         '<main id="fv-seo"><h1>FinVeille</h1>'
         f'<p>{escape(DESCRIPTION)}</p>'
         '<p>La veille économique, financière et des marchés mondiaux, en français : actualité, marchés, bourses '

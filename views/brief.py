@@ -6,6 +6,7 @@ from urllib.parse import quote
 import streamlit as st
 
 import showpieces
+import scene3d
 import theme
 from core import analytics, assistant, capacity, images, storage
 from core.brief import HEADLINE_INSTRUMENTS, Brief, front_page, market_sentence, upcoming_events
@@ -61,11 +62,11 @@ brief = Brief(
 )
 
 # --- Affichage -----------------------------------------------------------------------------------
-theme.page_header("Le brief du jour", "L'essentiel de l'actualité financière, rédigé automatiquement à partir du fil.",
-                  eyebrow="Actualité", accent="du jour.", art="brief")
 minutes = max(1, round(len(brief.to_markdown().split()) / 220))  # environ 220 mots lus par minute
-st.html(f'<p class="fv-edition-line">Édition du {esc(brief.date_label)}, {len(recent)} dépêches analysées, '
-        f"lecture {minutes} min</p>")
+theme.page_header("Le brief du jour", "L'essentiel de l'actualité financière, rédigé automatiquement à partir du fil.",
+                  eyebrow="Actualité", accent="du jour.", art="brief",
+                  extra=f'<dl class="fv-edition"><div><dt>Édition du</dt><dd>{esc(theme.fr_day(now.astimezone(theme.DISPLAY_TZ)))}</dd></div>'
+                        f"<div><dt>Dépêches lues</dt><dd>{len(recent)}</dd></div><div><dt>Lecture</dt><dd>{minutes} min</dd></div></dl>")
 
 # --- La première page : la manchette des marchés, l'histoire la plus reprise en très grand, les autres dessous (étape 66)
 stories = sorted(headlines, key=lambda item: (item[2], analytics.weighty(item[1])), reverse=True)
@@ -111,8 +112,10 @@ with left:
         st.html(theme.card(f'<ul class="fv-ranking">{rows}</ul>'))
     theme.section("Les sujets qui montent", "24 h")
     if topics:
+        most = max(max(count, before) for _, count, before in topics)
         items = "".join(
             f'<li><a href="/?q={quote(term)}" target="_self">{esc(term)}</a>'
+            f'<span class="fv-topic-bar" aria-hidden="true"><i style="width:{count / most:.0%}"></i><u style="left:{before / most:.0%}"></u></span>'
             f"<small>{count} dépêches, {'nouveau' if before == 0 else f'{before} avant'}</small></li>"
             for term, count, before in topics
         )
@@ -125,14 +128,15 @@ with right:
         rows = "".join(f"<li><span>{esc(event)}</span><span>{theme.fr_day(day)}</span></li>" for day, event in agenda)
         st.html(theme.card(f'<ul class="fv-agenda">{rows}</ul>'))
     theme.section("Le mot du jour")
-    st.html(f'<div class="fv-word"><small>{esc(GLOSSARY[word][0])}</small><h3>{esc(word)}</h3>'
-            f"<p>{esc(GLOSSARY[word][1])}</p></div>")
+    st.html(f'<a class="fv-word is-brand" href="./glossary" target="_self"><small>{esc(GLOSSARY[word][0])}</small><h3>{esc(word)}</h3>'
+            f'<p>{esc(GLOSSARY[word][1])}</p><img src="{esc(scene3d.picture("glossary") or "")}" alt="" loading="lazy">'
+            "<span>Voir tout le glossaire</span></a>")
 
-st.download_button("Télécharger le brief (.md)", data=brief.to_markdown().encode("utf-8"),
-                   file_name=f"finveille-brief-{date.today().isoformat()}.md", mime="text/markdown",
-                   icon=":material/download:")
-st.caption("Format Markdown : il s'ouvre dans n'importe quel éditeur de texte et s'affiche joliment sur GitHub ou "
-           "Notion. Brief généré automatiquement, sans conseil en investissement.")
+with st.container(horizontal=True, vertical_alignment="center", gap="medium"):
+    st.download_button("Garder ce brief", data=brief.to_markdown().encode("utf-8"),
+                       file_name=f"finveille-brief-{date.today().isoformat()}.md", mime="text/markdown",
+                       icon=":material/download:", help="Un fichier texte (.md), qui s'ouvre partout.")
+    st.caption("Brief généré automatiquement, sans conseil en investissement.")
 
 # --- Recevoir le brief par e-mail (l'ancre permet le lien /brief#newsletter des pages pour Google) -----------------
 st.html('<div id="newsletter"></div>')

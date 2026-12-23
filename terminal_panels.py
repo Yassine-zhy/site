@@ -814,7 +814,7 @@ MONITOR = (
 )
 MAIN = ("SPX", "IXIC", "CAC", "EURUSD", "OR", "BTC")  # les six cases du téléphone
 SPARK_DAYS = 22  # une séance par jour ouvré : un mois
-TREND = {"light": ("#1a7f37", "#d1242f", "#8e8e93"), "dark": ("#34c759", "#ff453a", "#8e8e93")}  # les jetons du site
+TREND = {"light": ("#0f7a45", "#c9203d", "#8290ae"), "dark": ("#5fe0a0", "#ff6b84", "#8290ae")}  # les jetons du site
 UP, DOWN, FLAT = TREND["light"]
 
 
@@ -1020,7 +1020,7 @@ def price_chart(frame: pd.DataFrame, name: str = "") -> alt.LayerChart:
     """Le grand graphique du terminal : la ligne du cours et son aire, la moyenne mobile à 50 séances, une grille discrète,
     l'axe des prix à droite et le dernier cours étiqueté en bleu. Clair ou sombre, comme la page ; une info-bulle au survol."""
     dark = theme.chart_mode() == "dark"
-    ink, muted, grid = theme.SERIES_COLORS[0], "#a1a1a6" if dark else "#6e6e73", "#2a2a2e" if dark else "#e5e5ea"
+    ink, muted, grid = theme.SERIES_COLORS[0], "#a3b0cf" if dark else "#55617d", "#1e2947" if dark else "#dde4f1"
     last = float(frame["close"].iloc[-1])
     decimals = 4 if last < 10 else 2 if last < 10_000 else 0
     fmt = f",.{decimals}f"

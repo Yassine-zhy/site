@@ -101,7 +101,7 @@ with chart_column, st.container(key="fvchart_compare"):
     st.altair_chart(theme.french(chart), width="stretch")
 with rank_column:
     finish = {s: float(rebased[s].dropna().iloc[-1]) for s in selected if rebased[s].notna().any()}
-    st.html(showpieces.STYLE + showpieces.ranking_html(shapes.ranking(finish), names, colors, logos))
+    st.html(showpieces.STYLE + theme.card(showpieces.ranking_html(shapes.ranking(finish), names, colors, logos)))
 st.caption("Cours ajustés des dividendes et des divisions d'actions. Les devises ne sont pas converties : "
            "on compare des évolutions en %, pas des prix.")
 
@@ -218,7 +218,7 @@ if best["Sharpe maximal"]["sharpe"] < 0:
             "d'autres entreprises.", icon=":material/info:")
 st.caption(
     f"Chaque point gris est une répartition tirée au hasard ({theme.fr_number(len(portfolios), 0)} au total) entre "
-    "ces entreprises. La ligne bleue, la frontière efficiente, rassemble les meilleures : pour un risque donné, aucune "
+    "ces entreprises. La ligne pleine, la frontière efficiente, rassemble les meilleures : pour un risque donné, aucune "
     "autre ne "
     "rapporte plus. Le losange est le portefeuille le moins risqué, le triangle celui qui rémunère le mieux chaque "
     "unité de risque (ratio de Sharpe). Rendements calculés sur le passé : ils ne prédisent pas l'avenir, et la "
