@@ -133,6 +133,12 @@ def prepare_stock(symbol: str) -> None:
               for load in (_load_ratios, load_ticker_news, load_dividends, load_calendar, load_income, load_analysts)))
 
 
+def prepare_indicators(symbols) -> None:
+    """Les indicateurs de plusieurs entreprises (page Comparer), demandés ensemble."""
+    prepare(*((f"{symbol}|{load.__name__}", lambda load=load, symbol=symbol: load(symbol))
+              for symbol in symbols for load in (load_overview, _load_ratios, load_dividends)))
+
+
 def _load_ratios(symbol: str) -> dict:
     return _resilient("ratios", _ratios, symbol, empty={})
 

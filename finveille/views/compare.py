@@ -9,7 +9,7 @@ import theme
 from core import metrics, shapes
 from core.config import COMPANIES
 from core.market import INDICATORS
-from sheet import load_overview, with_ratios
+from sheet import load_overview, prepare_indicators, with_ratios
 from theme import esc
 from ui import company_choices, current_user, end_page, favicons, load_closes, load_profile
 
@@ -71,6 +71,7 @@ if len(selected) < 2:
     st.info("Choisis au moins deux entreprises à comparer.")
     end_page()
 
+prepare_indicators(selected)
 closes = load_closes(tuple(selected), PERIODS[period])
 if closes is None or closes.empty or len(closes) < 5:
     st.warning("Historique indisponible pour le moment.", icon=":material/cloud_off:")
