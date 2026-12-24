@@ -8,6 +8,10 @@ la place de chaque point cliquable sur chaque image.
     pip install bpy pillow            # Python 3.13
     python tools/blender/fetch.py <dossier> && python tools/blender/journal.py <dossier>
     python tools/blender/photo.py <dossier> --out <images> [--kinds globe,bell] [--frames 15] [--size 1000x800]
+    python tools/blender/photo.py <dossier> --out static/objects --motion     # motion.webp : après develop.py, sans photo
+
+« motion.webp » dit, pour chaque photo, où va chaque point de l'objet quand il tourne : le navigateur dessine avec cela
+les positions entre deux photos, et l'objet tourne sans à-coups avec quinze photos seulement.
 """
 
 import argparse
@@ -24,7 +28,7 @@ HERE = Path(__file__).resolve()
 STATIC = HERE.parents[2] / "static"
 IMG = STATIC / "fv3d" / "img"
 FONT = "/usr/share/fonts/opentype/inter/Inter-Bold.otf"
-SWEEP = 42   # l'angle total parcouru, en degrés
+SWEEP = 42   # l'angle total parcouru, en degrés : une image tous les 3°
 TURN = 72    # le globe, lui, fait un tour complet : une image tous les 5°
 C, D = bpy.context, bpy.data
 ROOT = Path()
@@ -715,7 +719,68 @@ def studio(power=0.55):
     C.object.is_shadow_catcher, C.object.name = True, "sol"
 
 
-def photograph(kind, frames, size, samples, out, only=None):
+GRID = 4    # motion.webp : un point de mesure tous les 4 pixels de la photo (1000 × 800)
+
+
+def travel(cam, size, turn, moving, step):
+    """Le chemin, en pixels par photo, de chaque point visible quand l'objet tourne : un lancer de rayon par case."""
+    import numpy as np
+    w, h = size[0] // GRID, size[1] // GRID
+    out, solid = np.zeros((h, w, 2), np.float32), np.zeros((h, w), bool)
+    graph, eye = C.evaluated_depsgraph_get(), cam.matrix_world.translation
+    view = cam.calc_matrix_camera(graph, x=size[0], y=size[1]) @ cam.matrix_world.inverted()
+    corners = [cam.matrix_world @ v for v in cam.data.view_frame(scene=C.scene)]   # haut droite, bas droite, bas gauche, haut gauche
+    across, down, first = corners[0] - corners[3], corners[2] - corners[3], corners[3]
+    around, back = turn(step), turn(-step)
+
+    def pixel(p):
+        q = view @ p.to_4d()
+        return q.x / q.w * size[0] / 2, -q.y / q.w * size[1] / 2
+
+    for j in range(h):
+        for i in range(w):
+            ray = first + across * ((i + 0.5) / w) + down * ((j + 0.5) / h) - eye
+            hit, place, _, _, ob, _ = C.scene.ray_cast(graph, eye, ray.normalized())
+            while hit and any(m and m.name == "glass" for m in ob.data.materials):   # ce que l'on voit à travers la loupe
+                hit, place, _, _, ob, _ = C.scene.ray_cast(graph, place + ray.normalized() * 1e-4, ray.normalized())
+            if not hit or ob.name == "sol":
+                continue
+            solid[j, i] = True
+            if moving(ob):
+                (x1, y1), (x0, y0) = pixel(around @ place), pixel(back @ place)
+                out[j, i] = (x1 - x0) / 2, (y1 - y0) / 2
+    # le vide autour de l'objet suit le bord le plus proche, pour que la silhouette se déplace d'un bloc, puis s'arrête
+    known = solid.copy()
+    for ring in range(9):
+        total, count = np.zeros_like(out), np.zeros((h, w), np.float32)
+        for dy, dx in ((0, 1), (0, -1), (1, 0), (-1, 0), (1, 1), (1, -1), (-1, 1), (-1, -1)):
+            near = np.roll(known, (dy, dx), (0, 1))
+            total += np.roll(out, (dy, dx), (0, 1)) * near[..., None]
+            count += near
+        fresh = ~known & (count > 0)
+        out[fresh] = total[fresh] / count[fresh][:, None] * (1 if ring < 4 else 0.8)
+        known |= fresh
+    return out
+
+
+def save_motion(maps, folder, width):
+    """Les chemins de toutes les photos sur une planche carrée : rouge = vers la droite, vert = vers le bas, 128 = immobile.
+    « move » : le plus long, en largeurs de photo."""
+    import numpy as np
+    from PIL import Image
+    columns = math.ceil(math.sqrt(len(maps)))
+    rows = math.ceil(len(maps) / columns)
+    maps = maps + [np.zeros_like(maps[0])] * (columns * rows - len(maps))
+    sheet = np.concatenate([np.concatenate(maps[i * columns:(i + 1) * columns], axis=1) for i in range(rows)])
+    most = float(max(1, np.abs(sheet).max()))
+    red_green = np.round(128 + sheet / most * 127).astype(np.uint8)
+    Image.fromarray(np.dstack([red_green, np.zeros(sheet.shape[:2], np.uint8)]), "RGB").save(folder / "motion.webp", lossless=True, quality=100, method=6)
+    path = folder / "spots.json"
+    info = json.loads(path.read_text())
+    path.write_text(json.dumps({**info, "move": round(most / width, 6), "sheet": [columns, rows]}, separators=(",", ":")))
+
+
+def photograph(kind, frames, size, samples, out, only=None, motion=False):
     bpy.ops.wm.read_factory_settings(use_empty=True)
     build, start, height, focal = SCENES[kind]
     spinner = build() if kind == "globe" else (build(), None)[1]
@@ -764,7 +829,8 @@ def photograph(kind, frames, size, samples, out, only=None):
     for o in solids:   # les vrais points de l'objet, pas la boîte autour : il remplit le cadre
         points = [v.co.copy() for v in o.data.vertices] if o.type == "MESH" else [Vector(c) for c in o.bound_box]
         shape[o] = points[::max(1, len(points) // 400)]
-    for angle in angles[::max(1, len(angles) // 21)]:   # le cadre contient l'objet sur toutes les images
+    # le cadre contient l'objet sur toutes les images, et ne dépend pas de leur nombre : on peut en ajouter plus tard
+    for angle in [15 * i for i in range(24)] if spinner else [start - SWEEP / 2 + SWEEP * i / 14 for i in range(15)]:
         pose(angle)
         for o in solids:
             corners += [c for point in shape[o] for c in (o.matrix_world @ point)]
@@ -774,6 +840,18 @@ def photograph(kind, frames, size, samples, out, only=None):
     from bpy_extras.object_utils import world_to_camera_view
     marks = [o for o in D.objects if o.name.startswith("spot:")]
     spots = {o.name[5:]: [] for o in marks}
+    if motion:
+        step, maps = abs(angles[1] - angles[0]), []
+        for angle in angles:
+            pose(angle)
+            if spinner:   # dans le repère du plateau, réduit et recentré
+                now = spinner[1](angle)
+                turn = lambda by, now=now, angle=angle: (pivot.matrix_world @ Matrix.Translation(-middle) @ spinner[1](angle + by)
+                                                         @ now.inverted() @ Matrix.Translation(middle) @ pivot.matrix_world.inverted())
+            else:
+                turn = lambda by: Matrix.Rotation(math.radians(by), 4, "Z")
+            maps.append(travel(cam, size, turn, (lambda ob: ob.original in rest) if spinner else (lambda ob: True), step))
+        return save_motion(maps, out, size[0])
     out.mkdir(parents=True, exist_ok=True)
     for i, angle in enumerate(angles):
         pose(angle)
@@ -799,9 +877,10 @@ if __name__ == "__main__":
     ask.add_argument("--size", default="1000x800")
     ask.add_argument("--samples", type=int, default=64)
     ask.add_argument("--only", type=int, nargs="*", help="seulement ces images (celle du milieu, plus grande, sert d'affiche)")
+    ask.add_argument("--motion", action="store_true", help="motion.webp seulement, à côté des photos déjà rangées")
     ask.add_argument("--out", type=Path, required=True)
     options = ask.parse_args(sys.argv[1:])
     ROOT = options.root.resolve()
     for one in options.kinds.split(","):
-        photograph(one, options.frames, tuple(map(int, options.size.split("x"))), options.samples, options.out / one, options.only)
+        photograph(one, options.frames, tuple(map(int, options.size.split("x"))), options.samples, options.out / one, options.only, options.motion)
         print("fait :", one, flush=True)

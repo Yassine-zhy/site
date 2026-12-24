@@ -1,6 +1,6 @@
 """Range les photos de photo.py dans le site : static/objects/<objet>/00.webp… (rotation), poster.webp et spots.json.
 
-    python tools/blender/develop.py <affiches> <images>        # Pillow
+    python tools/blender/develop.py <affiches> <images>        # Pillow ; puis photo.py --motion
 
 L'affiche (l'image du milieu, plus grande) s'affiche tout de suite ; les autres ne se chargent que pour la faire pivoter.
 Le bord de chaque photo s'efface en douceur : l'ombre portée ne s'arrête jamais net."""
@@ -55,8 +55,9 @@ def main(posters: Path, frames: Path) -> None:
         out.mkdir(parents=True, exist_ok=True)
         poster = fade(Image.open(next(folder.glob("*.png"))).convert("RGBA"))
         poster.save(out / "poster.webp", quality=86, method=4)
-        spots = json.loads((folder / "spots.json").read_text())
         shots = sorted((frames / folder.name).glob("*.png"))
+        turned = frames / folder.name / "spots.json"   # les points de toutes les photos, si l'objet tourne
+        spots = json.loads((turned if turned.exists() else folder / "spots.json").read_text())
         complete = 0 < spots["frames"] - 1 <= len(shots)
         for shot in shots if complete else []:
             fade(Image.open(shot).convert("RGBA")).save(out / f"{shot.stem}.webp", quality=74, method=4)
