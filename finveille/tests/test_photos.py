@@ -28,3 +28,18 @@ def test_les_pieces_portent_leur_cours():
     html = scene3d.vitrine("coins", data, "Des pièces")
     assert "objects/coin-btc/" in html and "objects/coin-any/" in html   # une pièce sans photo prend la pièce neutre
     assert "−1,25 %" in html and "fv-delta down" in html
+
+
+def test_chaque_objet_qui_tourne_a_ses_chemins():
+    """Étape 69 : sans motion.webp, le navigateur ne peut pas dessiner les positions entre deux photos."""
+    from PIL import Image
+    for folder in folders():
+        spots = json.loads((folder / "spots.json").read_text())
+        if not spots["ready"]:
+            continue
+        columns, rows = spots["sheet"]
+        assert columns * rows >= spots["frames"] and spots["move"] > 0, folder.name
+        with Image.open(folder / "motion.webp") as sheet:
+            assert sheet.width % columns == 0 and sheet.height % rows == 0, folder.name
+            assert max(sheet.size) <= 4096, folder.name   # la plus grande image qu'une carte graphique modeste accepte
+        assert all(len(track) == spots["frames"] for track in spots["spots"].values()), folder.name
