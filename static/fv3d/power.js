@@ -8,7 +8,9 @@
 //   3  une image fixe, sans montage : redessinée seulement si le visiteur la touche ou si la page change
 // Un rendu logiciel (aucune carte graphique : machine virtuelle, pilote en panne) commence directement à 3.
 
-const KEY = "fv-power", SLOW = 42, WINDOW = 20;
+// À pleine vitesse, un mouvement à moins de 38 images par seconde se voit : le moteur s'allège tout de suite (étape 69). À 2,
+// il est déjà limité à 30 : il ne passe à l'image fixe que s'il ne les tient pas.
+const KEY = "fv-power", SLOW = [26, 26, 48], WINDOW = 20;
 const clampLevel = (n) => Math.min(3, Math.max(0, Math.round(Number(n) || 0)));
 
 export function software(name) {   // le nom de la carte graphique, tel que le navigateur le donne
@@ -41,7 +43,7 @@ export class Power {
     if (this.times.length < WINDOW) return false;
     const middle = this.times.sort((a, b) => a - b)[WINDOW >> 1];   // la médiane : un accroc isolé ne compte pas
     this.times = [];
-    if (middle <= SLOW) return false;
+    if (middle <= SLOW[this.level]) return false;
     this.level = middle > 140 ? 3 : this.level + 1;   // très lent : l'image fixe tout de suite
     this.skip = 12;
     try { sessionStorage.setItem(KEY, String(this.level)); } catch { /* stockage refusé */ }
