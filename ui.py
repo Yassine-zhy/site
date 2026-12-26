@@ -1437,6 +1437,13 @@ def article_card(
 BOTS = ("bot", "spider", "crawl", "slurp", "preview", "headless", "monitor", "curl", "python-requests")
 
 
+def on_phone(agent: str | None = None) -> bool:
+    """La page est demandée par un téléphone (ou une tablette), d'après ce que le navigateur annonce."""
+    if agent is None:
+        agent = st.context.headers.get("User-Agent") or ""
+    return any(word in agent.lower() for word in ("mobi", "android", "iphone"))
+
+
 def count_visit(page_path: str) -> None:
     """Compte la visite (une fois par session) et la page affichée, de façon anonyme : on ne garde que le jour, la
     sorte d'appareil et le nom de la page. Les robots ne comptent pas. Une panne de la base n'empêche jamais la page
@@ -1449,7 +1456,7 @@ def count_visit(page_path: str) -> None:
         page = page_path or "accueil"
         if not st.session_state.get("fv_counted"):
             st.session_state.fv_counted = True
-            device = "mobile" if any(w in agent for w in ("mobi", "android", "iphone")) else "desktop"
+            device = "mobile" if on_phone(agent) else "desktop"
             storage.count_traffic(day, "visit", "all")
             storage.count_traffic(day, "device", device)
             print(f"visite : page={page} appareil={device}", flush=True)

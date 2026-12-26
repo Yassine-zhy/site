@@ -15,10 +15,11 @@ from core.market import PLACES, align_session, resolve_view
 from newsletter import newsletter_form
 from theme import esc
 from ui import (LAST_GOOD, NO_STATUS, api_keys, article_card, current_user, favicons, flush_toast, hero_quotes,
-                known_africa, known_cac40, known_world, load_africa, load_articles, load_place, load_world, load_trends, setting, warm_cac40)
+                known_africa, known_cac40, known_world, load_africa, load_articles, load_place, load_world, load_trends, on_phone, setting, warm_cac40)
 
 user = current_user()  # None : visiteur non connecté (il voit le fil, sans favoris ni « lu »)
-PAGE_SIZE = setting(user, "page_size", 20)  # nombre d'articles affichés par « page » (réglable)
+# nombre d'articles affichés par « page » (réglable) ; sur téléphone, la moitié : « Afficher plus » est vite sous le pouce
+PAGE_SIZE = setting(user, "page_size", 10 if on_phone() else 20)
 
 
 def show_more():

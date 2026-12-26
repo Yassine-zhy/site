@@ -94,3 +94,11 @@ def test_une_histoire_ne_fait_qu_une_tendance():
     items += [dispatch(f"{verb} Coinbase", source) for verb, source in (("Vol chez", "A"), ("Pirates contre", "B"), ("Enquête sur", "C"))]
     names = [name for name, *_ in distinct_topics(items, NOW)]
     assert len(names) == 2 and "Coinbase" in names
+
+
+def test_le_telephone_est_reconnu_a_son_navigateur():
+    import ui
+    assert ui.on_phone("Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) Mobile/15E148 Safari/604.1")
+    assert ui.on_phone("Mozilla/5.0 (Linux; Android 15; Pixel 9) Chrome/143 Mobile")
+    assert not ui.on_phone("Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) Safari/605.1.15")
+    assert not ui.on_phone("")
