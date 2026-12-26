@@ -21,7 +21,7 @@ from streamlit.runtime.scriptrunner import add_script_run_ctx, get_script_run_ct
 import theme
 import requests
 
-from core import accounts, analytics, assistant, capacity, crypto, images, macro, market, notify, realtime, storage
+from core import accounts, analytics, assistant, capacity, crypto, images, macro, market, notify, realtime, relevance, storage
 from core.aggregator import collect_articles, collect_followed, only_french
 from core.market import fetch_quotes
 from core.config import AI_KEYS, API_KEYS, CATEGORIES, COMPANIES
@@ -742,8 +742,8 @@ def refresh_articles(keys: dict[str, str | None]) -> None:
 def _warm_pictures(articles) -> None:
     """Les photos de la une et des vignettes du fil, lues d'avance : ce sont des pages d'autres sites, parfois lentes."""
     now = datetime.now(timezone.utc)
-    ranked = analytics.most_covered([a for a in articles[:150] if (now - a.published).total_seconds() < 12 * 3600])
-    wanted = [a for a, _ in ranked[:3]] + list(articles[:24])
+    front = relevance.front_rank(relevance.group_stories(only_french(articles)), now)
+    wanted = [a for a, _ in front[:16]] + list(articles[:24])
     images.share_images(list(dict.fromkeys(a.url for a in wanted if not a.image)))
 
 
@@ -794,7 +794,7 @@ def load_trends(collected: datetime, french: bool = False) -> list[tuple[str, in
     """Les sujets qui montent, calculés une fois par collecte (`collected` sert de clé) au lieu d'une fois par
     visiteur : le calcul parcourt toutes les dépêches. `french` : d'après les seules sources en français."""
     articles, _, _ = load_articles(api_keys())
-    return analytics.rising_topics(only_french(articles) if french else articles, now=datetime.now(timezone.utc))
+    return analytics.distinct_topics(only_french(articles) if french else articles, datetime.now(timezone.utc), minimum=2 if french else 3)
 
 
 def realtime_note() -> str:
@@ -1289,7 +1289,7 @@ def favicons(urls) -> dict[str, str]:
     return {domain: favicon(f"https://{domain}") for url in urls if (domain := theme.domain_of(url))}
 
 
-def article_html(article: Article, read: bool, layout: str = "row", echoes: int = 0, image: str | None = None) -> str:
+def article_html(article: Article, read: bool, layout: str = "row", echoes: list[str] | tuple = (), image: str | None = None) -> str:
     """Le HTML d'un article, selon sa présentation :
 
     - « lead » : la une, grande photo à gauche, titre et chapeau à droite ;
@@ -1310,8 +1310,8 @@ def article_html(article: Article, read: bool, layout: str = "row", echoes: int 
     if layout != "row":  # sur une ligne du fil, l'heure a sa propre colonne
         kicker += moment
     if echoes:
-        kicker.append(f'<span class="fv-echo">reprise par {echoes} autre{"s" if echoes > 1 else ""} '
-                      f'source{"s" if echoes > 1 else ""}</span>')
+        kicker.append(f'<span class="fv-echo" title="Aussi dans {esc(", ".join(echoes))}">'
+                      f"reprise par {theme._plural(len(echoes), 'autre média')}</span>")
     if read:
         kicker.append('<span class="fv-flag">Lu</span>')
     heading = "h3"  # sous le titre de section (h2) : la une comme les autres, sa taille vient du CSS
@@ -1352,7 +1352,7 @@ def article_card(
     note: str | None = None,
     with_note: bool = False,
     user: str | None = None,
-    echoes: int = 0,
+    echoes: list[str] | tuple = (),
     show_image: bool = True,
     tile: bool = False,
     image: str | None = None,
@@ -1363,7 +1363,7 @@ def article_card(
     - `lead` (la une), `tile` (vignette) ou `compact` (une ligne) : la présentation, sinon une ligne avec image ;
     - `note` / `with_note` : affiche la note personnelle et le bouton pour l'écrire (page Favoris) ;
     - `user` : l'utilisateur connecté ; sans utilisateur, seuls « Lire » et « Résumé » sont proposés ;
-    - `echoes` : nombre d'autres sources qui reprennent l'histoire ; `show_image`, `image` : la photo à afficher.
+    - `echoes` : les autres médias qui racontent l'histoire ; `show_image`, `image` : la photo à afficher.
     """
     favorite, read, hidden = status["is_favorite"], status["is_read"], status["is_hidden"]
     key = f"{key_prefix}_{article.id}"

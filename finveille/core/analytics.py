@@ -110,6 +110,8 @@ _NEWS_WORDS = {
     "distribution", "distributions", "monthly", "quarterly", "results", "resultats", "earnings", "outcome", "structured", "launches",
     "investors", "investor", "analyst", "analysts", "forecast", "outlook", "surge", "surges", "jump", "jumps", "slips", "slump",
     "record", "since", "reuters", "bloomberg", "agence", "before", "during", "while", "without", "despite", "against", "between", "across", "under", "near", "holiday",
+    # étape 70 : les verbes des titres français, collés à un nom (« Rogers signale »)
+    "signale", "annonce", "annoncent", "lance", "lancent", "confirme", "promet", "alerte", "affiche", "rejette", "predit", "ordonne", "veulent",
 }
 
 
@@ -186,6 +188,23 @@ def rising_topics(articles: list[Article], now: datetime | None = None, recent_h
     return [(name[:1].upper() + name[1:] if name.islower() else name, count, before) for name, count, before in spelled]
 
 
+def distinct_topics(articles: list[Article], now: datetime, top: int = 8, minimum: int = 3) -> list[tuple[str, int, int]]:
+    """Les sujets qui montent, une fois par histoire : « Alpine », « A390 » et « Renault » viennent des mêmes dépêches, un seul reste."""
+    found = [topic for topic in rising_topics(articles, now=now, top=4 * top, minimum=minimum) if topic[1] >= topic[2]]
+    found.sort(key=lambda topic: (-topic[1], any(c.isdigit() for c in topic[0])))   # à égalité, un nom avant un numéro de modèle
+    titles = [normalize(a.title) for a in articles if a.published >= now - timedelta(hours=24)]
+    told: list[set[int]] = []
+    kept = []
+    for topic in found:
+        name = [w for w in normalize(topic[0]).split() if len(w) > 2]
+        about = {n for n, title in enumerate(titles) if all(w in title for w in name)}
+        if any(len(about & other) >= 0.6 * (min(len(about), len(other)) or 1) for other in told):
+            continue
+        told.append(about)
+        kept.append(topic)
+    return kept[:top]
+
+
 def _forms(term: str, titles: list[str]) -> Counter:
     """Les écritures d'un terme dans les titres. Les petits mots sautés entre deux mots reviennent (« Bank of Canada »).
 
@@ -195,7 +214,8 @@ def _forms(term: str, titles: list[str]) -> Counter:
     pattern = re.compile(r"(?<![a-z0-9])" + r"\W+(?:\w{1,3}\W+){0,2}?".join(map(re.escape, term.split())) + r"(?![a-z0-9])")
     forms: Counter = Counter()
     for title in titles:
-        found = pattern.search(normalize(title))
+        plain = normalize(title)
+        found = pattern.search(plain) if len(plain) == len(title) else None   # « … » devient « ... » : les places ne correspondent plus
         if found:
             forms[title[found.start():found.end()]] += 1
     return forms
