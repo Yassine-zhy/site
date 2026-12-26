@@ -2354,6 +2354,81 @@ kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px s
   .fv-card.is-letter, .fv-gloss { grid-template-columns: minmax(0, 1fr); } .fv-card.is-letter { gap: .8rem; padding: 1.1rem 1rem; } .fv-gloss { gap: 1rem; } .stApp .fv-word.is-wide { min-height: 0; }
   .sp-board { padding: 1rem 1rem .3rem; border-radius: 16px; } .st-key-fvbox_inputs { padding: 1rem 1rem .8rem !important; } }
 @media (prefers-reduced-motion: reduce) { .fv-word.is-brand img { transition: none; } .fv-word.is-brand:hover img { transform: none; } }
+/* ==== Étape 71 : l'accueil raccourci sur téléphone ======================================================================
+   Il faisait douze écrans, et la première dépêche n'arrivait qu'au bas du deuxième. Rien ne glisse de côté (étape 46) : on resserre,
+   et ce qui est déjà dit ailleurs sur le même écran ne l'est plus deux fois. */
+@media (max-width: 640px) {
+  .stApp:has(.fv-film) .fv-tape { margin-bottom: 0; }
+  /* la ville : plus basse, ses six entreprises sans courbe ; les marchés défilent déjà juste au-dessus */
+  .stApp .fv-film-obj { min-height: 12.5rem; }
+  .stApp .fv-film-head { padding: .85rem 1rem 0; }
+  .stApp .fv-film-title { font-size: 1.35rem !important; }
+  .stApp .fv-film-kicker { margin-top: .15rem !important; font-size: .82rem !important; }
+  .stApp .fv-film-cards { height: 5rem; }
+  .stApp .fv-film-scene { padding-block: .4rem; }
+  .stApp .fv-film ol.fv-film-strip { gap: .35rem; margin: .45rem .8rem .8rem !important; }
+  .fv-film-strip img, .fv-chip-gap { display: none !important; }
+  .stApp .fv-film-strip button { gap: 0; padding: .3rem .5rem; align-content: center; }
+  .stApp .fv-home-news:not(:has(li)) { display: none; }
+  /* les outils : la recherche et les filtres sur une ligne, la langue et « Actualiser » sur l'autre */
+  .stApp .st-key-fvplace { margin: -.5rem 0 -.3rem; }
+  .stApp .st-key-fvtoolbar { row-gap: .3rem; }
+  .stApp .st-key-fvtoolbar > div:first-child { flex: 1 1 11rem; }
+  .stApp .st-key-fvtoolbar > :last-child { margin-left: auto; }
+  .stApp .st-key-fvtoolbar > :last-child button { width: 44px; padding: 0; }
+  .stApp .st-key-fvtoolbar > :last-child button p { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .stApp .st-key-fvtrends { max-height: 44px !important; margin-top: -.3rem; overflow: hidden; }   /* les premières : ce qui tient sur une ligne */
+  .stApp .st-key-fvtrends > :first-child { display: none; }
+  .stApp:has(.st-key-fvmosaic) .fv-section { margin: .3rem 0 -.3rem !important; }
+  /* la une : une grande photo, puis les autres titres en lignes */
+  .stApp .st-key-fvmosaic { grid-auto-rows: auto; gap: .5rem !important; }
+  .stApp .st-key-fvmosaic > :first-child { height: 17.5rem; }
+  .stApp .st-key-fvmosaic > :first-child:has([class*="st-key-fvactions_open_"]) { height: auto; }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile { position: relative; display: block; min-height: 6.6rem; padding: .75rem 7.4rem .75rem 1rem; background: var(--fv-surface); }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile.no-media { padding-right: 1rem; }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile::after { display: none; }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile .fv-media { inset: 0 0 -8px auto; width: 6.6rem; }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile .fv-item-text { padding: 0 !important; }
+  .stApp .st-key-fvmosaic .layout-tile .fv-kicker { flex-wrap: wrap; gap: 0 .6rem; }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile .fv-headline { margin: .15rem 0 .2rem !important; font-size: 1rem !important; line-height: 1.28 !important; -webkit-line-clamp: 4; }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile:not(.no-media) .fv-headline a { color: var(--fv-text) !important; }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile:not(.no-media) .fv-cat { color: var(--c) !important; }
+  .stApp .st-key-fvmosaic .layout-tile.layout-tile:not(.no-media) :is(.fv-kicker, .fv-echo, .fv-tile-src, .fv-time) { color: var(--fv-muted) !important; }
+  .stApp .st-key-fvmosaic [class*="st-key-fvactions_"] :is(button, a) { min-width: 44px; min-height: 44px; }
+  /* la photo et le titre ouvrent l'article : il reste « Résumé » (et « Garder »), au coin de la photo */
+  .stApp .st-key-fvmosaic [class*="st-key-fvtile_"] [class*="st-key-fvactions_"]:not([class*="st-key-fvactions_open_"]) { top: auto; right: .3rem; bottom: .3rem; gap: .2rem !important; }
+  .stApp .st-key-fvmosaic [class*="st-key-fvtile_"] [class*="st-key-fvactions_"] > :first-child { display: none; }
+  /* « Tu débutes ? » : trois cases côte à côte */
+  .stApp .fv-start { margin: .4rem 0 0; padding: .7rem .8rem .8rem; }
+  .fv-start header { align-items: center; margin-bottom: .4rem; }
+  .stApp .fv-start h2 { font-size: 1rem; }
+  .stApp .fv-start ol { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .4rem; }
+  .stApp .fv-start a { flex-direction: column; gap: .3rem; padding: .6rem .3rem; text-align: center; }
+  .fv-start img { width: 56px; height: 44px; }
+  .fv-start b { font-size: .8rem; line-height: 1.25; }
+  .fv-start small { display: none; }
+  /* le fil : les boutons au bout de la ligne de la source, « Lire » en icône (le titre ouvre déjà l'article) */
+  .stApp .layout-row .fv-headline { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; font-size: 1.05rem !important; line-height: 1.3 !important; }
+  .st-key-fvpanel_feed .fv-item.layout-row.layout-row { padding: .75rem 1rem .6rem; }
+  .st-key-fvpanel_feed .fv-kicker { min-height: 2rem; padding-right: 8.6rem; row-gap: 0; }
+  .st-key-fvpanel_feed .has-thumb .fv-kicker { padding-right: 1.4rem; column-gap: .5rem; }
+  .st-key-fvpanel_feed [class*="st-key-fvcard_"]:not(:has([class*="st-key-fvactions_"] > :nth-child(3), [class*="st-key-fvactions_open_"])) .fv-thumb { margin-bottom: 2.3rem; }   /* la place des boutons, sous la photo */
+  .stApp .st-key-fvpanel_feed [class*="st-key-fvactions_"]:not([class*="st-key-fvactions_open_"]):not(:has(> :nth-child(3))) {
+    position: absolute !important; right: .5rem; bottom: .1rem; padding: 0 !important; gap: 0 !important; }
+  .stApp .st-key-fvpanel_feed [class*="st-key-fvactions_"] :is(button, a) { padding-inline: .5rem !important; }
+  .stApp .st-key-fvpanel_feed [class*="st-key-fvactions_"]:not([class*="st-key-fvactions_open_"]):not(:has(> :nth-child(3))) > :first-child p { display: none; }
+  /* les chiffres du fil, les raccourcis, le pied de page */
+  .stApp .fv-card:has(> .fv-sources) { display: none; }
+  .fv-gos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .5rem; margin: .5rem 0 1rem; }
+  .fv-gos .fv-go small { display: none; }
+  .fv-gos .fv-go-pic { height: 4.9rem; margin-bottom: .5rem; padding: .5rem; } .fv-gos .fv-go-pic img { max-height: 3.8rem; }
+  .stApp .fv-gos a.fv-go { padding-bottom: .65rem; } .fv-gos .fv-go b { padding: 0 .3rem; font-size: .84rem; text-align: center; }
+  .fv-footer { margin-top: 2rem; }
+  .stApp .fv-footer-giant { display: none; }
+  .fv-footer-top { gap: .8rem; }
+  .fv-footer-links { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0 .6rem; }
+  .fv-footer-legal { gap: 0 1.2rem; margin-top: 0; }
+}
 </style>
 
 """
