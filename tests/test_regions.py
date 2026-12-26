@@ -2,7 +2,7 @@
 
 from datetime import datetime, timezone
 
-from core.aggregator import filter_region, prefer_french
+from core.aggregator import filter_region
 from core.classifier import classify
 from core.config import CATEGORIES, REGIONS, RSS_FEEDS
 from core.models import Article
@@ -42,12 +42,6 @@ def test_filtre_par_region():
     assert [a.title for a in filter_region(items, "ca")] == ["b"]
     assert len(filter_region(items, "tout")) == 3
     assert len(filter_region(items, None)) == 3
-
-
-def test_la_une_prefere_la_france_a_egalite():
-    us, fr = _article("us", "monde"), _article("fr", "fr")
-    assert prefer_french([(us, 3), (fr, 3)])[0] is fr
-    assert prefer_french([(us, 4), (fr, 3)])[0] is us  # pas d'égalité : le plus repris gagne
 
 
 def test_vocabulaire_canadien_reconnu():

@@ -1,15 +1,15 @@
 """Page « Le fil » : la une, les tendances, le fil en continu et ses chiffres."""
 
 from collections import Counter
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 import streamlit as st
 
 import scene3d
 import theme
-from core import analytics, capacity, images, storage
-from core.aggregator import filter_region, only_french, prefer_french
-from core.config import API_KEYS, CATEGORIES, REGIONS
+from core import analytics, capacity, images, relevance, storage
+from core.aggregator import filter_region, only_french
+from core.config import API_KEYS, CATEGORIES, FRENCH_SOURCES, REGIONS
 from core.filters import filter_articles
 from core.market import PLACES, align_session, resolve_view
 from newsletter import newsletter_form
@@ -123,20 +123,20 @@ with st.container(horizontal=True, vertical_alignment="center", gap="small", key
                    + (f"{theme._plural(len(errors), 'source indisponible')} : " + " ; ".join(errors) if errors else
                       "toutes les sources répondent"))
         st.page_link("views/settings.py", label="Clés API et réglages", icon=":material/settings:")
-    french = st.toggle("En français", value=st.query_params.get("langue") == "fr" or setting(user, "french_only", False),
-                       key="feed_french")
+    world = st.toggle("Monde (en anglais aussi)", value=st.query_params.get("langue") == "toutes" or setting(user, "all_languages", False),
+                      key="feed_world", help="Ajouter les médias en anglais : CNBC, Financial Times, BBC…")
     if st.button("Actualiser", icon=":material/refresh:", help="Interroger les sources maintenant"):
         load_articles.clear()
         st.rerun()
 
-if french != (st.query_params.get("langue") == "fr"):   # le choix reste dans l'adresse : page rechargée, lien gardé en favori
-    if french:
-        st.query_params["langue"] = "fr"
+if world != (st.query_params.get("langue") == "toutes"):   # le choix reste dans l'adresse : page rechargée, lien gardé en favori
+    if world:
+        st.query_params["langue"] = "toutes"
     else:
         del st.query_params["langue"]
 
 # --- Tendances : les sujets qui montent, cliquables ------------------------------------------------
-if trends := load_trends(fetched_at, french)[:6]:  # calculées une fois par collecte, pour tous les visiteurs
+if trends := load_trends(fetched_at, not world)[:6]:  # calculées une fois par collecte, pour tous les visiteurs
     with st.container(horizontal=True, vertical_alignment="center", gap="small", key="fvtrends"):
         st.html('<span class="fv-trends-label">Tendances</span>', width="content")
         for term, count, before in trends:
@@ -144,65 +144,53 @@ if trends := load_trends(fetched_at, french)[:6]:  # calculées une fois par col
                       help=f"{count} dépêches en 24 h ({'nouveau sujet' if before == 0 else f'{before} la veille'})")
 
 
-def pick_tiles(candidates, photo, count=3, lead=None):
-    """Les autres titres : des dépêches avec une vraie photo, de rubriques différentes si possible.
+def pick_tiles(ranked, photo, count, lead):
+    """Les autres titres de la une : les histoires les mieux classées qui ont une vraie photo, de rubriques différentes d'abord.
 
-    Une rangée de vignettes reste homogène : avec au moins 2 photos, on ne garde que des vignettes illustrées ;
-    sinon, toutes passent en version texte (aucune image de remplacement).
+    Une rangée de vignettes reste homogène : avec au moins 2 photos, on ne garde que des vignettes illustrées ; sinon, toutes
+    passent en version texte (aucune image de remplacement). Une entreprise n'occupe qu'une place.
     """
     illustrated = []
-    # parmi les dernières, les sujets qui comptent d'abord (banque centrale, grande entreprise…), puis les plus récentes
-    for article in sorted(candidates[:40], key=analytics.weighty, reverse=True):  # photos du flux RSS sur 40, de partage sur 15
-        # une histoire n'occupe qu'une place : ni celle de la une, ni deux vignettes sur le même sujet
-        if photo(article) and not any(photo(article) == photo(other) or analytics.same_story(article, other)
-                                      for other in ([lead] if lead else []) + illustrated):
-            illustrated.append(article)
-    chosen, categories = [], set()
-    for article in illustrated:  # d'abord une par rubrique…
-        if article.category not in categories:
-            chosen.append(article)
-            categories.add(article.category)
-        if len(chosen) == count:
-            return chosen
-    chosen += [a for a in illustrated if a not in chosen][: count - len(chosen)]  # … puis les autres photos
-    if len(chosen) >= 2:
-        return chosen
-    return candidates[:count]
-
-
-def pick_lead(filtered):
-    """La une : l'histoire reprise par le plus de sources depuis 12 h (sinon 24 h, sinon 48 h).
-
-    Renvoie (article, nombre d'autres sources qui la reprennent, explication affichée sous le titre).
-    """
-    now = datetime.now(timezone.utc)
-    for hours in (12, 24, 48):
-        ranked = analytics.most_covered([a for a in filtered[:150] if a.published >= now - timedelta(hours=hours)])
-        if ranked and ranked[0][1] > 0:
-            lead, echoes = prefer_french(ranked)
-            return lead, echoes, f"l'histoire la plus reprise depuis {hours} h"
-    # Aucune histoire reprise (nuit, week-end) : la dernière dépêche qui a un vrai chapeau
-    lead = next((a for a in filtered[:10] if len(a.summary or "") > 80), filtered[0])
-    return lead, 0, "la dernière dépêche"
+    for story in ranked:
+        head = story[0]
+        if photo(head) and not any(photo(head) == photo(other) or set(head.tickers) & set(other.tickers) or analytics.same_story(head, other)
+                                   for other in [lead[0], *(s[0] for s in illustrated)]):
+            illustrated.append(story)
+    chosen, counts = [], Counter()
+    for limit in (2, count):   # au plus deux vignettes par rubrique, sauf s'il n'y a rien d'autre
+        for story in illustrated:
+            if len(chosen) < count and story not in chosen and counts[story[0].category] < limit:
+                chosen.append(story)
+                counts[story[0].category] += 1
+    return chosen if len(chosen) >= 2 else ranked[:count]
 
 
 @st.cache_data(ttl=600, max_entries=64, show_spinner=False)
-def lead_for(ids: tuple[str, ...]) -> tuple[str, int, str]:
-    """La une d'une liste d'articles (comparer les titres deux à deux coûte cher) : calculée une seule fois pour
-    tous les visiteurs qui voient la même liste, c'est-à-dire presque tous (sans filtre)."""
-    by_id = {a.id: a for a in load_articles(keys)[0]}
-    lead, echoes, why = pick_lead([by_id[i] for i in ids if i in by_id])
-    return lead.id, echoes, why
+def stories_for(ids: tuple[str, ...], _shown: list) -> tuple[list[list[str]], list[int]]:
+    """Les histoires d'une liste d'articles, sans doublons (les identifiants, la version à afficher en tête), et le classement de
+    la une (leurs places). Calculé une seule fois pour tous les visiteurs qui voient la même liste, presque tous (sans filtre)."""
+    stories = [relevance.in_french(story) for story in relevance.group_stories(_shown)]
+    places = {head.id: n for n, (head, _) in enumerate(stories)}
+    front = [places[head.id] for head, _ in relevance.front_rank(stories, datetime.now(timezone.utc))]
+    return [[head.id, *(a.id for a in others)] for head, others in stories], front
+
+
+def stories_of(shown):
+    """Les histoires de `shown`, puis celles de la une, classées : deux listes de (article, les autres dépêches qui la racontent)."""
+    by_id = {a.id: a for a in shown}
+    groups, front = stories_for(tuple(by_id), list(by_id.values()))
+    stories = [(by_id[head], [by_id[i] for i in others]) for head, *others in groups]
+    return stories, [stories[n] for n in front]
 
 
 # --- Le corps de la page : se met à jour tout seul toutes les 5 minutes --------------------
 @st.fragment(run_every="5min")
-def body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, french):
+def body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, world):
     with capacity.QUEUE.slot():  # la mise à jour automatique passe aussi par la file d'attente (core/capacity.py)
-        render_body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, french)
+        render_body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, world)
 
 
-def render_body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, french):
+def render_body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, world):
     flush_toast()
     current, _, collected = load_articles(keys)  # la dernière collecte, refaite en fond toutes les 15 min
     statuses = storage.get_statuses(user) if user else {}
@@ -213,23 +201,30 @@ def render_body(region, query, categories, sources, hide_read, show_hidden, comp
             return show_hidden  # un article masqué n'apparaît que si on le demande
         return not (hide_read and status["is_read"])
 
-    pool = only_french(current) if french else current
-    filtered = filter_articles(filter_region(pool, region), categories=categories, sources=sources, query=query)
-    filtered = [article for article in filtered if is_visible(article)]
+    def search(pool):
+        found = filter_articles(filter_region(pool, region), categories=categories, sources=sources, query=query)
+        return [article for article in found if is_visible(article)]
+
+    # En français par défaut (étape 70). Demander une source en anglais ou la région « Monde », c'est déjà demander les autres
+    wide = world or region == "monde" or any(name not in FRENCH_SOURCES for name in sources)
+    filtered = search(current if wide else only_french(current))
+    widened = not filtered and not wide and bool(filtered := search(current))
 
     with st.container():  # la une, sur toute la largeur
         if not filtered:
             theme.section("Aucun résultat")
             st.info("Aucun article ne correspond à ces filtres. Essaie un autre mot-clé ou retire un filtre.")
             return
-        lead_id, echoes, why = lead_for(tuple(a.id for a in filtered[:150]))
-        lead = next((a for a in filtered if a.id == lead_id), filtered[0])
-        others = [a for a in filtered if a is not lead]
+        if widened:
+            st.caption("Rien en français sur ce sujet : voici les dépêches en anglais.")
+        stories, front = stories_of(filtered)
+        lead = (front or stories)[0]
+        ranked = [s for s in (front or stories) if s is not lead]
         # Les photos : celle du flux RSS, sinon l'image de partage de la page de l'article (og:image), cherchée
         # pour la une et les candidats aux vignettes. Sans photo, l'article s'affiche sans image.
         pictures = {}
         if pictures_on:
-            wanted = [a.url for a in [lead, *others[:15]] if not a.image]
+            wanted = [a.url for a, _ in [lead, *ranked[:15]] if not a.image]
             waiting = st.empty()
             if not images.all_known(wanted):  # vraie attente (pages jamais lues) : un squelette plutôt qu'un vide
                 waiting.html(theme.feed_skeleton())
@@ -240,15 +235,14 @@ def render_body(region, query, categories, sources, hide_read, show_hidden, comp
         def photo(article):
             return (article.image or pictures.get(article.url)) if pictures_on else None
 
-        tiles = pick_tiles(others, photo, 5, lead) if not compact else []
+        tiles = pick_tiles(ranked[:24], photo, 5, lead) if not compact else []
         tiles = tiles if len(tiles) == 5 else tiles[:2]  # deux rangées pleines, ou une seule
-        theme.section("À la une", why)
+        theme.section("À la une", f"l'essentiel, choisi parmi {len(filtered)} dépêches" if len(filtered) > 20 else "")
         with st.container(key="fvmosaic" if len(tiles) >= 2 else "fvalone"):
-            article_card(lead, statuses.get(lead.id, NO_STATUS), key_prefix="feed", lead=True, user=user,
-                         echoes=echoes, show_image=pictures_on, image=photo(lead))
-            for article in tiles:
-                article_card(article, statuses.get(article.id, NO_STATUS), key_prefix="feed", tile=True,
-                             user=user, show_image=pictures_on, image=photo(article))
+            for story in [lead, *tiles]:
+                article = story[0]
+                article_card(article, statuses.get(article.id, NO_STATUS), key_prefix="feed", lead=story is lead, tile=story is not lead,
+                             user=user, echoes=relevance.echoes(*story), show_image=pictures_on, image=photo(article))
 
     if not user:
         st.html(theme.first_steps_html())  # montré par le navigateur, aux premières visites seulement (installStart)
@@ -257,12 +251,13 @@ def render_body(region, query, categories, sources, hide_read, show_hidden, comp
     with rail:
         rail_blocks(filtered, collected)
     with main:
-        rest = [a for a in others if a not in tiles]
-        theme.section("En continu", f"{len(filtered)} dépêches")
+        rest = [story for story in stories if story is not lead and story not in tiles]
+        theme.section("En continu", f"{theme._plural(len(stories), 'histoire')}, chacune une seule fois" if len(stories) > 1 else "")
         with st.container(key="fvpanel_feed"):
-            for article in rest[: st.session_state.visible_count]:
+            for story in rest[: st.session_state.visible_count]:
+                article = story[0]
                 article_card(article, statuses.get(article.id, NO_STATUS), key_prefix="feed", compact=compact,
-                             user=user, show_image=pictures_on)
+                             user=user, echoes=relevance.echoes(*story), show_image=pictures_on)
         if len(rest) > st.session_state.visible_count:
             st.button("Afficher plus", on_click=show_more, width="stretch")
 
@@ -308,11 +303,12 @@ def tell(place: str, index, quotes) -> None:
     if place not in ("monde", "afrique"):  # monde, Afrique : chaque valeur garde sa dernière séance (Tokyo ferme avant New York)
         index, quotes, _ = align_session(index, list(quotes or []))
     region = {"canada": "ca", "usa": "monde"}.get(place)
-    pool = (filter_region(articles, region) if region else articles) or articles
+    pool = (filter_region(articles, region) if region else only_french(articles)) or articles
     lead = echoes = None
     if pool:
-        lead_id, echoes, _ = lead_for(tuple(a.id for a in pool[:150]))
-        lead = next((a for a in pool if a.id == lead_id), pool[0])
+        stories, front = stories_of(pool)
+        lead, others = (front or stories)[0]
+        echoes = len(relevance.echoes(lead, others))
     with story:
         markets = hero_quotes("^GSPC", "^STOXX50E", "BTC-USD", "EURUSD=X", "GC=F")
         film = theme.film_html(index, quotes, place=place, sort=sort, markets=markets)  # les titres : la mosaïque, juste dessous
@@ -337,7 +333,7 @@ else:  # première visite de cette place : le récit garde sa hauteur pendant qu
     with story:
         st.html('<div class="fv-story-wait" role="status"><p>Chargement des cours : '
                 f"{esc(PLACES[place][0])}…</p></div>")
-body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, french)
+body(region, query, categories, sources, hide_read, show_hidden, compact, pictures_on, world)
 
 # Une fois la page affichée, les cours de la place, frais : le récit et les couleurs des tours suivent les séances.
 # Avant, les cours déjà en mémoire étaient repris tels quels pendant 24 h (LAST_GOOD) : le récit donnait le

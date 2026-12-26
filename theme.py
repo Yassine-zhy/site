@@ -2667,8 +2667,8 @@ def credit_html() -> str:
 
 
 def tidy(title: str) -> str:
-    """Un titre dont la ponctuation double (« : », « ? », « % »…) ne passe jamais seule à la ligne."""
-    return re.sub(r" ([%?!:;»€])", "\u00a0\\1", title)
+    """Un titre dont la ponctuation double (« : », « ? », « % »…) ne passe jamais seule à la ligne, ni la fin d'un nombre (« 1 100 »)."""
+    return re.sub(r"(?<=\d) (?=\d{3}\b)", "\u00a0", re.sub(r" ([%?!:;»€])", "\u00a0\\1", title))
 
 
 def _plural(count: int, words: str) -> str:

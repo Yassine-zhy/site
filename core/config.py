@@ -70,6 +70,13 @@ FRENCH_SOURCES = frozenset(
     | {"Radio-Canada Économie", "La Presse Affaires", "Le Devoir Économie", "Banque du Canada", "France 24 Économie"}
 )
 
+# Les sources qui ne publient que de la finance : leurs articles ne passent pas au tri des sujets (core/relevance.py)
+SPECIALISTS = frozenset({
+    "CNBC Marchés", "CNBC Économie", "BFM Bourse", "Le Figaro Bourse", "Nasdaq", "Réserve fédérale (Fed)", "BCE", "CoinDesk", "Cointelegraph",
+    "AMF (régulateur des marchés)", "Journal du Coin", "Cryptoast", "Banque du Canada", "MarketWatch", "Financial Times", "Seeking Alpha",
+    "Decrypt", "The Block", "The Economist",
+})
+
 MAX_ARTICLES_PER_FEED = 25  # on garde les N articles les plus récents de chaque flux
 REQUEST_TIMEOUT = 10  # secondes d'attente maximum par requête
 USER_AGENT = "Mozilla/5.0 (compatible; FinVeille/1.0; +https://finveille.com)"
