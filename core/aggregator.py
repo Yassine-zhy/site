@@ -9,9 +9,10 @@ from typing import Callable
 import requests
 
 from core.analytics import detect_companies
-from core.classifier import classify
+from core.classifier import category_scores, classify
 from core.config import FINNHUB_CATEGORIES, FRENCH_SOURCES, RSS_FEEDS
 from core.models import Article
+from core.relevance import off_topic
 from core.sources import (
     SourceError,
     describe_error,
@@ -96,13 +97,16 @@ def run_tasks(tasks: list[Task]) -> tuple[list[Article], list[str]]:
     with ThreadPoolExecutor(max_workers=WORKERS) as pool:
         results = list(pool.map(_run, tasks))
 
-    articles = [article for found, _ in results for article in found if not is_noise(article)]
+    articles = [article for found, _ in results for article in found if not is_noise(article) and not off_topic(article)]
     errors = [error for _, error in results if error]
 
     for article in articles:
         article.category = classify(article)
         # Ajoute les grandes entreprises reconnues dans le texte aux tickers fournis par la source
         article.tickers = list(dict.fromkeys(article.tickers + detect_companies(article)))
+        # « Macro » par défaut (le flux « Économie » d'un journal), sans un mot de macro, sur une entreprise connue : c'est d'elle qu'on parle
+        if article.category == "macro" and article.tickers and not category_scores(article.title)["macro"]:
+            article.category = "entreprises"
 
     articles = deduplicate(articles)
     articles.sort(key=lambda article: article.published, reverse=True)
@@ -173,9 +177,3 @@ def filter_region(articles: list[Article], region: str | None) -> list[Article]:
 def only_french(articles: list[Article]) -> list[Article]:
     """Les articles des sources qui écrivent en français."""
     return [article for article in articles if article.source in FRENCH_SOURCES]
-
-
-def prefer_french(ranked: list[tuple[Article, int]]) -> tuple[Article, int]:
-    """Parmi les histoires à égalité de reprises en tête du classement, préfère une histoire française."""
-    top = ranked[0][1]
-    return next((item for item in ranked if item[1] == top and item[0].region == "fr"), ranked[0])

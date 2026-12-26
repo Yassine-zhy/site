@@ -43,9 +43,9 @@ with left, st.container(key="fvset_feed"):
         args=("density", "pref_density"),
     )
     st.toggle(
-        "Seulement les dépêches en français", value=storage.get_setting(user, "french_only", False),
-        key="pref_french_only", on_change=save, args=("french_only", "pref_french_only"),
-        help="Les sources anglophones (CNBC, Financial Times…) disparaissent du fil. Le bouton « En français » du fil fait pareil.",
+        "Ajouter les dépêches en anglais", value=storage.get_setting(user, "all_languages", False),
+        key="pref_all_languages", on_change=save, args=("all_languages", "pref_all_languages"),
+        help="Le fil est en français par défaut. Avec ce réglage, CNBC, Financial Times, BBC… s'y ajoutent, comme avec le bouton « Monde » du fil.",
     )
     st.toggle(
         "Cacher les articles lus par défaut", value=storage.get_setting(user, "hide_read", False),

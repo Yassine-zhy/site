@@ -203,7 +203,7 @@ def test_les_bourses_africaines_ont_la_cloture_de_la_seance():
     (dangote,) = africa.parse_ngx(rows)
     assert dangote.asof == datetime(2026, 11, 27, 13, 30, tzinfo=timezone.utc)
     # un jour de séance pas encore terminé : l'heure n'est pas connue
-    today = datetime.now(timezone.utc).date()
+    today = date(2026, 11, 26)   # un jeudi : avec la date du jour, ce test échouait le week-end
     assert africa.session_close("BRVM:SNTS", today, now=datetime.combine(today, datetime.min.time(),
                                                                         tzinfo=timezone.utc)) is None
     # BRVM un dimanche : la dernière séance est celle du vendredi, clôturée à 15 h 30
