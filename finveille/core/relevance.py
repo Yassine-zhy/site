@@ -19,7 +19,7 @@ from core.models import Article
 
 # Une rediffusion, une vidéo d'émission, une publicité déguisée : jamais une dépêche, quel que soit le sujet
 _NOT_NEWS = re.compile(r"/replay-emissions/|/investment-ideas/|/quiz/|/mots-croises|/horoscope", re.IGNORECASE)
-_PROMO = re.compile(r"investingpro|\bsans frais avec\b|\brecevez \d|\bcode promo\b|\bbon plan\b|^émission du \d|^le best of\b|^quiz\b|promo code|\bsign[- ]?up bonus\b",
+_PROMO = re.compile(r"investingpro|\bsans frais avec\b|\brecevez \d|\bcode promo\b|\boffre de bienvenue\b|\bbon plan\b|^émission du \d|^le best of\b|^quiz\b|promo code|\bsign[- ]?up bonus\b",
                     re.IGNORECASE)
 
 # Les rubriques des médias qui ne parlent pas d'économie (un morceau entier de l'adresse, entre deux barres). Les secondes sont
@@ -92,7 +92,7 @@ RARE = 8   # un mot rare : au plus 8 titres du fil
 USUAL = 300   # la taille ordinaire du fil : dans une courte liste (une recherche), un mot répété ne devient pas banal
 
 
-def _words(article: Article) -> frozenset[str]:
+def title_words(article: Article) -> frozenset[str]:
     """Les mots d'un titre qui portent l'histoire, sans leur pluriel : « avions » et « avion » sont le même."""
     return frozenset(w.rstrip("s") if len(w) > 4 else w for w in analytics.title_terms(article.title) if " " not in w)
 
@@ -102,7 +102,7 @@ def group_stories(articles: list[Article]) -> list[tuple[Article, list[Article]]
 
     Un mot compte d'autant plus qu'il est rare dans le fil : « Alpine » rapproche deux titres, « Noël » non.
     """
-    words = [_words(article) for article in articles]
+    words = [title_words(article) for article in articles]
     seen = Counter(word for terms in words for word in terms)
     size = max(len(articles), USUAL)
     weight = {word: math.log((size + 1) / count) for word, count in seen.items()}
@@ -155,17 +155,17 @@ def echoes(head: Article, others: list[Article]) -> list[str]:
 # Un conseil pratique ou une leçon : utile dans le fil, mais ce n'est pas une nouvelle
 _GUIDE = re.compile(r"/votre-(?:argent|retraite|carriere)/|/argent-et-placements/|/personal-finance/|/conseils/|/expertise/|/advice/|/actu-conseils/", re.IGNORECASE)
 _GUIDE_TITLE = re.compile(r"^(?:comment|pourquoi|démystifier|acheter|faut-il|peut-on|how to|why|what)\b|\bfaut-il\b|\bcomment (?:investir|choisir)|"
-                          r"\b(?:reasons|tips|ways)\b|\bthe year in\b|\btop \d+\b|best-performing|^voici|\?$", re.IGNORECASE)
+                          r"\b(?:reasons|tips|ways)\b|\bthe year in\b|\btop \d+\b|best-performing|^voici|\?$|\bon a (?:visité|testé|goûté|suivi)\b|\bla chronique d|^les \d+ |^the \d+ ", re.IGNORECASE)
 
 FRONT = 3   # il faut au moins cette note (substance) pour entrer à la une
 
 
 def front_rank(stories: list[tuple[Article, list[Article]]], now) -> list[tuple[Article, list[Article]]]:
     """Les histoires dignes de la une, la plus importante d'abord : celles que plusieurs médias reprennent, de vrais sujets
-    d'économie, récents. Quatre heures de plus coûtent un point : une grosse histoire du matin tient jusqu'au soir."""
+    d'économie, récents, sur un grand rendez-vous ou une entreprise suivie. Quatre heures de plus coûtent un point : une grosse histoire du matin tient jusqu'au soir."""
     def note(story):
         head, others = story
         guide = bool(_GUIDE.search(head.url) or _GUIDE_TITLE.search(head.title))
-        return 3 * min(len(echoes(head, others)), 4) + min(substance(head), 8) - 4 * guide - (now - head.published).total_seconds() / 14400
+        return 3 * min(len(echoes(head, others)), 4) + min(substance(head), 8) + 2 * analytics.weighty(head) - 4 * guide - (now - head.published).total_seconds() / 14400
     worthy = [s for s in stories if substance(s[0]) >= FRONT or len(echoes(*s)) >= 1 and substance(s[0]) >= 2]
     return sorted(worthy, key=note, reverse=True)

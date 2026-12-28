@@ -80,9 +80,11 @@ DIGEST_PROMPT = """Écris l'édito du jour de FinVeille : un paragraphe de 4 à 
 histoires du jour entre elles (qu'est-ce qui fait bouger les marchés, et pourquoi). Ton journalistique, clair pour un
 étudiant. Cite les dépêches entre crochets [n]. N'invente aucun chiffre.
 
-Nous sommes le {today}.
+Nous sommes le {today}. Chaque cours porte le jour de sa séance : si ce n'est pas aujourd'hui, dis ce jour-là et parle au
+passé, sans jamais présenter une séance passée comme celle du jour. Ne relie un mouvement de marché à une dépêche que si la
+dépêche le dit, ou si elle est antérieure à cette séance.
 
-COURS (dernière séance) :
+COURS (dernière séance de chaque marché) :
 {market}
 
 DÉPÊCHES :
@@ -349,12 +351,16 @@ def _fr(value: float, decimals: int = 2) -> str:
 
 
 def market_lines(quotes) -> list[str]:
-    """Les cours de la dernière séance, une ligne par instrument : « CAC 40 : 7 803,30 (+0,52 %) »."""
+    """Les cours de la dernière séance, une ligne par instrument, avec le jour de cette séance quand il est connu :
+    « CAC 40 : 7 803,30 (+0,52 % sur la séance du jeudi 24 décembre) »."""
     lines = []
     for quote in quotes:
         unit = "pb" if quote.unit == "pb" else "%"
+        stamps = getattr(getattr(quote, "history", None), "index", ())
+        day = stamps[-1] if len(stamps) and hasattr(stamps[-1], "weekday") else None
+        when = f" du {_DAYS[day.weekday()]} {day.day} {_MONTHS[day.month - 1]}" if day is not None else ""
         lines.append(f"{quote.name} : {_fr(quote.last)} ({'+' if quote.change >= 0 else ''}"
-                     f"{_fr(quote.change, 1 if unit == 'pb' else 2)} {unit} sur la séance)")
+                     f"{_fr(quote.change, 1 if unit == 'pb' else 2)} {unit} sur la séance{when})")
     return lines
 
 

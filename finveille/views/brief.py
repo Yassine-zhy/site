@@ -9,7 +9,8 @@ import showpieces
 import scene3d
 import theme
 from core import analytics, assistant, capacity, images, storage
-from core.brief import HEADLINE_INSTRUMENTS, Brief, front_page, market_sentence, upcoming_events
+from core.brief import (HEADLINE_INSTRUMENTS, Brief, front_page, is_current, market_brief, session_days, told_stories,
+                        upcoming_events)
 from core.config import CATEGORIES
 from core.glossary import GLOSSARY, term_of_the_day
 from newsletter import handle_links, newsletter_form
@@ -34,13 +35,14 @@ recent = [a for a in articles if a.published >= now - timedelta(hours=24)]
 quotes = {q.symbol: q for q in load_quotes()}
 
 # --- Les marchés en une phrase --------------------------------------------------------------
-market = market_sentence({symbol: q.change for symbol, q in quotes.items()})
+today = now.astimezone(theme.DISPLAY_TZ).date()
+market = market_brief(quotes.values(), today)  # chaque séance est datée : le lundi matin, celle de Wall Street a trois jours
 
-# --- À la une : dans chaque rubrique, l'histoire reprise par le plus de sources -----------------
-headlines = front_page(recent, CATEGORIES)
+# --- À la une : dans chaque rubrique, l'histoire la plus importante, jamais deux fois la même ------
+headlines = front_page(recent, CATEGORIES, now)
 
 # --- Sujets qui montent ------------------------------------------------------------------------
-topics = load_trends(collected)  # calculés une fois par collecte, pour tous les visiteurs
+topics = [t for t in load_trends(collected, True) if t[1] > t[2]]  # en français, plus cités que la veille ; calculés une fois par collecte, pour tous les visiteurs
 
 # --- Mes entreprises (suivis + portefeuille) et leur agenda --------------------------------------
 user = current_user()  # le brief est public ; « Mes entreprises » n'apparaît que pour un utilisateur connecté
@@ -75,11 +77,22 @@ with capacity.QUEUE.released():  # attente réseau : on laisse sa place dans la 
     pictures = images.share_images(wanted) if wanted else {}
 stories.sort(key=lambda item: not (item[1].image or pictures.get(item[1].url)))  # une histoire illustrée ouvre la page
 keys = {label: key for key, label in CATEGORIES.items()}
+days = session_days(quotes.values())
+
+
+def session_note(symbol: str) -> str:
+    """Sous chaque cours de la manchette, le jour de sa séance : « jeu. 24 déc. », ou « aujourd'hui »."""
+    day = days.get(symbol)
+    if day is None:
+        return ""
+    return "aujourd'hui" if is_current(symbol, day, today) else f"{theme._DAYS[day.weekday()][:3]}. {day.day} {theme._MONTHS_SHORT[day.month - 1]}"
+
+
 st.html(showpieces.STYLE + showpieces.front_html(
     [{"tag": theme.category_tag(keys[label], label), "title": a.title, "url": a.url, "source": a.source, "dek": a.summary,
       "when": theme.time_ago(a.published), "echoes": echoes, "image": images.sized(a.image or pictures.get(a.url), 1600 if not i else 800)}
      for i, (label, a, echoes) in enumerate(stories)],
-    [(HEADLINE_INSTRUMENTS[s][1], theme.price(quotes[s].last), theme.change(quotes[s].change))
+    [(HEADLINE_INSTRUMENTS[s][1], theme.price(quotes[s].last), theme.change(quotes[s].change), session_note(s))
      for s in HEADLINE_INSTRUMENTS if s in quotes], market))
 if not headlines:
     st.caption("Pas assez de dépêches sur les dernières 24 heures.")
@@ -87,7 +100,7 @@ if not headlines:
 # --- L'édito de l'IA : une seule rédaction par heure pour tout le site (mémoire partagée, core/assistant.py) -----
 if ai_enabled() and recent:
     picked = [a for _, a, _ in headlines]
-    picked += [a for a in sorted(recent, key=lambda a: a.published, reverse=True) if a not in picked]
+    picked += [head for head, _ in told_stories(recent, now) if head not in picked]  # les plus importantes, une fois chacune
     messages, sources = assistant.digest_messages(picked[: assistant.MAX_SOURCES], list(quotes.values()), now)
 
     def write_digest() -> dict:
