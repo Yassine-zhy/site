@@ -329,6 +329,16 @@ def fill_last_closes(data: pd.DataFrame, symbols: list[str], hourly=_hourly) -> 
     return data
 
 
+def without_sunday(symbol: str, closes: pd.Series) -> pd.Series:
+    """Le pétrole, l'or et le cuivre rouvrent le dimanche soir : c'est le début de la séance du lundi, pas une séance. Yahoo lui
+    donne parfois sa ligne ; dès que le lundi a la sienne, celle du dimanche s'efface, et la variation part du vendredi. Avant
+    (28 décembre 2026), un Brent passé de 90,80 à 87,27 était annoncé stable. Les cryptos, elles, cotent vraiment le dimanche."""
+    if not symbol.endswith("=F") or not len(closes) or not hasattr(closes.index[-1], "weekday"):
+        return closes
+    last = len(closes) - 1
+    return closes[[stamp.weekday() != 6 or place == last for place, stamp in enumerate(closes.index)]]
+
+
 def fetch_quotes(watchlist: list[tuple[str, str, str, str]] = WATCHLIST, period: str = "3mo") -> list[Quote]:
     """Télécharge en une seule requête les cours quotidiens de tous les instruments."""
     symbols = [symbol for symbol, *_ in watchlist]
@@ -341,7 +351,7 @@ def fetch_quotes(watchlist: list[tuple[str, str, str, str]] = WATCHLIST, period:
         if symbol not in data.columns.get_level_values(0):
             continue  # symbole inconnu ou indisponible aujourd'hui
         # Chaque marché a ses jours fériés (et la crypto cote le week-end) : on retire les jours sans cours.
-        closes = data[symbol]["Close"].dropna()
+        closes = without_sunday(symbol, data[symbol]["Close"].dropna())
         if len(closes) < 2:
             continue
         quotes.append(Quote(symbol, name, group, unit, float(closes.iloc[-1]), float(closes.iloc[-2]), closes,

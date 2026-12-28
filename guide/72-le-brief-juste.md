@@ -34,3 +34,6 @@ Le classement de l'accueil en profite : un grand rendez-vous (Fed, BCE…) ou un
 - **Les sujets qui montent** sont en français, et montent vraiment : « 5 dépêches, 5 avant » n'y est plus.
 - **L'e-mail du matin** et les **pages pour Google** utilisent les mêmes fonctions.
 - Sur téléphone, la définition du mot du jour n'est plus cachée par les livres.
+- **Le pétrole, l'or et le cuivre du lundi** : Yahoo comptait la séance du dimanche soir comme une journée entière. Le lundi à 2 h, un
+  Brent passé de 90,80 à 87,27 était annoncé « stable » dans tout le site. La ligne du dimanche s'efface quand celle du lundi arrive
+  (`without_sunday` dans `core/market.py`).
