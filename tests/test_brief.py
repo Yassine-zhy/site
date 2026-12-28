@@ -1,10 +1,13 @@
 """Le brief du jour : phrase sur les marchés, sujets qui montent, histoire la plus reprise, export."""
 
-from datetime import datetime, timezone
+from datetime import date, datetime, timezone
+
+import pandas as pd
 
 from conftest import make_article
 from core import analytics
-from core.brief import Brief, front_page, market_sentence
+from core.brief import Brief, front_page, market_brief, market_sentence
+from core.market import Quote
 
 
 def test_phrase_sur_les_marches():
@@ -78,7 +81,61 @@ def test_un_rendez_vous_n_occupe_qu_une_rubrique():
         make_article("Airbus signe une commande de cent avions", source="Challenges", category="entreprises", hours_ago=9),
     ]
     page = front_page(articles, {"macro": "Macro", "entreprises": "Entreprises"})
-    assert [article.source for _, article, _ in page] == ["BNN Bloomberg", "Challenges"]
+    # une seule histoire, présentée par sa version française ; l'autre rubrique garde la sienne
+    assert [(label, article.source, echoes) for label, article, echoes in page] == [
+        ("Macro", "La Presse Affaires", 1), ("Entreprises", "Challenges", 0)]
+
+
+# --- Étape 72 : chaque chiffre avec le jour de sa séance, chaque histoire une seule fois -------------------------------
+
+def cours(symbol: str, *points: tuple[str, float]) -> Quote:
+    history = pd.Series([v for _, v in points], index=pd.to_datetime([d for d, _ in points]))
+    return Quote(symbol, symbol, "", "%", history.iloc[-1], history.iloc[-2], history)
+
+
+NOEL = [cours("^GSPC", ("2026-12-23", 100.0), ("2026-12-24", 101.0)), cours("^STOXX50E", ("2026-12-23", 100.0), ("2026-12-24", 100.5)),
+        cours("^N225", ("2026-12-24", 100.0), ("2026-12-25", 99.0)), cours("BZ=F", ("2026-12-24", 100.0), ("2026-12-27", 97.0)),
+        cours("BTC-USD", ("2026-12-27", 100.0), ("2026-12-28", 100.5))]
+
+
+def test_le_lundi_la_seance_du_jeudi_est_datee_et_au_passe():
+    sentence = market_brief(NOEL, date(2026, 12, 28)).replace("\u202f", " ")
+    assert sentence == ("Dernière séance à Wall Street, jeudi 24 décembre : le S&P 500 a gagné 1,00 %. "
+                        "En Europe, l'Euro Stoxx 50 a gagné 0,50 % ; à Tokyo, le Nikkei a cédé 1,00 % (vendredi 25 décembre). "
+                        "En ce moment, le pétrole Brent chute de 3,00 % et le bitcoin gagne 0,50 %.")   # la séance du dimanche soir
+
+
+def test_le_samedi_le_petrole_ne_cote_plus_mais_le_bitcoin_si():
+    quotes = [cours("^GSPC", ("2026-12-17", 100.0), ("2026-12-18", 101.0)), cours("GC=F", ("2026-12-17", 100.0), ("2026-12-18", 101.0)),
+              cours("BTC-USD", ("2026-12-18", 100.0), ("2026-12-19", 99.0))]
+    sentence = market_brief(quotes, date(2026, 12, 19)).replace("\u202f", " ")
+    assert "Par ailleurs, l'or a gagné 1,00 %. En ce moment, le bitcoin cède 1,00 %." in sentence
+
+
+def test_tous_du_jour_rien_a_dater():
+    quotes = [cours(s, ("2026-12-21", 100.0), ("2026-12-22", 101.0)) for s in ("^GSPC", "^N225", "GC=F")]
+    assert market_brief(quotes, date(2026, 12, 22)) == market_sentence({"^GSPC": 1.0, "^N225": 1.0, "GC=F": 1.0})
+    assert market_brief([], date(2026, 12, 22)) == ""
+
+
+def test_la_meme_histoire_n_occupe_jamais_deux_rubriques():
+    articles = [
+        make_article("Trump ne signera pas la loi sur les puces mais la laissera entrer en vigueur", source="France 24 Économie", category="macro"),
+        make_article("Trump refuse de signer la loi sur les puces, qui entrera en vigueur", source="Le Figaro Économie", category="entreprises"),
+        make_article("Trump won't sign China AI chip bill but will let it become law", source="Reuters", category="marches"),
+        make_article("Airbus signe une commande de cent avions", source="Challenges", category="entreprises", hours_ago=9),
+        make_article("Les banques françaises relèvent leurs bénéfices", source="Capital", category="marches", hours_ago=9),
+    ]
+    page = front_page(articles, {"marches": "Marchés", "entreprises": "Entreprises", "macro": "Macro"})
+    assert [(label, article.source) for label, article, _ in page] == [("Marchés", "Capital"), ("Entreprises", "Challenges"),
+                                                                       ("Macro", "France 24 Économie")]
+
+
+def test_l_ia_recoit_le_jour_de_chaque_seance():
+    from core import assistant
+
+    messages, _ = assistant.digest_messages([], NOEL[:1], datetime(2026, 12, 28, 7, tzinfo=timezone.utc))
+    assert "sur la séance du jeudi 24 décembre" in messages[0]["content"] and "lundi 28 décembre 2026" in messages[0]["content"]
 
 
 def test_les_mots_passe_partout_ne_sont_pas_des_sujets():

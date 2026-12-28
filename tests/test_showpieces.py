@@ -60,6 +60,6 @@ def test_le_classement_et_l_echelle():
 def test_la_premiere_page_sans_photo_ni_depeche():
     item = {"tag": "", "title": "Un titre : le bon", "url": "https://exemple.fr/a", "source": "S", "when": "il y a 1 h",
             "echoes": 2, "image": None, "dek": "<b>chapeau</b>"}
-    html = showpieces.front_html([item], [("Or", "1", "")], "Phrase.")
+    html = showpieces.front_html([item], [("Or", "1", "", "jeu. 24 déc.")], "Phrase.")
     assert "sp-photo" not in html and "Un titre\u00a0: le bon" in html and "&lt;b&gt;" in html and "2 autres sources" in html
     assert "Phrase." in showpieces.front_html([], [], "Phrase.")

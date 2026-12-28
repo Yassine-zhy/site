@@ -23,8 +23,8 @@ from datetime import date, datetime, timedelta, timezone
 
 import theme  # seulement les fonctions de mise en forme (dates et nombres à la française)
 from core import alerts, analytics, market, notify, storage
-from core.aggregator import collect_articles
-from core.brief import HEADLINE_INSTRUMENTS, Brief, front_page, market_sentence, upcoming_events
+from core.aggregator import collect_articles, only_french
+from core.brief import HEADLINE_INSTRUMENTS, Brief, front_page, market_brief, upcoming_events
 from core.config import API_KEYS, CATEGORIES
 from core.glossary import GLOSSARY, term_of_the_day
 
@@ -59,9 +59,9 @@ def common_brief(now: datetime, articles: list, quotes: dict) -> Brief:
     word = term_of_the_day(now.date())
     return Brief(
         date_label=theme.fr_date(now.astimezone(theme.DISPLAY_TZ)),
-        market=market_sentence({symbol: q.change for symbol, q in quotes.items()}),
-        headlines=[(label, a.title, a.source, a.url) for label, a, _ in front_page(recent, CATEGORIES)],
-        topics=analytics.rising_topics(articles, now=now),
+        market=market_brief(quotes.values(), now.astimezone(theme.DISPLAY_TZ).date()),
+        headlines=[(label, a.title, a.source, a.url) for label, a, _ in front_page(recent, CATEGORIES, now)],
+        topics=[t for t in analytics.distinct_topics(only_french(articles), now, minimum=2) if t[1] > t[2]],
         word=(word, GLOSSARY[word][1]),
     )
 

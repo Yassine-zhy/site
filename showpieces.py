@@ -73,10 +73,10 @@ def inflation_html(rows: list[dict], target: float = 2.0) -> str:
 
 
 # --- Le brief : une première page de journal ---------------------------------------------------------
-def front_html(stories: list[dict], strip: list[tuple[str, str, str]], market: str) -> str:
+def front_html(stories: list[dict], strip: list[tuple[str, str, str, str]], market: str) -> str:
     """stories : la première est la une ({label, tag, title, url, source, when, echoes, image, dek}) ; strip : la manchette des
-    marchés (nom, cours, variation déjà en HTML)."""
-    band = "".join(f"<div><span>{esc(name)}</span><b>{value}</b>{change}</div>" for name, value, change in strip)
+    marchés (nom, cours, variation déjà en HTML, jour de la séance)."""
+    band = "".join(f"<div><span>{esc(name)}</span><b>{value}</b>{change}<small>{esc(day)}</small></div>" for name, value, change, day in strip)
     band = f'<div class="sp-strip" style="--n:{len(strip)}">{band}</div>' if band else ""
     lede = f'<p class="fv-lede">{esc(market)}</p>' if market else ""
     if not stories:
@@ -193,7 +193,7 @@ STYLE = """<style>
 .sp-strip { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); border-top: 1px solid var(--fv-line); }
 .sp-board { padding: 1.3rem 1.6rem .5rem; border-radius: 20px; background: var(--fv-surface); }
 .sp-strip > div { display: flex; flex-direction: column; min-width: 0; padding: .7rem .8rem .65rem; border-left: 1px solid var(--fv-line); font-size: .82rem; font-variant-numeric: tabular-nums; }
-.sp-strip > div:first-child { border-left: 0; padding-left: 0; } .sp-strip span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fv-muted); } .sp-strip b { font-size: 1.05rem; }
+.sp-strip > div:first-child { border-left: 0; padding-left: 0; } .sp-strip span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--fv-muted); } .sp-strip b { font-size: 1.05rem; } .sp-strip small { margin-top: .1rem; font-size: .74rem; color: var(--fv-muted); }
 .sp-front a { color: var(--fv-text) !important; text-decoration: none !important; } .sp-front :is(h2, h3) a:hover { color: var(--fv-brand) !important; }
 .sp-front small { color: var(--fv-muted); font-size: .85rem; }
 .sp-lead { padding: 2.2rem 0 1.4rem; }
@@ -268,6 +268,7 @@ STYLE = """<style>
 @media (max-width: 640px) {
   .sp { padding: 1.1rem 1rem; border-radius: 16px; } .sp-bubbles { padding: .7rem; } .sp-cloud.is-wide { display: none; } .sp-cloud.is-tall { display: block; }
   .sp-inf { grid-template-columns: minmax(0, 1fr) auto; gap: .5rem 1rem; } .sp-inf-val { min-width: 0; text-align: right; } .sp-inf-bar, .sp-inf-gap { grid-column: 1 / -1; margin: 0; } .sp-inf-bar { height: 1.7rem; }
+  .sp-lead p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; overflow: hidden; }
   .sp-strip { grid-template-columns: repeat(2, minmax(0, 1fr)); } .sp-strip > div { padding: .55rem .7rem !important; } .sp-strip > div:nth-child(odd) { border-left: 0; padding-left: 0 !important; } .sp-strip > div:nth-child(n+3) { border-top: 1px solid var(--fv-line); }
   .sp-lead { padding: 1.4rem 0 1rem; } .sp-lead:has(.sp-photo:not(.is-broken)) { min-height: 26rem; border-radius: 16px; } .sp-lead:has(.sp-photo:not(.is-broken)) > div { padding: 1.2rem 1.1rem; } .sp-rest { grid-template-columns: minmax(0, 1fr); }
   .sp-big, .sp-preview { grid-template-columns: minmax(0, 1fr); } .sp-preview { min-height: 0; padding-bottom: 8.5rem; } .sp-preview > img { height: 8rem; } .sp-preview ul { margin: 0; } .sp-pre-main p { padding-right: 4.5rem; } .sp-pre-chg small { display: block; margin: 0; }
