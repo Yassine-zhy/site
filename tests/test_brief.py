@@ -151,3 +151,12 @@ def test_export_markdown():
     assert "- **Macro** · [La BCE maintient ses taux](https://example.com) (BCE)" in text
     assert "**PER** : Cours ÷ bénéfice par action." in text
     assert "## Agenda" not in text  # une rubrique vide n'apparaît pas
+
+
+def test_le_dimanche_soir_n_est_pas_une_seance():
+    from core.market import without_sunday
+
+    closes = pd.Series([90.8, 87.52, 87.27], index=pd.to_datetime(["2026-12-24", "2026-12-27", "2026-12-28"]))
+    assert list(without_sunday("BZ=F", closes)) == [90.8, 87.27]            # le lundi : la baisse part du jeudi
+    assert list(without_sunday("BZ=F", closes.iloc[:2])) == [90.8, 87.52]   # le dimanche soir : son cours est le dernier connu
+    assert len(without_sunday("BTC-USD", closes)) == 3                      # le bitcoin cote le dimanche
