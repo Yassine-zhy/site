@@ -252,14 +252,14 @@ def refresh(now: datetime | None = None) -> int:
             since = local.astimezone(timezone.utc) - timedelta(hours=24)
             recent = [a for a in found[1][0] if a.published >= since]
             data["headlines"] = [(label, art.title, art.source, art.url)
-                                 for label, art, _ in brief.front_page(recent, config.CATEGORIES)]
+                                 for label, art, _ in brief.front_page(recent, config.CATEGORIES, local.astimezone(timezone.utc))]
 
     def market() -> None:
         import ui
         from core import brief
 
         if quotes := ui.LAST_GOOD.get("quotes|()"):
-            data["sentence"] = brief.market_sentence({q.symbol: q.change for q in quotes})
+            data["sentence"] = brief.market_brief(quotes, day)
 
     _step("lecture des bourses africaines", africa_data)
     _step("lecture des dépêches", headlines)

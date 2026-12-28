@@ -111,7 +111,7 @@ _NEWS_WORDS = {
     "investors", "investor", "analyst", "analysts", "forecast", "outlook", "surge", "surges", "jump", "jumps", "slips", "slump",
     "record", "since", "reuters", "bloomberg", "agence", "before", "during", "while", "without", "despite", "against", "between", "across", "under", "near", "holiday",
     # étape 70 : les verbes des titres français, collés à un nom (« Rogers signale »)
-    "signale", "annonce", "annoncent", "lance", "lancent", "confirme", "promet", "alerte", "affiche", "rejette", "predit", "ordonne", "veulent",
+    "signale", "annonce", "annoncent", "lance", "lancent", "confirme", "promet", "alerte", "affiche", "rejette", "predit", "ordonne", "veulent", "vise", "visee", "visees", "vises",
 }
 
 

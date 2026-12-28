@@ -2350,7 +2350,7 @@ kbd { display: inline-block; min-width: 1.5em; padding: .1em .4em; border: 1px s
 @media (max-width: 640px) { .fv-footer { padding: 1.6rem 1.2rem 1.3rem; border-radius: 20px; } .fv-section { margin-top: 2rem; }
   .stApp dl.fv-plain { padding: .2rem 1rem !important; } .fv-plain div { grid-template-columns: 1fr; padding: .9rem 0; } .fvq-perf { grid-template-columns: repeat(2, minmax(0, 1fr)); } .fvq-perf > div { padding: .8rem .9rem; } :is(.fvq-perf, .sp-strip) > div:last-child:nth-child(odd) { grid-column: 1 / -1; }
   .fv-edition { margin-top: 1rem; } .fv-edition > div { padding: 0 .9rem; } .fv-edition dd { font-size: 1.05rem; }
-  .stApp .fv-topics li { grid-template-columns: 1.4rem minmax(0, 1fr) auto; } .fv-topic-bar { display: none; } .stApp a.fv-word.is-brand { min-height: 17rem; } .fv-word.is-brand img { width: 8.5rem; }
+  .stApp .fv-topics li { grid-template-columns: 1.4rem minmax(0, 1fr) auto; } .fv-topic-bar { display: none; } .stApp a.fv-word.is-brand { min-height: 17rem; } .fv-word.is-brand p { margin-bottom: 6.2rem !important; } .fv-word.is-brand img { width: 8.5rem; }
   .fv-card.is-letter, .fv-gloss { grid-template-columns: minmax(0, 1fr); } .fv-card.is-letter { gap: .8rem; padding: 1.1rem 1rem; } .fv-gloss { gap: 1rem; } .stApp .fv-word.is-wide { min-height: 0; }
   .sp-board { padding: 1rem 1rem .3rem; border-radius: 16px; } .st-key-fvbox_inputs { padding: 1rem 1rem .8rem !important; } }
 @media (prefers-reduced-motion: reduce) { .fv-word.is-brand img { transition: none; } .fv-word.is-brand:hover img { transform: none; } }
