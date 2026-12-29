@@ -97,13 +97,16 @@ class RenderQueue:
 
 class Memory:
     """Une mémoire partagée par tous les visiteurs, **bornée** : au plus `max_entries` valeurs, chacune gardée `ttl`
-    secondes. Quand elle est pleine, la valeur la plus ancienne est oubliée : la mémoire du serveur ne peut pas
-    grossir sans fin (une fuite de mémoire finit toujours par un crash quand les visiteurs se multiplient)."""
+    secondes. Quand elle est pleine, la valeur inutilisée depuis le plus longtemps est oubliée : la mémoire du serveur ne
+    peut pas grossir sans fin (une fuite de mémoire finit toujours par un crash quand les visiteurs se multiplient).
+    Une valeur périmée est effacée à la prochaine écriture, même si plus personne ne la demande (étape 73) : avant, elle
+    restait en mémoire, et l'hébergeur facture la mémoire."""
 
     def __init__(self, max_entries: int = 500, ttl: float = 1800):
         self.max_entries, self.ttl = max_entries, ttl
         self._items: OrderedDict[str, tuple[float, Any]] = OrderedDict()  # clé → (heure d'expiration, valeur)
         self._lock = threading.Lock()
+        self._swept = 0.0  # heure du dernier passage sur les valeurs périmées
 
     def get(self, key: str, now: float | None = None) -> Any | None:
         now = time.monotonic() if now is None else now
@@ -114,6 +117,7 @@ class Memory:
             if now >= item[0]:
                 del self._items[key]
                 return None
+            self._items.move_to_end(key)  # servie à l'instant : la dernière à oublier
             return item[1]
 
     def put(self, key: str, value: Any, now: float | None = None, ttl: float | None = None) -> None:
@@ -121,6 +125,10 @@ class Memory:
         with self._lock:
             self._items[key] = (now + (self.ttl if ttl is None else ttl), value)
             self._items.move_to_end(key)
+            if now - self._swept >= 60:  # au plus un passage par minute
+                self._swept = now
+                for old in [k for k, (end, _) in self._items.items() if now >= end]:
+                    del self._items[old]
             while len(self._items) > self.max_entries:
                 self._items.popitem(last=False)
 

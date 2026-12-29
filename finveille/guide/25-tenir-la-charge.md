@@ -175,7 +175,8 @@ Un seul processus sert environ **18 pages par seconde** (200 pages en 11 s), soi
 
 Le forfait Hobby coûte 5 $US par mois et inclut 5 $ d'usage. La mémoire est facturée 10 $US par Go et par mois.
 Mesuré le 6 novembre 2026 : environ 200 Mo au repos dans le conteneur, environ 300 Mo avec 4 visiteurs en même
-temps. Cela fait environ 3 $US de mémoire par mois, dans les 5 $ inclus.
+temps. Cela fait environ 3 $US de mémoire par mois, dans les 5 $ inclus. **À jour au 29 décembre 2026** : la mémoire grossissait
+en fait à chaque fiche ouverte, et les 5 $ ont été dépassés ; cause et correction dans le guide 73.
 
 Le fichier `railway.json` (à la racine de l'appli) dit à Railway :
 
