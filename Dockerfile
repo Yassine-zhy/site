@@ -14,6 +14,13 @@ ENV PYTHONDONTWRITEBYTECODE=1 \
     STREAMLIT_CLIENT_SHOW_ERROR_DETAILS=none \
     FINVEILLE_DB=/app/data/finveille.db
 
+# L'hébergeur facture la mémoire occupée, minute par minute. Par défaut, Linux garde pour le programme une grande partie de
+# ce qu'il libère : 40 fiches d'entreprises ouvertes, et le serveur passait de 313 à 466 Mo sans redescendre. Avec deux
+# réserves au lieu d'une par fil, rendues dès 128 Ko libres : 321 Mo (guide 73). Un seul fil de calcul suffit au site.
+ENV MALLOC_ARENA_MAX=2 \
+    MALLOC_TRIM_THRESHOLD_=131072 \
+    OPENBLAS_NUM_THREADS=1
+
 # Un utilisateur sans droits d'administration (plus sûr, et exigé par Hugging Face Spaces : identifiant 1000)
 RUN useradd --create-home --uid 1000 finveille
 WORKDIR /app

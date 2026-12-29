@@ -493,7 +493,7 @@ def setting(user: str | None, key: str, default=None):
 #   au prochain affichage, au lieu de garder une page vide pour tout le monde pendant toute la durée du cache ;
 # - pendant l'attente du réseau, le visiteur rend sa place dans la file d'attente (@_network).
 
-LAST_GOOD = capacity.Memory(max_entries=1000, ttl=24 * 3600)
+LAST_GOOD = capacity.Memory(max_entries=600, ttl=24 * 3600)  # une fiche d'entreprise en remplit environ huit
 # Cache négatif : un symbole ou un identifiant inconnu (réponse vide) est retenu 5 minutes, sans rappeler le réseau
 # à chaque rerun ; mémoire bornée, séparée de LAST_GOOD (qui ne reçoit jamais d'inconnu).
 UNKNOWN = capacity.Memory(max_entries=1000, ttl=300)
@@ -565,7 +565,8 @@ SPINNERS = {"place": "Chargement des cours de la place…", "cac40": "Chargement
             "crypto_markets": "Cours des cryptomonnaies…", "macro": "Statistiques officielles (BCE, Réserve fédérale)…",
             "closes": "Téléchargement des historiques…", "followed": "Récupération de tes fils dédiés…"}
 _FLIGHTS: dict[str, list] = {}  # clé → [verrou, nombre de fils qui s'en servent]
-_STAMPS = capacity.Memory(max_entries=2000, ttl=24 * 3600)  # clé → (heure de la réponse, la réponse)
+# clé → (heure de la réponse, la réponse) ; la même taille que LAST_GOOD, sinon elle retient ce que LAST_GOOD a oublié
+_STAMPS = capacity.Memory(max_entries=600, ttl=24 * 3600)
 _BEHIND: dict[str, float] = {}  # clé → heure du dernier essai en arrière-plan
 _BEHIND_LOCK = threading.Lock()
 _BEHIND_SLOTS = threading.Semaphore(4)  # au plus quatre rechargements à la fois
