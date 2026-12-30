@@ -2,6 +2,7 @@
 
 import threading
 import time
+from pathlib import Path
 
 import pytest
 
@@ -90,6 +91,33 @@ def test_memory_is_bounded_and_expires():
     assert memory.get("k4", now=10) is None  # expirée
     memory.put("court", "x", now=0, ttl=1)
     assert memory.get("court", now=0.5) == "x" and memory.get("court", now=2) is None
+
+
+def test_une_valeur_perimee_ne_reste_pas_en_memoire():
+    memory = capacity.Memory(max_entries=10, ttl=100)
+    memory.put("vieille", "x" * 1000, now=1000)
+    memory.put("neuve", "y", now=1200)  # plus personne ne demande « vieille » : l'écriture suivante l'efface
+    assert list(memory._items) == ["neuve"]
+
+
+def test_memoire_pleine_on_oublie_ce_qui_ne_sert_plus():
+    memory = capacity.Memory(max_entries=2, ttl=100)
+    memory.put("accueil", 1, now=0)
+    memory.put("fiche", 2, now=1)
+    assert memory.get("accueil", now=2) == 1  # servie à l'instant
+    memory.put("autre", 3, now=3)
+    assert memory.get("accueil", now=4) == 1 and memory.get("fiche", now=4) is None
+
+
+def test_les_heures_ne_retiennent_pas_les_reponses_oubliees():
+    import ui
+
+    assert ui._STAMPS.max_entries <= ui.LAST_GOOD.max_entries
+
+
+def test_le_conteneur_rend_la_memoire_au_systeme():
+    text = (Path(__file__).resolve().parents[1] / "Dockerfile").read_text(encoding="utf-8")
+    assert "MALLOC_ARENA_MAX=2" in text and "MALLOC_TRIM_THRESHOLD_=" in text
 
 
 def test_resilient_serves_the_last_good_answer(monkeypatch):
