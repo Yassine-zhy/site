@@ -5,6 +5,7 @@ from __future__ import annotations
 import base64
 from pathlib import Path
 import functools
+import hashlib
 import math
 import os
 import re
@@ -470,13 +471,20 @@ def accounts_at_risk() -> bool:
     return storage.backend() == "sqlite" and not local_mode() and not on_this_computer()
 
 
+# L'auteur du site, reconnu sans réglage chez l'hébergeur (étape 74) : l'empreinte SHA-256 de son e-mail, jamais l'adresse.
+OWNER = "d02b95431ad1f0e35c134b45a57310e784d1f0a055b1f1557c9f5978de0c3991"
+
+
 def is_admin(user: str | None) -> bool:
-    """Administrateur : e-mail listé dans ADMIN_EMAILS, ou visite depuis l'ordinateur qui fait tourner le site."""
+    """Administrateur : l'auteur du site, un e-mail listé dans ADMIN_EMAILS, ou une visite depuis l'ordinateur qui fait
+    tourner le site. L'auteur n'est reconnu qu'avec une base en ligne : elle garde son compte, donc personne d'autre ne peut
+    s'inscrire avec son adresse (un fichier SQLite effacé à une mise à jour la libérerait)."""
     if on_this_computer():
         return True
     admins = {a.strip().lower() for a in str(get_secret("ADMIN_EMAILS") or "").split(",") if a.strip()}
     email = ((storage.get_user(user) or {}).get("email") or "").lower() if user else ""
-    return bool(email) and email in admins
+    owner = storage.backend() == "postgres" and hashlib.sha256(email.encode()).hexdigest() == OWNER
+    return bool(email) and (email in admins or owner)
 
 
 def setting(user: str | None, key: str, default=None):

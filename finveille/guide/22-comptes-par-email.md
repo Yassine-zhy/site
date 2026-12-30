@@ -105,7 +105,8 @@ contacter l'administrateur.
 ## 5. L'assistant de configuration
 
 La page *Outils → Configuration* n'apparaît que pour l'administrateur : en local (adresse `localhost`), ou pour les
-e-mails listés dans `ADMIN_EMAILS`. Elle affiche :
+e-mails listés dans `ADMIN_EMAILS`, et depuis l'étape 74 pour l'auteur du site sans aucun réglage (`ui.OWNER`, l'empreinte de
+son e-mail ; seulement avec une base en ligne). Elle affiche :
 
 - l'état de chaque service (connexion e-mail, Google, autres comptes, envoi d'e-mails, base en ligne, IA) ;
 - l'**adresse de retour** exacte à coller chez Google et Auth0, calculée à partir de l'adresse du site
