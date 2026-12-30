@@ -288,3 +288,9 @@ def test_railway_dans_les_textes_legaux():
     privacy = legal.confidentialite(cfg)
     assert "Data Privacy Framework" in privacy and "DP-Dock GmbH" in privacy and "railway-corp@gdpr-rep.com" in privacy
     assert "_ga" not in legal.cookies(cfg)  # Railway n'ajoute aucun traceur autour de l'application
+
+
+def test_brevo_par_https_figure_dans_les_textes():
+    cfg = legal.config_from({"BREVO_API_KEY": "cle"})
+    assert cfg.email_provider == "Brevo (France)" and cfg.email_accounts
+    assert "Brevo (France)" in legal.confidentialite(cfg) and "cle\"" not in legal.confidentialite(cfg)

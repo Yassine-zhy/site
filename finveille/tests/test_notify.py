@@ -157,3 +157,55 @@ def test_sans_smtp_le_script_refuse(subscriber, monkeypatch, capsys):
     monkeypatch.delenv("SMTP_HOST")
     assert script.main(["alerts"]) == 1
     assert "SMTP non configuré" in capsys.readouterr().err
+
+
+# --- Étape 75 : l'envoi par l'API HTTPS de Brevo (l'hébergeur bloque SMTP) ----------------------------------------------
+
+class Answer:
+    def __init__(self, status_code):
+        self.status_code, self.ok = status_code, status_code < 400
+
+
+@pytest.fixture
+def brevo(monkeypatch):
+    calls, status = [], [201]
+
+    def post(url, **kwargs):
+        calls.append((url, kwargs))
+        return Answer(status[0])
+
+    monkeypatch.setattr(notify.requests, "post", post)
+    return calls, status
+
+
+def test_brevo_passe_avant_smtp_et_cache_sa_cle():
+    settings = notify.mail_settings({"BREVO_API_KEY": " cle-secrete ", "SMTP_HOST": "smtp.gmail.com", "SMTP_USER": "a@b.c"})
+    assert isinstance(settings, notify.BrevoSettings) and settings.key == "cle-secrete" and "cle-secrete" not in repr(settings)
+    assert settings.sender == f"FinVeille <{notify.CONTACT}>" and settings.user == notify.CONTACT
+    assert notify.mail_settings({"BREVO_API_KEY": "k", "MAIL_FROM": "Moi <moi@example.com>"}).user == "moi@example.com"
+    assert isinstance(notify.mail_settings({"SMTP_HOST": "h", "SMTP_USER": "u"}), notify.SmtpSettings)
+    assert notify.mail_settings({"BREVO_API_KEY": ""}) is None
+
+
+def test_brevo_recoit_le_message_complet(brevo):
+    calls, _ = brevo
+    settings = notify.BrevoSettings("cle", "FinVeille <site@example.com>")
+    message = notify.make_message(settings.sender, "alice@example.com", "Été à 5 %", "texte é", "<p>html é</p>", "https://x.fr/stop")
+    notify.send(message, settings)
+    url, sent = calls[0]
+    assert url == "https://api.brevo.com/v3/smtp/email" and sent["headers"]["api-key"] == "cle" and sent["timeout"]
+    body = sent["json"]
+    assert body["sender"] == {"name": "FinVeille", "email": "site@example.com"} and body["to"] == [{"email": "alice@example.com"}]
+    assert body["subject"] == "Été à 5 %" and body["textContent"].strip() == "texte é" and "<p>html é</p>" in body["htmlContent"]
+    assert body["headers"] == {"List-Unsubscribe": "<https://x.fr/stop>"}
+
+
+@pytest.mark.parametrize("status,error", [(401, "SMTPAuthenticationError"), (400, "SMTPDataError"), (503, "SMTPDataError")])
+def test_un_refus_de_brevo_est_une_erreur_d_envoi_sans_secret(brevo, status, error):
+    calls, answer = brevo
+    answer[0] = status
+    settings = notify.BrevoSettings("cle-secrete", "FinVeille <site@example.com>")
+    with pytest.raises(notify.smtplib.SMTPException) as caught:
+        notify.send(notify.make_message(settings.sender, "alice@example.com", "s", "t", "<p>h</p>"), settings)
+    assert type(caught.value).__name__ == error
+    assert "cle-secrete" not in str(caught.value) and "alice" not in str(caught.value)
