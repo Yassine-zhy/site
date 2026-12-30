@@ -313,6 +313,20 @@ def test_assistant_de_configuration_reserve_a_l_administrateur(app, db, monkeypa
     assert any("Connexion par e-mail" in element.value for element in app.get("html"))
 
 
+def test_l_auteur_est_administrateur_avec_une_base_en_ligne(monkeypatch):
+    import hashlib
+
+    monkeypatch.delenv("ADMIN_EMAILS", raising=False)
+    monkeypatch.setattr(ui, "on_this_computer", lambda: False)
+    monkeypatch.setattr(ui, "OWNER", hashlib.sha256(b"auteur@example.com").hexdigest())
+    accounts = {"mail:auteur@example.com": {"email": "Auteur@Example.com"}, "mail:bob@example.com": {"email": "bob@example.com"}}
+    monkeypatch.setattr(ui.storage, "get_user", accounts.get)
+    assert not ui.is_admin("mail:auteur@example.com")  # fichier SQLite : son compte pourrait être effacé, puis repris
+    monkeypatch.setattr(ui.storage, "backend", lambda: "postgres")
+    assert ui.is_admin("mail:auteur@example.com")
+    assert not ui.is_admin("mail:bob@example.com") and not ui.is_admin(None) and not ui.is_admin("mail:inconnu@example.com")
+
+
 def test_alerte_comptes_non_conserves_pour_l_administrateur(app, db, monkeypatch):
     monkeypatch.delenv("LOCAL_MODE")
     monkeypatch.setenv("ADMIN_EMAILS", "alice@example.com")
