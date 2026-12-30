@@ -44,3 +44,38 @@ def test_the_real_project_ships_what_the_dockerfile_needs():
     sent = {path.as_posix() for path in publish_space.files_to_send()}
     assert {"Dockerfile", "deploy/entrypoint.sh", "requirements.txt", "app.py", ".streamlit/config.toml"} <= sent
     assert ".streamlit/secrets.toml" not in sent
+
+
+# --- Étape 75 : la connexion Google avec deux variables ------------------------------------------------------------------
+
+GOOGLE = {"GOOGLE_CLIENT_ID": "123.apps.googleusercontent.com", "GOOGLE_CLIENT_SECRET": 'GOCSPX-"a\\b'}
+
+
+def test_deux_variables_suffisent_pour_google(tmp_path):
+    import tomllib
+
+    import google_login
+
+    path = tmp_path / ".streamlit" / "secrets.toml"
+    assert not google_login.write(path, {"GOOGLE_CLIENT_ID": "x"}) and not path.exists()  # il manque le code secret
+    assert google_login.write(path, GOOGLE)
+    auth = tomllib.loads(path.read_text())["auth"]
+    assert auth["redirect_uri"] == "https://finveille.com/oauth2callback" and len(auth["cookie_secret"]) == 64
+    assert auth["google"]["client_id"] == GOOGLE["GOOGLE_CLIENT_ID"]
+    assert auth["google"]["client_secret"] == GOOGLE["GOOGLE_CLIENT_SECRET"]  # guillemets et barres intacts
+    assert GOOGLE["GOOGLE_CLIENT_SECRET"] not in auth["cookie_secret"]
+    assert google_login.section(GOOGLE) == google_login.section(GOOGLE)  # stable : personne n'est déconnecté au redémarrage
+
+
+def test_un_reglage_a_la_main_n_est_pas_touche(tmp_path):
+    import tomllib
+
+    import google_login
+
+    path = tmp_path / "secrets.toml"
+    path.write_text('GEMINI_API_KEY = "x"')
+    assert google_login.write(path, GOOGLE)
+    found = tomllib.loads(path.read_text())
+    assert found["GEMINI_API_KEY"] == "x" and "google" in found["auth"]  # les autres secrets restent
+    before = path.read_text()
+    assert not google_login.write(path, {**GOOGLE, "GOOGLE_CLIENT_ID": "autre"}) and path.read_text() == before

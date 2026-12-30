@@ -5,6 +5,11 @@ Gmail (avec un « mot de passe d'application »), Brevo (300 e-mails par jour gr
 dans les variables d'environnement, jamais écrits dans le code :
 
     SMTP_HOST=smtp.gmail.com  SMTP_PORT=587  SMTP_USER=…  SMTP_PASSWORD=…  SMTP_FROM="FinVeille <…>"
+
+Certains hébergeurs coupent le SMTP (Railway le réserve à son forfait Pro). Brevo accepte aussi les e-mails par une simple
+requête HTTPS (étape 75) : une seule clé suffit, et elle passe avant les réglages SMTP.
+
+    BREVO_API_KEY=xkeysib-…        MAIL_FROM="FinVeille <…>" (facultatif : l'adresse de contact du site)
 """
 
 from __future__ import annotations
@@ -12,10 +17,16 @@ from __future__ import annotations
 import html
 import os
 import smtplib
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from email.message import EmailMessage
+from email.utils import parseaddr
+
+import requests
 
 from core.alerts import describe
+from core.legal import CONTACT
+
+BREVO_URL = "https://api.brevo.com/v3/smtp/email"
 
 
 @dataclass(frozen=True)
@@ -41,6 +52,25 @@ class SmtpSettings:
         )
 
 
+@dataclass(frozen=True)
+class BrevoSettings:
+    """L'envoi par l'API HTTPS de Brevo. Pas de repr de la clé : elle ne doit jamais finir dans un journal."""
+    key: str = field(repr=False)
+    sender: str  # « FinVeille <adresse> », une adresse confirmée dans Brevo
+
+    @property
+    def user(self) -> str:
+        return parseaddr(self.sender)[1]
+
+
+def mail_settings(env=None) -> BrevoSettings | SmtpSettings | None:
+    """Le service d'envoi configuré : Brevo (BREVO_API_KEY) d'abord, SMTP sinon, ou None."""
+    env = os.environ if env is None else env
+    if key := (env.get("BREVO_API_KEY") or "").strip():
+        return BrevoSettings(key, env.get("MAIL_FROM") or f"FinVeille <{env.get('CONTACT_EMAIL') or CONTACT}>")
+    return SmtpSettings.from_env(env)
+
+
 def make_message(sender: str, to: str, subject: str, text: str, html_body: str,
                  unsubscribe: str = "") -> EmailMessage:
     """Un e-mail en deux versions : texte brut (lu par toutes les messageries) et HTML (mis en forme).
@@ -55,8 +85,32 @@ def make_message(sender: str, to: str, subject: str, text: str, html_body: str,
     return message
 
 
-def send(message: EmailMessage, settings: SmtpSettings) -> None:
-    """Envoie un e-mail. Port 465 : connexion chiffrée d'emblée ; sinon (587) : chiffrement demandé avec STARTTLS."""
+def _send_brevo(message: EmailMessage, settings: BrevoSettings) -> None:
+    """Remet l'e-mail à Brevo par HTTPS. Un refus lève la même famille d'erreurs que SMTP : le reste du code n'y voit pas de
+    différence, et le texte de l'erreur ne contient ni la clé ni l'adresse du destinataire."""
+    name, address = parseaddr(str(message["From"]))
+    body = {
+        "sender": {"name": name or "FinVeille", "email": address},
+        "to": [{"email": parseaddr(str(message["To"]))[1]}],
+        "subject": str(message["Subject"]),
+        "textContent": message.get_body(("plain",)).get_content(),
+        "htmlContent": message.get_body(("html",)).get_content(),
+    }
+    if message["List-Unsubscribe"]:
+        body["headers"] = {"List-Unsubscribe": str(message["List-Unsubscribe"])}
+    answer = requests.post(BREVO_URL, json=body, headers={"api-key": settings.key, "accept": "application/json"}, timeout=20)
+    if answer.status_code in (401, 403):  # clé refusée, ou serveur inconnu de Brevo (« Authorized IPs »)
+        raise smtplib.SMTPAuthenticationError(535, "Brevo refuse la clé ou l'adresse du serveur")
+    if not answer.ok:
+        raise smtplib.SMTPDataError(450, f"Brevo a répondu {answer.status_code}")
+
+
+def send(message: EmailMessage, settings: SmtpSettings | BrevoSettings) -> None:
+    """Envoie un e-mail : par l'API de Brevo, ou en SMTP. Port 465 : connexion chiffrée d'emblée ; sinon (587) :
+    chiffrement demandé avec STARTTLS."""
+    if isinstance(settings, BrevoSettings):
+        _send_brevo(message, settings)
+        return
     if settings.port == 465:
         with smtplib.SMTP_SSL(settings.host, settings.port, timeout=30) as server:
             server.login(settings.user, settings.password)

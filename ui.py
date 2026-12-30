@@ -151,7 +151,7 @@ PROVIDERS = {
     "microsoft": ("Continuer avec Microsoft", ":material/account_circle:"),
     None: ("Se connecter avec mon compte", ":material/login:"),
 }
-SMTP_KEYS = ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM")
+SMTP_KEYS = ("SMTP_HOST", "SMTP_PORT", "SMTP_USER", "SMTP_PASSWORD", "SMTP_FROM", "BREVO_API_KEY", "MAIL_FROM", "CONTACT_EMAIL")
 
 
 def local_mode() -> bool:
@@ -159,9 +159,9 @@ def local_mode() -> bool:
     return str(get_secret("LOCAL_MODE") or "").strip().lower() in ("1", "true", "oui", "yes")
 
 
-def smtp_settings() -> notify.SmtpSettings | None:
+def smtp_settings() -> notify.SmtpSettings | notify.BrevoSettings | None:
     """Le service d'envoi d'e-mails (codes de confirmation, mot de passe oublié), s'il est configuré."""
-    return notify.SmtpSettings.from_env({name: get_secret(name) for name in SMTP_KEYS})
+    return notify.mail_settings({name: get_secret(name) for name in SMTP_KEYS})
 
 
 def auth_providers() -> list[str | None]:
@@ -187,7 +187,8 @@ def _oidc_user() -> str | None:
     # alors l'identifiant unique du service (« sub »).
     user = email if email and st.user.get("email_verified", False) else st.user.get("sub") or email
     if st.session_state.get("fv_known_user") != user:  # une fois par session : on enregistre la visite
-        storage.touch_user(user, email, st.user.get("name"))
+        # une adresse non vérifiée n'est pas rangée : elle donnerait les droits d'administrateur à qui la déclare (is_admin)
+        storage.touch_user(user, email if st.user.get("email_verified", False) else None, st.user.get("name"))
         st.session_state["fv_known_user"] = user
     return user
 

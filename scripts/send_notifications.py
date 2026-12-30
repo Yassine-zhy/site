@@ -162,9 +162,9 @@ def main(argv: list[str] | None = None) -> int:
     storage.init_db()
     if args.what == "brief":  # une fois par jour : la durée de conservation des données, avant tout envoi
         purge(datetime.now(timezone.utc), args.dry_run)
-    settings = notify.SmtpSettings.from_env()
+    settings = notify.mail_settings()
     if settings is None and not args.dry_run:
-        print("SMTP non configuré (SMTP_HOST, SMTP_USER…) : rien n'est envoyé.", file=sys.stderr)
+        print("SMTP non configuré (BREVO_API_KEY, ou SMTP_HOST, SMTP_USER…) : rien n'est envoyé.", file=sys.stderr)
         return 1
     sender = settings.sender if settings else "FinVeille <essai@example.com>"
     site_url = os.environ.get("SITE_URL", "").rstrip("/")

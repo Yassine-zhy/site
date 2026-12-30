@@ -1,5 +1,6 @@
 """Page « Configuration » (administrateur) : état des services et valeurs prêtes à copier pour les activer."""
 
+import os
 import secrets
 from pathlib import Path
 from urllib.parse import urlparse
@@ -125,13 +126,44 @@ load_panel()
 st.caption("Si des visiteurs attendent souvent, augmente RENDER_SLOTS (secrets) ou passe à un hébergement plus "
            "puissant : voir guide/25-tenir-la-charge.md.")
 
-# --- Les valeurs à copier ----------------------------------------------------------------------------
-theme.section("Les valeurs à copier", "calculées pour l'adresse de ce site")
+# --- L'essentiel : trois variables chez l'hébergeur (étape 75) ---------------------------------------
 url = urlparse(st.context.url or "http://localhost:8501/")
 origin = f"{url.scheme}://{url.netloc}"
 redirect = f"{origin}/oauth2callback"
 if "fv_cookie_secret" not in st.session_state:
     st.session_state["fv_cookie_secret"] = secrets.token_hex(32)  # 64 caractères aléatoires, à garder secrets
+on_railway = bool(os.environ.get("RAILWAY_PROJECT_ID"))
+where = "Railway, ton projet, le bloc du site, onglet **Variables**, bouton **New Variable**" if on_railway \
+    else "les secrets de ton hébergeur"
+
+theme.section("Activer l'envoi d'e-mails", "5 minutes, gratuit, 300 e-mails par jour")
+st.markdown(f"""
+1. Crée un compte sur [brevo.com](https://www.brevo.com/fr/), offre gratuite.
+2. Dans [**Expéditeurs**](https://app.brevo.com/senders/list), ajoute « FinVeille » avec l'adresse `{notify.CONTACT}`, puis
+   confirme-la avec l'e-mail reçu dans cette boîte.
+3. Dans [**Clés API**](https://app.brevo.com/settings/keys/api), crée une clé et copie-la.
+4. Ouvre {where}. Le nom de la variable est ci-dessous, sa valeur est ta clé :
+""")
+st.code("BREVO_API_KEY", language=None)
+st.caption("Railway bloque l'envoi classique (SMTP) sur le forfait Hobby : Brevo passe par une autre voie, autorisée. Au bout "
+           "d'un mois, Brevo peut refuser un serveur qu'il ne connaît pas : désactive ce blocage dans sa page Sécurité, IP "
+           "autorisées. Avec une adresse Gmail, Brevo affiche une adresse d'envoi à lui ; seul un domaine à toi l'évite.")
+
+theme.section("Activer « Continuer avec Google »", "10 minutes, gratuit")
+st.markdown(f"""
+1. Ouvre la [console Google Cloud](https://console.cloud.google.com/auth/clients) et crée un projet « FinVeille ».
+2. **Commencer** : nom de l'appli, ton e-mail, audience **Externe**.
+3. **Clients**, **Créer un client**, type **Application Web**. Dans **URI de redirection autorisés**, colle cette adresse :
+""")
+st.code(redirect, language=None)
+st.markdown(f"""
+4. Ouvre {where}. Crée ces deux variables : la première reçoit l'**ID client**, la seconde le **code secret** :
+""")
+st.code("GOOGLE_CLIENT_ID\nGOOGLE_CLIENT_SECRET", language=None)
+st.markdown("5. Dans **Audience**, clique sur **Publier l'application**, sinon seuls tes comptes de test pourront se connecter.")
+
+# --- Les valeurs à copier ----------------------------------------------------------------------------
+theme.section("Pour aller plus loin", "Facebook, autres hébergeurs, réglages à la main")
 st.markdown("**Adresse de retour** à déclarer chez Google (*URI de redirection autorisés*) et chez Auth0 "
             "(*Allowed Callback URLs*) :")
 st.code(redirect, language=None)
@@ -176,21 +208,11 @@ client_kwargs = {{ "prompt" = "login" }}
 st.caption("Supprime les sections dont tu ne veux pas (par exemple [auth.auth0]). Une section laissée avec "
            "« COLLE-ICI » afficherait un bouton qui ne fonctionne pas.")
 
-# --- Les étapes chez Google, en résumé ------------------------------------------------------------
-theme.section("Activer « Continuer avec Google »", "5 minutes, gratuit")
-st.markdown(f"""
-1. Ouvre la [console Google Cloud](https://console.cloud.google.com/auth/clients) et crée un projet « FinVeille ».
-2. **Google Auth Platform → Commencer** : nom de l'appli, ton e-mail, audience **Externe**.
-3. **Clients → Créer un client** → *Application Web* → *URI de redirection autorisés* : colle `{redirect}`.
-4. Copie l'**ID client** et le **code secret** dans la section `[auth.google]` ci-dessus.
-5. **Audience → Publier l'application**, puis redémarre FinVeille : le bouton apparaît sur l'écran de connexion.
-""")
-
 # --- Tester l'envoi d'e-mails ---------------------------------------------------------------------
 theme.section("Tester l'envoi d'e-mails")
 settings = smtp_settings()
 if settings is None:
-    st.caption("Renseigne d'abord SMTP_HOST, SMTP_USER et SMTP_PASSWORD.")
+    st.caption("Active d'abord l'envoi d'e-mails ci-dessus.")
 elif st.button("M'envoyer un e-mail de test", icon=":material/send:"):
     recipient = (storage.get_user(user) or {}).get("email") or settings.user
     try:
@@ -198,6 +220,6 @@ elif st.button("M'envoyer un e-mail de test", icon=":material/send:"):
                                         "L'envoi d'e-mails fonctionne.", "<p>L'envoi d'e-mails fonctionne.</p>"),
                     settings)
     except Exception as error:  # on montre le type d'erreur, jamais le détail (il pourrait contenir un secret)
-        st.error(f"Échec de l'envoi ({type(error).__name__}) : vérifie l'adresse du serveur et le mot de passe.")
+        st.error(f"Échec de l'envoi ({type(error).__name__}) : vérifie la clé, et que l'expéditeur {settings.user} est confirmé.")
     else:
         st.success(f"E-mail envoyé à {recipient}.")

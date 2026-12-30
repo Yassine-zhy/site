@@ -12,7 +12,7 @@ import theme
 from core import legal
 from ui import get_secret
 
-SECRET_NAMES = ("CONTACT_EMAIL", "SITE_URL", "HOSTING", "DATABASE_URL", "SMTP_HOST", "GEMINI_API_KEY", "GROQ_API_KEY",
+SECRET_NAMES = ("CONTACT_EMAIL", "SITE_URL", "HOSTING", "DATABASE_URL", "SMTP_HOST", "BREVO_API_KEY", "GEMINI_API_KEY", "GROQ_API_KEY",
                 "RAILWAY_PROJECT_ID")  # posée par Railway (guide 25)
 
 # Largeur de lecture confortable ; un tableau trop large défile seul, sans faire défiler la page (téléphone)
