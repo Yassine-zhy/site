@@ -123,6 +123,8 @@ def config_from(secrets: Mapping) -> LegalConfig:
         database_region = next((place for code, place in DATABASE_REGIONS.items() if f".{code}." in f".{host}."), None)
     smtp_host = _text(secrets, "SMTP_HOST")
     email_provider = (_first_match(smtp_host, EMAIL_PROVIDERS) or UNKNOWN_EMAIL_PROVIDER) if smtp_host else None
+    if _text(secrets, "BREVO_API_KEY"):  # l'envoi par HTTPS passe avant SMTP (core/notify.py)
+        email_provider = "Brevo (France)"
     on_railway = bool(_text(secrets, "RAILWAY_PROJECT_ID"))  # posée par Railway sur son serveur : rien à régler
     return LegalConfig(
         contact=_text(secrets, "CONTACT_EMAIL") or CONTACT,
@@ -133,7 +135,7 @@ def config_from(secrets: Mapping) -> LegalConfig:
         email_provider=email_provider,
         logins=_logins(secrets.get("auth")),
         ai=tuple(label for key, label in AI_KEYS if _text(secrets, key)),
-        email_accounts=bool(smtp_host),
+        email_accounts=bool(email_provider),
     )
 
 
